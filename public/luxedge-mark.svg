@@ -1,17 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Luxedge">
   <defs>
-    <linearGradient id="lx-gold" gradientUnits="userSpaceOnUse" x1="150" y1="140" x2="380" y2="380">
-      <stop offset="0" stop-color="#F2E1BC"/>
-      <stop offset="0.45" stop-color="#CBAA6C"/>
-      <stop offset="1" stop-color="#A2833F"/>
+    <linearGradient id="lx-gold" gradientUnits="userSpaceOnUse" x1="120" y1="110" x2="390" y2="400">
+      <stop offset="0" stop-color="#F6E9CA"/>
+      <stop offset="0.45" stop-color="#D4B270"/>
+      <stop offset="1" stop-color="#9E7B3B"/>
+    </linearGradient>
+    <linearGradient id="lx-gold-shadow" gradientUnits="userSpaceOnUse" x1="200" y1="140" x2="360" y2="380">
+      <stop offset="0" stop-color="#E5C787"/>
+      <stop offset="1" stop-color="#8C6A2E"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="120" fill="#1E4636"/>
-  <rect x="15" y="15" width="482" height="482" rx="105" fill="none" stroke="url(#lx-gold)" stroke-width="5" opacity="0.55"/>
-  <g fill="none" stroke="url(#lx-gold)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M212 152 V312"/>
-    <path d="M212 312 H302"/>
-  </g>
-  <path d="M212 372 H330" stroke="url(#lx-gold)" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
-  <path d="M352 150 l11 28 28 11 -28 11 -11 28 -11 -28 -28 -11 28 -11 z" fill="url(#lx-gold)" opacity="0.92"/>
+  <rect width="512" height="512" rx="104" fill="#11291E"/>
+  <polygon
+    points="178,66 334,66 446,178 446,334 334,446 178,446 66,334 66,178"
+    fill="none"
+    stroke="url(#lx-gold)"
+    stroke-width="6"
+  />
+  <!-- Interlocked Luxury L + E Monogram -->
+  <path
+    d="M150 138 H234 C222 146 214 156 214 172 V352 H276 C294 352 308 338 318 318 H326 L310 374 H150 C166 368 174 358 174 340 V172 C174 154 166 144 150 138 Z"
+    fill="url(#lx-gold)"
+  />
+  <path
+    d="M238 158 H346 L354 202 H346 C336 184 322 178 300 178 H266 V244 H304 L334 256 L304 268 H266 V324 H298 C318 324 334 316 346 298 H354 L344 344 H238 Z"
+    fill="url(#lx-gold-shadow)"
+    opacity="0.95"
+  />
 </svg>
