@@ -91,15 +91,6 @@ const cleanText = (d: string | null | undefined, max = 400): string => {
   return plain.length > max ? `${plain.slice(0, max - 1)}…` : plain;
 };
 
-/** Lightweight canonical + og:url rewrite used when route data is unavailable
- * so no content route is ever served with the homepage canonical. */
-function injectCanonical(html: string, canonical: string): string {
-  let out = html;
-  out = out.replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${esc(canonical)}" />`);
-  out = out.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(canonical)}" />`);
-  return out;
-}
-
 // ---------------------------------------------------------------------------
 // Data access — Cloudflare D1 when DATA_BACKEND=d1 (see worker/d1/read.ts),
 // otherwise the Supabase anon REST path this module has always used. The path
@@ -518,12 +509,12 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
   '/editorial-policy': {
     title: 'Editorial Policy — How Luxedge Guides Are Prepared',
     description:
-      'How Luxedge prepares, checks, updates, sources, and corrects its animal-care buying guides and editorial content.',
+      'How Luxedge prepares, checks, updates, sources, and corrects its fashion buying guides, sizing notes, and product care content.',
   },
   '/disclaimer': {
-    title: 'Disclaimer — Luxedge Product and Animal-Care Information',
+    title: 'Disclaimer — Luxedge Product and Care Information',
     description:
-      'Important limits on Luxedge product information and general animal-care content, including health, safety, and professional-care boundaries.',
+      'Important limits on Luxedge product listings, sizing details, and general fabric and material care content.',
   },
   '/privacy': {
     title: 'Privacy Policy | Luxedge',
@@ -753,7 +744,7 @@ async function injectMediaIndexBody(html: string): Promise<string> {
     : '<li>Videos from the official Luxedge YouTube channel are added here as they are published.</li>';
   const parts: string[] = [
     `<h1>Luxedge Media</h1>`,
-    `<p>Films, guides and stories from the Luxedge team — how our products are made, how to care for the animals you love, and honest buying advice. Videos are hosted on the official Luxedge YouTube channel and embedded here.</p>`,
+    `<p>Films, guides and stories from the Luxedge team — product showcases, fabric and leather care tips, and honest buying advice. Videos are hosted on the official Luxedge YouTube channel and embedded here.</p>`,
     `<h2>Latest Videos</h2>`,
     `<ul>${items}</ul>`,
   ];
@@ -935,7 +926,7 @@ const CATEGORY_DESC: Record<string, string> = {
   jewelry: 'Everyday necklaces, rings and bracelets in gold and silver tones',
   watches: 'Classic and modern timepieces with stainless steel and leather straps',
   'sunglasses-and-accessories': 'UV-protective sunglasses, scarves and accessories to complete your look',
-  'lingerie-and-intimates': 'Fine lace bralettes, chemises and lingerie sets crafted for elegance and allure',
+  'lingerie-and-intimates': 'Fine lace bralettes, chemises and sleepwear crafted for comfort and everyday elegance',
   'makeup-and-beauty': 'Curated beauty essentials, brushes and skincare tools for daily radiance',
 };
 
@@ -1035,14 +1026,15 @@ const CAT_HERO_IMAGES: Record<string, string> = {
   "Men's Clothing": '/images/fashion/men-clothing.jpg',
   'Dresses and Tops': '/images/fashion/dresses-tops.jpg',
   'Jeans and Pants': '/images/fashion/jeans-pants.jpg',
-  'Jackets and Outerwear': '/images/fashion/outerwear.jpg',
+  'Jackets and Outerwear': '/images/fashion/jackets-outerwear.jpg',
   'Sneakers and Shoes': '/images/fashion/sneakers-shoes.jpg',
   'Handbags and Wallets': '/images/fashion/handbags-wallets.jpg',
   Jewelry: '/images/fashion/jewelry.jpg',
   Watches: '/images/fashion/watches.jpg',
-  'Sunglasses and Accessories': '/images/fashion/accessories.jpg',
-  'Lingerie & Intimates': '/images/fashion/samples/sample-lace-bralette-and-brief-set.svg',
-  'Makeup and Beauty': '/images/fashion/beauty.jpg',
+  'Sunglasses and Accessories': '/images/fashion/sunglasses-accessories.jpg',
+  'Lingerie & Intimates': '/images/fashion/lingerie-red-lace-set.jpg',
+  'Lingerie and Intimates': '/images/fashion/lingerie-red-lace-set.jpg',
+  'Makeup and Beauty': '/images/fashion/women-clothing.jpg',
 };
 
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
@@ -1583,7 +1575,15 @@ export async function maybeInjectSeo(
     const slug = decodeURIComponent(segs[1]);
     const products = await getProducts();
     if (products === null) {
-      return { html: injectCanonical(html, `${root}/product/${slug}`), status: 200 }; // DB unavailable — keep canonical correct
+      return {
+        html: inject(html, {
+          title: 'Product Temporarily Unavailable | Luxedge',
+          description: 'Product details are temporarily unavailable. Please try again shortly.',
+          canonical: `${root}/product/${slug}`,
+          noindex: true,
+        }),
+        status: 503,
+      };
     }
     const p = products.find((x) => x.slug === slug && !isHeldProduct(x.slug) && isPubliclyListableProduct(x));
     if (!p) {
@@ -1736,7 +1736,15 @@ export async function maybeInjectSeo(
     // Fall back to Supabase categories for Pet/legacy categories.
     const categories = await getCategories();
     if (categories === null) {
-      return { html: injectCanonical(html, `${root}/category/${slug}`), status: 200 };
+      return {
+        html: inject(html, {
+          title: 'Category Temporarily Unavailable | Luxedge',
+          description: 'Category details are temporarily unavailable. Please try again shortly.',
+          canonical: `${root}/category/${slug}`,
+          noindex: true,
+        }),
+        status: 503,
+      };
     }
     const cat = categories.find((x) => x.slug === slug);
     if (!cat) {

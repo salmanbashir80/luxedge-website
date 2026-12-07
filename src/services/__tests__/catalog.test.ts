@@ -379,4 +379,32 @@ describe('loadProductByIdOrSlug', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('ECONNREFUSED')));
     expect(await loadProductByIdOrSlug('dog-bed')).toBeNull();
   });
+
+  it('never re-inserts a supabase.co/storage fallbackUrl when product_images are stripped', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockImplementation((url: string) => {
+      if (url.includes('/categories')) return Promise.resolve(jsonResponse([FASHION_CATEGORY]));
+      if (url.includes('/products')) {
+        return Promise.resolve(jsonResponse([{
+          id: 'p-supa-storage',
+          name: 'Wool Trench Coat',
+          slug: 'wool-trench-coat',
+          status: 'active',
+          price: 99,
+          commerce_readiness: 'COMMERCE_READY',
+          image_url: 'https://eidujmfbcfrjjleitaqp.supabase.co/storage/v1/object/public/products/coat.jpg',
+        }]));
+      }
+      if (url.includes('/product_images')) {
+        return Promise.resolve(jsonResponse([{
+          product_id: 'p-supa-storage',
+          url: 'https://eidujmfbcfrjjleitaqp.supabase.co/storage/v1/object/public/products/coat.jpg',
+          is_primary: true,
+          sort_order: 0,
+        }]));
+      }
+      return Promise.resolve(jsonResponse([]));
+    }));
+    const p = await loadProductByIdOrSlug('wool-trench-coat');
+    expect(p).toBeNull();
+  });
 });

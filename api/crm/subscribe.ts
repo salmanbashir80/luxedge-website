@@ -104,7 +104,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       return;
     }
 
-    sendJson(res, 200, { ok: true, leadSaved: true, message: 'Thanks for subscribing! 🐾' });
+    sendJson(res, 200, { ok: true, leadSaved: true, message: 'Thanks for subscribing!' });
   } catch (e) {
     sendJson(res, 502, { ok: false, error: 'Subscription service is temporarily unavailable.' });
   }

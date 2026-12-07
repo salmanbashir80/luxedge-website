@@ -29,6 +29,13 @@ const heldBlog = new Set([
   'how-to-choose-cattle-trough-feed-water-setup',
   'how-to-fit-no-pull-dog-harness',
   'grooming-routine-long-haired-pets',
+  // Explicit/boudoir-framed lingerie posts withheld for AdSense compliance.
+  'seductive-lingerie-guide-corsets-bodysuits-teddies',
+  'psychology-silk-lace-seductive-intimates-bedroom-passion',
+  'backless-satin-liquid-silk-sensual-nightwear-styling',
+  'how-to-style-sheer-plunge-bodysuits-date-night-boudoir',
+  'scarlet-allure-red-lace-lingerie-sets-seduction',
+  'corset-vs-teddy-vs-bralette-seductive-silhouette-guide',
 ]);
 /**
  * The manual per-product index control.

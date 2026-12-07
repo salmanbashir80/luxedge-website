@@ -15,6 +15,17 @@ describe('public PDP eligibility', () => {
     expect(isPubliclyListableProduct(seeded)).toBe(false);
     expect(publicProductIneligibilityReason(seeded)).toBe('demo sample record');
     expect(publicProductIneligibilityReason({ ...qualified, slug: 'sample_silk_robe' })).toBe('demo sample record');
+
+    // scripts/seed-fashion-products-db.mjs wrote 32 fabricated OWNER_STOCK rows
+    // under supplier_source "Luxedge Studio Direct" without sample- slugs.
+    const studioSeeded = {
+      ...qualified,
+      slug: 'velvet-matte-lipstick',
+      supplier_source: 'Luxedge Studio Direct',
+      commerce_readiness: 'COMMERCE_READY',
+    };
+    expect(isPubliclyListableProduct(studioSeeded)).toBe(false);
+    expect(publicProductIneligibilityReason(studioSeeded)).toBe('demo sample record');
   });
   it('withholds official/manufacturer sources even when declared commerce ready', () => {
     const officialSource = {

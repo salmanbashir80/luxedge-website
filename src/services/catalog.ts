@@ -326,7 +326,7 @@ function mapProductRow(
   
   // Protect against Supabase 402 Payment Required outage by stripping broken storage URLs
   imgs = imgs.filter(i => !i.url.includes('supabase.co/storage'));
-  if (imgs.length === 0 && fallbackUrl) {
+  if (imgs.length === 0 && fallbackUrl && !String(fallbackUrl).includes('supabase.co/storage')) {
     imgs = [{ url: String(fallbackUrl), alt: '', isPrimary: true }];
   }
 

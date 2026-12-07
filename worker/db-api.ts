@@ -48,7 +48,7 @@ export const PUBLIC_TABLE_COLUMNS: Record<string, readonly string[]> = {
     'canonical_slug', 'short_title', 'subtitle', 'premium_title', 'intended_species',
     'safety_class', 'safety_review_status', 'fulfillment_method', 'supplier_stock_status',
     'risk_flags', 'currency', 'tax_code', 'gross_margin', 'low_stock_threshold',
-    'shipping_note', 'est_us_delivery_days', 'discount_value',
+    'shipping_note', 'est_us_delivery_days',
   ],
   categories: ['id', 'name', 'slug', 'description', 'image_url', 'is_active', 'sort_order', 'parent_id', 'created_at', 'updated_at'],
   product_images: ['id', 'product_id', 'url', 'public_url', 'alt_text', 'is_primary', 'sort_order', 'variant_id', 'kind'],

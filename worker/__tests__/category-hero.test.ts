@@ -34,7 +34,7 @@ describe('injectCategoryBody — category fashion hero image', () => {
 
   it('emits the matching fashion image for Dresses and Lingerie', () => {
     expect(wrap(cat('Dresses and Tops', 'dresses-and-tops'))).toContain('/images/fashion/dresses-tops.jpg');
-    expect(wrap(cat('Lingerie & Intimates', 'lingerie-and-intimates'))).toContain('/images/fashion/samples/sample-lace-bralette-and-brief-set.svg');
+    expect(wrap(cat('Lingerie & Intimates', 'lingerie-and-intimates'))).toContain('/images/fashion/lingerie-red-lace-set.jpg');
   });
 
   it('emits no image for an unknown category (no invented URL)', () => {

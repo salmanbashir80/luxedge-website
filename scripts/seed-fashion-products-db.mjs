@@ -9,6 +9,14 @@ for (const line of fs.readFileSync('.env', 'utf8').split('\n')) {
 
 const URL = (env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY || '';
+const PRODUCTION_PROJECT_REF = 'eidujmfbcfrjjleitaqp';
+if (!URL || URL.includes(PRODUCTION_PROJECT_REF)) {
+  console.error(
+    `Refusing to seed demo products into ${URL || '(no VITE_SUPABASE_URL)'}.\n` +
+      'This script is for a staging/demo project only. Point .env at a non-production project.',
+  );
+  process.exit(1);
+}
 const HEAD = {
   apikey: KEY,
   Authorization: `Bearer ${KEY}`,
@@ -490,18 +498,18 @@ async function seedFashionCatalog() {
       price: item.price,
       compare_at_price: item.compare_at_price,
       category_id: item.category_id,
-      inventory_qty: 25,
-      status: 'active',
+      inventory_qty: 0,
+      status: 'draft',
       brand: 'Luxedge Studio',
       tags: item.tags,
-      featured: item.featured,
-      new_arrival: item.new_arrival,
-      free_shipping: true,
-      us_inventory: true,
-      stock_status: 'in_stock',
-      delivery_min_days: 2,
-      delivery_max_days: 5,
-      commerce_readiness: 'COMMERCE_READY',
+      featured: false,
+      new_arrival: false,
+      free_shipping: false,
+      us_inventory: false,
+      stock_status: 'out_of_stock',
+      delivery_min_days: null,
+      delivery_max_days: null,
+      commerce_readiness: 'NEEDS_REVIEW',
       source_type: 'OWNER_STOCK',
       inventory_source: 'INTERNAL_STOCK',
       supplier_source: 'Luxedge Studio Direct',

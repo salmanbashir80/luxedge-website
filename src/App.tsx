@@ -22,7 +22,6 @@ import { proxiedImage } from './lib/product-images';
 import CookieConsent from './components/CookieConsent';
 import WelcomePopup from './components/WelcomePopup';
 import AIAssistant from './components/AIAssistant';
-import AdsterraBanner, { useAdsterraPop } from './components/AdsterraBanner';
 import { trackEvent, utmParams } from './lib/marketing';
 import { useAuthStore } from './store/authStore';
 import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToken, getFreshAccessToken } from './services/supabase';
@@ -576,9 +575,6 @@ function AppProvider({ children }: { children: ReactNode }) {
   }, [cart]);
   const closeCart = useCallback(() => setCartOpen(false), []);
 
-  // Cleanup any rogue popunder scripts to protect navigation and stop unwanted click redirects
-  useAdsterraPop();
-
   // Phase 3B: load the real storefront catalog from Supabase when it is
   // configured and populated. On any failure (unconfigured, unreachable,
   // empty DB) the catalog stays EMPTY — never demo/fallback products.
@@ -604,7 +600,7 @@ function AppProvider({ children }: { children: ReactNode }) {
         if (cat.products.length) {
           setProducts(cat.products.map(mapCatalogProduct));
         } else {
-          setProducts(FASHION_SAMPLE_PRODUCTS.map(mapSampleProduct));
+          setProducts([]);
         }
         if (cat.categories.length && cat.categories.some(c => FASHION_CATEGORY_SLUGS.has(c.slug || ''))) {
           setCategories(cat.categories.map(mapCatalogCategory));
@@ -613,7 +609,7 @@ function AppProvider({ children }: { children: ReactNode }) {
         }
       } else {
         setCatalogLoaded(true);
-        setProducts(FASHION_SAMPLE_PRODUCTS.map(mapSampleProduct));
+        setProducts([]);
         setCategories(Object.entries(CATEGORY_CONTENT).map(([slug, c]) => ({ id: slug, name: c.name, slug, isActive: true, subs: [] })));
       }
     });
@@ -1144,34 +1140,10 @@ function Footer() {
                 policies.ts; no address is invented here. */}
             <p className="text-xs text-white/60">Luxedge is operated by Embani LLC · Denver, CO.</p>
 
-            {/* Google Business Profile & Location Card */}
+            {/* Business Address & Contact Card */}
             <div className="bg-white/[0.04] border border-white/12 rounded-xl p-3 max-w-md shadow-sm">
               <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2 mb-2">
-                <div className="flex items-center gap-1.5">
-                  <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
-                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.27 21.43 7.33 24 12 24z"/>
-                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
-                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.27 2.57 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
-                  </svg>
-                  <span className="text-[11.5px] font-semibold text-white/90 tracking-wide">Google Business Profile</span>
-                </div>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                  <CheckCircle size={10} className="text-emerald-400" />
-                  Verified
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between text-xs mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-white text-[12.5px]">5.0</span>
-                  <div className="flex text-amber-400">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                      <Star01 key={i} size={11} className="fill-amber-400 text-amber-400" />
-                    ))}
-                  </div>
-                  <span className="text-[10.5px] text-white/60">(US Verified)</span>
-                </div>
+                <span className="text-[11.5px] font-semibold text-white/90 tracking-wide">Embani LLC — Denver Office</span>
                 <a
                   href="tel:+14409418002"
                   className="text-[11px] text-[#C5A880] hover:text-white transition-colors"
@@ -1310,7 +1282,6 @@ function PCard({ product }: { product: Product }) {
             {product.newArrival && <span className="badge-new">New</span>}
             {discount > 0 && <span className="badge-sale">-{discount}%</span>}
             {product.featured && !product.newArrival && <span className="badge-featured">Featured</span>}
-            {product.price <= 15 && <span className="badge-gift">🎁 Free Gift Eligible</span>}
           </div>
           <span className="product-card-view">View product <ArrowRight strokeWidth={1.5} size={13} aria-hidden="true" /></span>
         </div>
@@ -1488,16 +1459,12 @@ function ScrollToTop() {
 }
 
 function SLayout({ children }: { children: ReactNode }) {
-  useAdsterraPop();
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:bg-luxe-black focus:text-white focus:rounded-lg focus:text-sm">Skip to content</a>
       <ScrollToTop />
       <Header />
       <main id="main-content" className="flex-1">{children}</main>
-      <div className="max-w-7xl mx-auto px-4 w-full">
-        <AdsterraBanner />
-      </div>
       <Footer />
       <CartDrawer />
       <CookieConsent />
@@ -1594,10 +1561,6 @@ function CheckoutLoadingSkeleton() {
 // ============================================================================
 // PRODUCT DETAIL PAGE
 // ============================================================================
-
-function isFoodOrFeedProduct(product: Pick<Product, 'name' | 'category' | 'tags' | 'safetyClass'>): boolean {
-  return classifyProductSafety({ classification: product.safetyClass, name: product.name, category: product.category, tags: product.tags }) !== 'NON_INGESTIBLE';
-}
 
 function ProductDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -2011,14 +1974,6 @@ function ProductDetailPage() {
 
           <p className="flex items-center gap-2 text-xs text-luxe-gray"><Truck01 strokeWidth={1.5} size={14} className="text-luxe-gold shrink-0" /> Delivery timing confirmed during order processing.</p>
 
-          {isFoodOrFeedProduct(product) && (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-amber-900">
-              <p className="font-semibold">Pet food and feed safety notice</p>
-              <p className="mt-1">This listing is for animal food or feed only. Check the product label, ingredients, warnings, intended species, and local requirements before use. Do not use it as human food. Luxedge provides general product information only; follow the label and contact an appropriate qualified professional if you have questions about use.</p>
-              {product.supplierUrl && <p className="mt-2">Source information: <a className="underline" href={product.supplierUrl} target="_blank" rel="noopener noreferrer">view supplier listing</a>{product.supplierProductRef ? ` (${product.supplierProductRef})` : ''}</p>}
-            </div>
-          )}
-
         </div>
       </div>
 
@@ -2296,62 +2251,15 @@ function HomePage() {
     });
   }, [products]);
 
-  // Initial curated bestsellers so the section renders immediately on SSR/first paint with 0ms delay
-  const defaultBestsellers = [
-    {
-      id: 'sample-floral-midi-dress',
-      slug: 'floral-midi-dress',
-      name: 'Floral Midi Dress with Tiered Silhouette',
-      price: 58,
-      originalPrice: 78,
-      image: '/images/fashion/floral-midi-dress.jpg',
-      badge: 'Best Seller'
-    },
-    {
-      id: 'sample-women-s-long-trench-coat',
-      slug: 'womens-classic-trench-coat',
-      name: 'Tailored Double-Breasted Wool Trench Coat',
-      price: 94,
-      originalPrice: 138,
-      image: '/images/fashion/jackets-outerwear.jpg',
-      badge: 'Outerwear'
-    },
-    {
-      id: 'sample-satin-evening-maxi-dress',
-      slug: 'satin-evening-maxi-dress',
-      name: 'Satin Evening Maxi Dress with Slit',
-      price: 78,
-      originalPrice: 110,
-      image: '/images/fashion/satin-maxi-dress.jpg',
-      badge: 'Evening Wear'
-    },
-    {
-      id: 'sample-structured-tote-handbag',
-      slug: 'classic-structured-tote-bag',
-      name: 'Classic Structured Pebble Leather Tote',
-      price: 76,
-      originalPrice: 110,
-      image: '/images/fashion/structured-tote-bag.jpg',
-      badge: 'Handbags'
-    },
-    {
-      id: 'sample-gold-tone-layered-necklace',
-      slug: 'adjustable-tennis-bracelet',
-      name: 'Sparkling Tennis Bracelet in White Gold Tone',
-      price: 52,
-      originalPrice: 74,
-      image: '/images/fashion/jewelry-tennis-bracelet.jpg',
-      badge: 'Fine Jewelry'
-    },
-  ];
-
-  // Curated Best Sellers — one DISTINCT real product per curated slot.
+  // Curated Best Sellers — one DISTINCT real product per curated slot (never fake sample cards).
   const bestSellers = useMemo(() => {
     const active = products.filter(p => p.isActive);
-    if (active.length === 0) return defaultBestsellers;
+    if (active.length === 0) return [];
     const picks = pickHomeBestSellers(active, FASHION_HOME_BEST_SELLER_SLOTS);
-    if (picks.length === 0) return defaultBestsellers;
-    return picks.map(({ badge, product: p }) => ({
+    const chosen = picks.length > 0
+      ? picks.map(({ badge, product: p }) => ({ badge, product: p }))
+      : active.slice(0, 5).map((p) => ({ badge: p.newArrival ? 'New Arrival' : p.featured ? 'Featured' : p.category || 'Collection', product: p }));
+    return chosen.map(({ badge, product: p }) => ({
       id: p.id,
       slug: p.slug || p.id,
       name: p.name,
@@ -2361,6 +2269,12 @@ function HomePage() {
       badge,
       rawProduct: p,
     }));
+  }, [products]);
+
+  const jewelryPicks = useMemo(() => {
+    return products
+      .filter(p => p.isActive && /jewelry/i.test(p.category))
+      .slice(0, 5);
   }, [products]);
 
   const handleSubscribe = (e: React.FormEvent) => {
@@ -2604,11 +2518,11 @@ function HomePage() {
           {/* 6 Category Cards Responsive Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {[
-              { name: 'Luxury Lingerie', to: '/category/lingerie-and-intimates', img: '/images/fashion/lingerie-red-lace-set.jpg', badge: 'Seductive · Hot' },
+              { name: 'Intimates & Sleepwear', to: '/category/lingerie-and-intimates', img: '/images/fashion/lingerie-red-lace-set.jpg' },
               { name: 'Dresses & Tops', to: '/category/dresses-and-tops', img: '/images/fashion/floral-midi-dress.jpg' },
               { name: 'Coats & Outerwear', to: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg' },
               { name: 'Handbags & Wallets', to: '/category/handbags-and-wallets', img: '/images/fashion/structured-tote-bag.jpg' },
-              { name: 'Artisan Jewelry', to: '/category/jewelry', img: '/images/fashion/jewelry-gold-necklace.jpg', badge: 'Handcrafted · 18K' },
+              { name: 'Jewelry', to: '/category/jewelry', img: '/images/fashion/jewelry-gold-necklace.jpg' },
               { name: 'Shoes & Heels', to: '/category/sneakers-and-shoes', img: '/images/fashion/sneakers-shoes.jpg' },
             ].map((cat) => (
               <Link
@@ -2616,11 +2530,6 @@ function HomePage() {
                 to={cat.to}
                 className="group flex flex-col rounded-2xl overflow-hidden bg-white border border-gray-200 hover:border-amber-600/50 shadow-xs hover:shadow-lg transition-all duration-300 relative"
               >
-                {'badge' in cat && cat.badge && (
-                  <span className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full text-[9px] font-bold tracking-wide uppercase bg-rose-600 text-white shadow-sm">
-                    {cat.badge}
-                  </span>
-                )}
                 <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
                   <img
                     src={cat.img}
@@ -2642,11 +2551,6 @@ function HomePage() {
                 </div>
               </Link>
             ))}
-          </div>
-
-          {/* Adsterra Sponsored Native Recommendations */}
-          <div className="mt-8">
-            <AdsterraBanner />
           </div>
 
         </div>
@@ -2714,8 +2618,8 @@ function HomePage() {
                 <Truck01 strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Fast USA Shipping</h4>
-                <p className="text-[10px] sm:text-[11px] text-gray-500">Tracked 3-5 business day delivery</p>
+                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Tracked Delivery</h4>
+                <p className="text-[10px] sm:text-[11px] text-gray-500">Timing confirmed before checkout</p>
               </div>
             </div>
 
@@ -2725,7 +2629,7 @@ function HomePage() {
               </div>
               <div>
                 <h4 className="text-xs sm:text-sm font-bold text-gray-900">Encrypted Payments</h4>
-                <p className="text-[10px] sm:text-[11px] text-gray-500">Stripe 256-bit secure checkout</p>
+                <p className="text-[10px] sm:text-[11px] text-gray-500">Secure card &amp; wallet checkout</p>
               </div>
             </div>
 
@@ -2734,8 +2638,8 @@ function HomePage() {
                 <Package strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Pure Luxury Fabrics</h4>
-                <p className="text-[10px] sm:text-[11px] text-gray-500">Silk, cashmere, satin &amp; fine wool</p>
+                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Verified Listings</h4>
+                <p className="text-[10px] sm:text-[11px] text-gray-500">Clear materials &amp; supplier specs</p>
               </div>
             </div>
 
@@ -2744,8 +2648,8 @@ function HomePage() {
                 <Headphones01 strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Styling &amp; Fit Concierge</h4>
-                <p className="text-[10px] sm:text-[11px] text-gray-500">24/7 AI sizing assistance</p>
+                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Customer Support</h4>
+                <p className="text-[10px] sm:text-[11px] text-gray-500">Email &amp; phone help Mon–Fri</p>
               </div>
             </div>
 
@@ -2754,8 +2658,9 @@ function HomePage() {
       </section>
 
       {/* ══════════════════════════════════════════════════════════
-          5. BEST SELLERS (Curated Luxury Products)
+          5. BEST SELLERS (Curated Luxury Products — real catalog items only)
       ══════════════════════════════════════════════════════════ */}
+      {bestSellers.length > 0 && (
       <section id="bestsellers-section" className="py-10 sm:py-12 bg-white border-b border-gray-150">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
@@ -2764,7 +2669,7 @@ function HomePage() {
             <div>
               <span className="text-xs font-bold tracking-[0.25em] text-neutral-500 uppercase">Trending Now</span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-gray-950 mt-1">Best Sellers &amp; New Arrivals</h2>
-              <p className="text-sm text-gray-500 mt-1">Popular luxury fashion and intimate apparel from the Luxedge studio.</p>
+              <p className="text-sm text-gray-500 mt-1">Curated apparel, outerwear, and accessories from our active catalog.</p>
             </div>
             <Link
               to="/shop"
@@ -2779,18 +2684,7 @@ function HomePage() {
             {bestSellers.map((item) => {
               const pSlug = item.slug;
               const pImage = item.image || LUXEDGE_IMAGE_FALLBACK;
-              const targetProduct = (item as any).rawProduct || {
-                id: item.id,
-                name: item.name,
-                price: item.price,
-                originalPrice: item.originalPrice,
-                slug: item.slug,
-                images: [item.image],
-                isActive: true,
-                rating: 5,
-                reviews: 12,
-                category: item.badge
-              };
+              const targetProduct = item.rawProduct;
 
               return (
                 <div
@@ -2854,10 +2748,12 @@ function HomePage() {
 
         </div>
       </section>
+      )}
 
       {/* ══════════════════════════════════════════════════════════
-          5B. ARTISAN FINE JEWELRY SPOTLIGHT (Dedicated Jewelry Session)
+          5B. JEWELRY SPOTLIGHT (Rendered only when real jewelry products exist)
       ══════════════════════════════════════════════════════════ */}
+      {jewelryPicks.length > 0 && (
       <section id="fine-jewelry-showcase" className="py-12 sm:py-16 bg-[#0E1318] text-white border-b border-neutral-800 relative overflow-hidden">
         {/* Subtle background ambient glows */}
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -2870,13 +2766,13 @@ function HomePage() {
             <div>
               <div className="flex items-center gap-2 mb-1.5">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <span className="text-[11px] font-bold tracking-[0.25em] text-amber-400 uppercase">Artisan Atelier · Handcrafted</span>
+                <span className="text-[11px] font-bold tracking-[0.25em] text-amber-400 uppercase">Jewelry Collection</span>
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-white tracking-tight">
-                Fine Artisan Jewelry &amp; Adornments
+                Fine Jewelry &amp; Adornments
               </h2>
               <p className="text-xs sm:text-sm text-neutral-400 mt-1.5 max-w-2xl leading-relaxed">
-                Discover brilliant crystal tennis bracelets, 18K gold-tone layered herringbone chains, baroque freshwater pearls, and minimalist stacking rings.
+                Explore necklaces, bracelets, earrings, and rings currently available in our catalog.
               </p>
             </div>
             <Link
@@ -2888,103 +2784,36 @@ function HomePage() {
             </Link>
           </div>
 
-          {/* 5 Product Showcase Grid */}
+          {/* Real Jewelry Product Showcase Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4 lg:gap-5">
-            {[
-              {
-                id: 'jewelry-necklace-herringbone',
-                name: '18K Gold-Tone Layered Herringbone Necklace',
-                slug: '18k-gold-tone-layered-herringbone-necklace',
-                price: 38,
-                originalPrice: 58,
-                image: '/images/fashion/jewelry-gold-necklace.jpg',
-                badge: '18K Gold Finish',
-                tag: 'Necklaces'
-              },
-              {
-                id: 'jewelry-pearl-earrings',
-                name: 'Freshwater Baroque Pearl Drop Earrings',
-                slug: 'freshwater-pearl-drop-earrings',
-                price: 26,
-                originalPrice: 42,
-                image: '/images/fashion/jewelry-pearl-earrings.jpg',
-                badge: 'Baroque Pearl',
-                tag: 'Earrings'
-              },
-              {
-                id: 'jewelry-tennis-bracelet',
-                name: 'Sparkling Tennis Bracelet in White Gold Tone',
-                slug: 'sparkling-tennis-bracelet-in-white-gold-tone',
-                price: 52,
-                originalPrice: 74,
-                image: '/images/fashion/jewelry-tennis-bracelet.jpg',
-                badge: 'Cubic Zirconia',
-                tag: 'Bracelets'
-              },
-              {
-                id: 'jewelry-minimalist-ring',
-                name: 'Stainless Steel Minimalist Stacking Ring',
-                slug: 'stainless-steel-minimalist-ring',
-                price: 22,
-                originalPrice: 34,
-                image: '/images/fashion/jewelry-minimalist-ring.jpg',
-                badge: 'Non-Tarnish',
-                tag: 'Rings'
-              },
-              {
-                id: 'jewelry-pendant-set',
-                name: 'Minimalist Solitaire Pendant Jewelry Set',
-                slug: 'minimalist-pendant-jewelry-set',
-                price: 36,
-                originalPrice: 54,
-                image: '/images/fashion/jewelry-pendant-set.jpg',
-                badge: 'Complete Set',
-                tag: 'Jewelry Sets'
-              },
-            ].map((item) => {
-              const targetProduct = {
-                id: item.id,
-                name: item.name,
-                price: item.price,
-                originalPrice: item.originalPrice,
-                slug: item.slug,
-                images: [item.image],
-                isActive: true,
-                rating: 5,
-                reviews: 18,
-                category: 'Jewelry'
-              };
+            {jewelryPicks.map((item) => {
+              const pSlug = item.slug || item.id;
+              const pImg = firstUsableImage(item, 500) || LUXEDGE_IMAGE_FALLBACK;
 
               return (
                 <div
                   key={item.id}
                   className="group flex flex-col justify-between rounded-2xl border border-neutral-800 bg-neutral-900/80 p-3.5 sm:p-4 shadow-lg hover:shadow-2xl transition-all relative hover:border-amber-500/60 flex-1 backdrop-blur-xs"
                 >
-                  {/* Badge & Wishlist */}
                   <div className="flex items-center justify-between mb-2">
                     <span className="px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                      {item.badge}
+                      {item.category}
                     </span>
-                    <WishlistButton product={targetProduct as any} notify={notify} className="p-1 rounded-full text-neutral-400 hover:text-rose-400 hover:bg-neutral-800 transition-colors" />
+                    <WishlistButton product={item} notify={notify} className="p-1 rounded-full text-neutral-400 hover:text-rose-400 hover:bg-neutral-800 transition-colors" />
                   </div>
 
-                  {/* Image */}
-                  <Link to={`/product/${item.slug}`} className="block aspect-square rounded-xl overflow-hidden bg-neutral-950 mb-3 relative">
+                  <Link to={`/product/${pSlug}`} className="block aspect-square rounded-xl overflow-hidden bg-neutral-950 mb-3 relative">
                     <img
-                      src={item.image}
+                      src={pImg}
                       alt={item.name}
                       loading="lazy"
                       className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                     />
-                    <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-xs text-[9px] font-semibold text-neutral-300">
-                      {item.tag}
-                    </span>
                   </Link>
 
-                  {/* Info */}
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
-                      <Link to={`/product/${item.slug}`}>
+                      <Link to={`/product/${pSlug}`}>
                         <h3 className="text-xs sm:text-sm font-semibold text-neutral-100 hover:text-amber-300 transition-colors line-clamp-2 leading-snug">
                           {item.name}
                         </h3>
@@ -2993,16 +2822,17 @@ function HomePage() {
                         <span className="font-bold text-sm sm:text-base text-amber-200">
                           ${item.price.toFixed(2)}
                         </span>
-                        <span className="text-xs text-neutral-500 line-through">
-                          ${item.originalPrice.toFixed(2)}
-                        </span>
+                        {item.originalPrice > item.price && (
+                          <span className="text-xs text-neutral-500 line-through">
+                            ${item.originalPrice.toFixed(2)}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Add to Cart */}
                     <button
                       onClick={() => {
-                        addToCart(targetProduct as any);
+                        addToCart(item);
                         notify(`Added ${item.name.slice(0, 25)}... to cart`);
                       }}
                       className="mt-3 w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-950/40"
@@ -3015,28 +2845,9 @@ function HomePage() {
             })}
           </div>
 
-          {/* Jewelry Guarantee Bar */}
-          <div className="mt-8 pt-6 border-t border-neutral-800/80 flex flex-wrap items-center justify-around gap-4 text-center text-xs text-neutral-400">
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">✦</span>
-              <span>18K Gold Plated &amp; Hypoallergenic</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">✦</span>
-              <span>Water-Resistant &amp; Non-Tarnish Finishes</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">✦</span>
-              <span>Luxury Velvet Presentation Pouch Included</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">✦</span>
-              <span>Discreet USA Tracked Shipping</span>
-            </div>
-          </div>
-
         </div>
       </section>
+      )}
 
       {/* ══════════════════════════════════════════════════════════
           6. EDITORIAL & CRAFTSMANSHIP 3-GRID
@@ -3161,7 +2972,7 @@ function HomePage() {
             Join the Luxedge VIP Club
           </h2>
           <p className="text-xs sm:text-sm text-neutral-400 max-w-md mx-auto mb-6">
-            Receive private invitations to new lingerie drops, secret lookbooks, and 15% off your first luxury order.
+            Receive invitations to new seasonal drops, curated lookbooks, and subscriber updates.
           </p>
 
           {nlDone ? (
@@ -3218,7 +3029,7 @@ function ShopPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [serverHasMore, setServerHasMore] = useState(true);
+  const [serverHasMore, setServerHasMore] = useState(false);
   const itemsPerPage = 24;
 
   const handleLoadMore = async () => {
@@ -3249,13 +3060,6 @@ function ShopPage() {
   const subSlug = FASHION_SAMPLE_CATALOG && cat !== 'All' ? (params.get('sub') || '') : '';
   const subLeaves = subSlug ? fashionSubcategoryLeafSlugs(slugOf(cat), subSlug) : null;
   const subNodes = FASHION_SAMPLE_CATALOG && cat !== 'All' ? (FASHION_SUBCATEGORY_TREE[slugOf(cat)] ?? []) : [];
-  const hasRealDeals = products.some(p => p.isActive && (p.saleEnabled || p.originalPrice > p.price));
-  const dealFallbackIds = new Set(
-    hasRealDeals ? [] : products
-      .filter(p => p.isActive && p.images.length > 0 && (p.featured || p.newArrival))
-      .slice(0, 12)
-      .map(p => p.id)
-  );
 
   // Sync when URL slug or query changes
   useEffect(() => { setCat(slug ? fromSlug(slug) : 'All'); }, [slug]);
@@ -3278,17 +3082,10 @@ function ShopPage() {
         if (tags.some(t => lingerieKeywords.some(k => t.includes(k)) || t === 'bra' || t === 'bras')) return true;
         if (/\b(lingerie|bralette|corset|bodysuit|bra|bras|panty|panties|babydoll|teddy|camisole|slip dress|chemise|nightdress)\b/i.test(name) && !/bracelet/i.test(name)) return true;
       }
-      if (cat === 'Cat Supplies') {
-        const slug = (p.id || '').toLowerCase();
-        const name = (p.name || '').toLowerCase();
-        const tags = Array.isArray(p.tags) ? p.tags.map(t => String(t).toLowerCase()) : [];
-        if (tags.some(t => t.includes('cat'))) return true;
-        if (slug.includes('cat-') || slug.includes('-cat') || /\bcat\b|\bcats\b/i.test(name)) return true;
-      }
       return false;
     })
     .filter(p => isDeals
-      ? (p.saleEnabled || p.originalPrice > p.price || dealFallbackIds.has(p.id))
+      ? (p.saleEnabled || p.originalPrice > p.price)
       : p.name.toLowerCase().includes(q.toLowerCase()))
     .filter(p => maxPrice === 0 || p.price <= maxPrice)
     .filter(p => !onlyInStock || p.stock > 0)
@@ -3329,7 +3126,7 @@ function ShopPage() {
 
   const pageTitle = isDeals ? 'Deals' : (cat === 'All' ? 'Shop All Products' : cat);
   const pageDesc = isDeals
-    ? (hasRealDeals ? 'Real catalog offers and sale picks, updated as new deals land.' : 'Featured fashion picks selected from the current collection.')
+    ? 'Real catalog offers and sale picks, updated as new deals land.'
     : (cat === 'All' ? 'Handpicked for quality, comfort, and value.'
       : categoryContentFor(cat)?.desc || `Browse our ${cat} collection`);
   // Per-category buying guidance, shared with the worker's pre-rendered category
@@ -3525,9 +3322,8 @@ function ShopPage() {
                 <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
               </div>
             )}
-            {/* Ad: After Product Row */}
-            <AdSenseAd placement="shop_after_row" />
-            <AdsterraBanner className="mt-8 mb-4" />
+            {/* Ad: After Product Row — only when products are rendered */}
+            {paginatedF.length > 0 && <AdSenseAd placement="shop_after_row" />}
           </div>
         </div>
       </div>
@@ -4597,7 +4393,7 @@ function EditorialPolicyPage() {
     <LegalPage title="Editorial Policy" updated={POLICY_LAST_UPDATED['/editorial-policy']}>
       {EDITORIAL_SECTIONS.map((s) => (
         <LS key={s.title} t={s.title}>
-          {s.body.split('\\n').map((line, i) => (<p key={i} className={i ? 'mt-2' : undefined}>{line}</p>))}
+          {s.body.split('\n').map((line, i) => (<p key={i} className={i ? 'mt-2' : undefined}>{line}</p>))}
         </LS>
       ))}
     </LegalPage>
@@ -4610,7 +4406,7 @@ function DisclaimerPage() {
     <LegalPage title="Disclaimer" updated={POLICY_LAST_UPDATED['/disclaimer']}>
       {DISCLAIMER_SECTIONS.map((s) => (
         <LS key={s.title} t={s.title}>
-          {s.body.split('\\n').map((line, i) => (<p key={i} className={i ? 'mt-2' : undefined}>{line}</p>))}
+          {s.body.split('\n').map((line, i) => (<p key={i} className={i ? 'mt-2' : undefined}>{line}</p>))}
         </LS>
       ))}
     </LegalPage>

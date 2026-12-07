@@ -113,9 +113,9 @@ export const COPYRIGHT_SECTIONS: PolicySection[] = [
 /** Editorial Policy — explains who prepares the guides and how factual claims,
  * product links, updates, and corrections are handled. It makes no claim of
  * veterinary review or first-hand testing that the site cannot substantiate. */
-/** Product and animal-care disclaimer. This is informational, not a medical or
- * veterinary promise, and uses only the limitations already reflected in the
- * site's terms and editorial process. */
+/** Product and fashion-care disclaimer. This is informational, not medical or
+ * professional tailoring advice, and uses only the limitations already reflected
+ * in the site's terms and editorial process. */
 export const DISCLAIMER_SECTIONS: PolicySection[] = [
   { title: 'General information', body: 'Luxedge product pages, style guides, and care articles provide general shopping and fashion information. They are not medical, legal, tailoring, or professional advice.' },
   { title: 'Care and safety', body: 'Do not use a Luxedge article or product description as medical advice. For skin irritation, an allergic reaction, an injury, or any urgent health problem, contact an appropriately qualified professional. If you have a known metal or material allergy, check the listing before you wear an item for long periods.' },
@@ -133,7 +133,7 @@ export const EDITORIAL_SECTIONS: PolicySection[] = [
   { title: 'Product facts and links', body: 'Product links are included only when they are relevant to the topic and the product is publicly listed. We do not invent dimensions, materials, capacities, certifications, ratings, reviews, safety tests, or performance results. When a fact is not confirmed, the article tells the reader to check the product listing, label, or supplier evidence before ordering.' },
   { title: 'Updates and corrections', body: 'We update an article when a product, policy, link, or factual explanation materially changes. We preserve the article URL when it remains useful. If an article cannot be kept accurate or relevant, we may remove it or hold it from public indexing. Readers can report a factual error or a broken link by emailing hello@luxedge.us.' },
   { title: 'Images and attribution', body: 'Images are used when they help explain the subject or identify a product. We use images supplied for the store or images from sources whose stated terms permit the intended use, and we keep descriptive alternative text where an image is part of an article. An image is not evidence of a product specification or performance claim.' },
-  { title: 'Last reviewed', body: 'This policy describes the editorial process used for Luxedge guides. It does not mean every article has been independently reviewed by a veterinarian or other professional.' },
+  { title: 'Last reviewed', body: 'This policy describes the editorial process used for Luxedge guides. It does not mean every article has been independently reviewed by a stylist, tailor, or other professional.' },
 ];
 
 /**

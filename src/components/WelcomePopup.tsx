@@ -75,7 +75,7 @@ export default function WelcomePopup() {
           <div className="mx-auto w-14 h-14 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center mb-3">
             <Gift size={26} className="text-white" />
           </div>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">Welcome to Luxedge! 🐾</h2>
+          <h2 className="text-xl font-extrabold text-white tracking-tight">Welcome to Luxedge!</h2>
           <p className="text-[13px] text-emerald-100 mt-1.5">Get <span className="font-bold text-white">10% off</span> your first order</p>
         </div>
 

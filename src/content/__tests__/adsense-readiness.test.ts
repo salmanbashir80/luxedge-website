@@ -46,6 +46,16 @@ describe('AdSense-readiness remediation', () => {
     expect(read('src/App.tsx')).not.toContain('AdsterraAd');
     expect(read('src/pages/BlogPages.tsx')).not.toContain('AdsterraAd');
     expect(() => read('src/components/AdsterraAd.tsx')).toThrow();
+    expect(read('src/App.tsx').includes('AdsterraBanner')).toBe(false);
+    expect(read('src/pages/BlogPages.tsx').includes('AdsterraBanner')).toBe(false);
+    expect(() => read('src/components/AdsterraBanner.tsx')).toThrow();
+  });
+
+  it('has no leftover pet/animal-care/veterinarian claims on policy or SEO surfaces', () => {
+    expect(/\bveterinarian\b|\banimal-care\b/i.test(read('src/content/policies.ts'))).toBe(false);
+    expect(/\banimal-care\b|care for the animals you love/i.test(read('worker/seo-meta.ts'))).toBe(false);
+    expect(read('src/components/WelcomePopup.tsx').includes('🐾')).toBe(false);
+    expect(/pet essentials/i.test(read('src/features/catalog/seo.ts'))).toBe(false);
   });
 
   it('submits the contact form to the real, rate-limited endpoint (no fake success)', () => {

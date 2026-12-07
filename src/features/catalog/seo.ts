@@ -182,7 +182,7 @@ export function buildStoreJsonLd(): Record<string, unknown> {
     '@type': 'Store',
     name: 'Luxedge',
     url: SITE_URL,
-    description: 'Premium pet essentials for dogs and cats.',
+    description: 'Curated women’s and men’s fashion, outerwear, handbags, jewelry, and accessories.',
     brand: { '@type': 'Brand', name: 'Luxedge' },
   };
 }

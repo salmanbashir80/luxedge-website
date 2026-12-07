@@ -18,6 +18,9 @@ const isOfficialOrManufacturerSource = (p: PublicProductFacts) => /\bkong\b|\bof
 export function isDemoSampleSlug(slug: unknown): boolean {
   return /^sample[-_]/i.test(text(slug));
 }
+export function isSeededStudioDemo(p: PublicProductFacts): boolean {
+  return /^luxedge studio direct$/i.test(text(p.supplier_source || p.supplierSource));
+}
 export function isCommerceReadyForPublicListing(p: PublicProductFacts): boolean {
   // Manufacturer pages are reference material, not an independently verified
   // commerce supply. Evaluate this before stored readiness so an accidental
@@ -37,7 +40,7 @@ export function hasKnownProductContradiction(p: PublicProductFacts): boolean {
 }
 export function publicProductIneligibilityReason(p: PublicProductFacts): string | null {
   if (!['active', 'published'].includes(text(p.status).toLowerCase())) return 'not publicly active';
-  if (isDemoSampleSlug(p.slug)) return 'demo sample record';
+  if (isDemoSampleSlug(p.slug) || isSeededStudioDemo(p)) return 'demo sample record';
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(text(p.slug))) return 'missing canonical slug';
   if (text(p.name).length < 3 || /^(product|item|test)(\s|$)/i.test(text(p.name))) return 'insufficient product identity';
   if (num(p.price) <= 0) return 'missing price fact';

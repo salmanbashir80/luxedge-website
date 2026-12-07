@@ -97,7 +97,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const deepseekReady = await isConfiguredFull('deepseek');
   if (!openrouterReady && !deepseekReady) {
     sendJson(res, 200, {
-      reply: 'Thanks for your message! Our team will get back to you shortly. For instant help, message us on WhatsApp (+1 440-941-8002) or email sales@luxedge.us.',
+      reply: 'Thanks for your message! Our team will get back to you shortly. For direct help, email hello@luxedge.us or call (440) 941-8002.',
       provider: 'canned',
       leadStored: false,
     });
