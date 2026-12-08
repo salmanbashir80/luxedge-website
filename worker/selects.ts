@@ -24,12 +24,12 @@
  * fetches images in a SEPARATE lightweight query filtered to real HTTP URLs
  * (url=not.like.data:*) and merges them back per product. */
 export const SEO_PRODUCTS_SELECT =
-  'id,slug,name,status,description,short_description,long_description,features,specifications,weight_oz,seo_title,seo_description,seo_keywords,price,compare_at_price,brand,image_url,stock_status,inventory_qty,us_inventory,free_shipping,shipping_cost,delivery_min_days,delivery_max_days,supplier_source,supplier_product_ref,cost_price,commerce_readiness,category_id,categories(name)';
+  'id,sku,slug,name,status,description,short_description,long_description,features,specifications,weight_oz,seo_title,seo_description,seo_keywords,price,compare_at_price,brand,image_url,stock_status,inventory_qty,us_inventory,free_shipping,shipping_cost,delivery_min_days,delivery_max_days,supplier_source,supplier_product_ref,cost_price,commerce_readiness,category_id,categories(name)';
 
 export const SEO_CATEGORIES_SELECT = 'id,slug,name';
 
 export const SEO_BLOG_POSTS_SELECT =
-  'slug,title,excerpt,hero_image_url,published_at,created_at,author_name,content,faq';
+  'slug,title,seo_title,meta_description,excerpt,hero_image_url,published_at,created_at,updated_at,author_name,content,faq';
 
 /** Media SSR query (seo-meta.ts) — hub + video page facts. */
 export const SEO_MEDIA_SELECT =

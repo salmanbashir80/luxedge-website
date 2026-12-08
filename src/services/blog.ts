@@ -17,7 +17,7 @@
 // deliberately NOT exposed here — they happen server-side via /blog-automation.
 // ============================================================================
 
-import { getDb } from './db';
+import { getDb, isRemoteDb } from './db';
 import type { DbAdapter } from './db';
 import { getFreshAccessToken } from './supabase';
 import type { BlogPost } from '../App';
@@ -60,7 +60,7 @@ export type BlogStatus = CmsBlogRow['status'];
 // schema contract is enforced by __tests__/select-schema.test.ts against
 // supabase/migrations/*.sql; a missing column 400s the whole query).
 export const BLOG_LIST_PUBLIC_SELECT =
-  'id,slug,title,excerpt,hero_image_url,hero_image_alt,tags,author_name,author_id,status,created_at,updated_at,published_at,date_label';
+  'id,slug,title,seo_title,meta_description,excerpt,hero_image_url,hero_image_alt,tags,author_name,author_id,status,created_at,updated_at,published_at,date_label';
 export const BLOG_DETAIL_PUBLIC_SELECT = `${BLOG_LIST_PUBLIC_SELECT},content,faq`;
 
 const PUBLIC_BLOG_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -100,6 +100,9 @@ export function mapRowToBlogPost(r: CmsBlogRow): BlogPost {
     id: r.id,
     slug: r.slug,
     title: r.title,
+    seoTitle: r.seo_title || undefined,
+    metaDescription: r.meta_description || undefined,
+    dateModified: (r.updated_at || r.published_at || r.created_at || '').slice(0, 10) || undefined,
     excerpt: r.excerpt || r.title || '',
     content: r.content || '',
     image: primary,
@@ -125,6 +128,7 @@ export function mapRowToBlogPost(r: CmsBlogRow): BlogPost {
  * future RLS or role change regresses.
  */
 export async function loadPublishedBlogs(opts: { forceFresh?: boolean } = {}): Promise<BlogPost[] | null> {
+  if (!isRemoteDb()) return null;
   if (!opts.forceFresh) {
     const cached = readBlogCache();
     if (cached) return cached;
@@ -137,7 +141,7 @@ export async function loadPublishedBlogs(opts: { forceFresh?: boolean } = {}): P
     const rows = await db.list<CmsBlogRow>('blog_posts', { select: BLOG_LIST_PUBLIC_SELECT, orderBy: 'published_at.desc', filters: { status: 'published' } });
     if (!Array.isArray(rows)) return null;
     const posts = rows.filter((row) => !isHeldBlog(row.slug)).map(mapRowToBlogPost);
-    writeBlogCache(posts);
+    if (posts.length > 0) writeBlogCache(posts);
     return posts;
   } catch {
     // Unreachable / table not migrated yet -> null (caller keeps its fallback).

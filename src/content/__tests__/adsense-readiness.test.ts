@@ -58,6 +58,17 @@ describe('AdSense-readiness remediation', () => {
     expect(/pet essentials/i.test(read('src/features/catalog/seo.ts'))).toBe(false);
   });
 
+  it('includes Wikimedia CC attributions on Copyright page, clean Denver admin address, and CSP report-only Google/Maps origins', () => {
+    const policies = read('src/content/policies.ts');
+    for (const author of ['Frank Kovalchek', 'May Lee', 'Jason Hargrove', 'Jcjeansandclothes', 'ajay_suresh', 'Kgbo']) {
+      expect(policies.includes(author), `Missing attribution for ${author}`).toBe(true);
+    }
+    expect(read('src/admin/AdminSection.tsx').includes('Houston, TX')).toBe(false);
+    const seoMeta = read('worker/seo-meta.ts');
+    expect(seoMeta.includes('https://maps.google.com')).toBe(true);
+    expect(seoMeta.includes('https://ep2.adtrafficquality.google')).toBe(true);
+  });
+
   it('submits the contact form to the real, rate-limited endpoint (no fake success)', () => {
     const contactSource = read('src/App.tsx');
     expect(contactSource).toContain("fetch('/api/email/contact'");

@@ -23,9 +23,9 @@ export const ABOUT_SECTIONS: AboutSection[] = [
   {
     title: 'What we sell',
     body:
-      'Our catalog covers everyday fashion across ten categories: women’s clothing, men’s clothing, dresses ' +
-      'and tops, jeans and pants, jackets and outerwear, sneakers and shoes, handbags and wallets, jewelry, ' +
-      'watches, and sunglasses and accessories. Each product page lists its size and color options, its ' +
+      'Our catalog covers fashion across twelve departments: women’s clothing, men’s clothing, dresses ' +
+      'and tops, lingerie and intimates, jeans and pants, jackets and outerwear, sneakers and shoes, handbags and wallets, jewelry, ' +
+      'watches, sunglasses and accessories, and makeup and beauty. Each product page lists its available options, its ' +
       'price in US dollars, and its estimated US shipping cost.',
   },
   {

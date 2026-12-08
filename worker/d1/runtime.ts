@@ -71,23 +71,24 @@ function fromEnv(env: unknown): DataRuntime {
   return { backend, db, supabaseBase, supabaseAnon };
 }
 
-let runtime: DataRuntime = fromEnv(undefined);
+let currentEnv: unknown;
 
 /** Called once per request (and per scheduled run) before any data read. */
 export function setDataRuntime(env: unknown): void {
-  runtime = fromEnv(env);
+  currentEnv = env;
 }
 
 /** Restores env-derived defaults. Test-only hook — no app code calls this. */
 export function resetDataRuntime(env?: unknown): void {
-  runtime = fromEnv(env);
+  currentEnv = env;
 }
 
 export function getDataRuntime(): DataRuntime {
-  return runtime;
+  return fromEnv(currentEnv);
 }
 
 /** True when reads must be served from D1. */
 export function isD1Backend(): boolean {
-  return runtime.backend === 'd1' && runtime.db !== null;
+  const rt = getDataRuntime();
+  return rt.backend === 'd1' && rt.db !== null;
 }

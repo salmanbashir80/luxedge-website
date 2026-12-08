@@ -46,8 +46,8 @@ export const HOME_SECTIONS: SiteSection[] = [
   {
     heading: 'What Luxedge sells',
     paragraphs: [
-      'Luxedge is an online fashion store for clothing, shoes and accessories, shipped to US addresses. The catalogue is organised into ten categories — from women’s and men’s clothing to jewelry, watches and sunglasses — so you can find the pieces you are shopping for quickly.',
-      'Every listing states what the item is, the size or capacity the listing itself names, the price and whether it is currently available. Where a detail has not been confirmed, the product page says so rather than filling the gap with guesswork — you will see that noted as something to check before ordering.',
+      'Luxedge is an online fashion store for clothing, shoes and accessories, shipped to US addresses. The catalogue is organised across twelve departments — from women’s and men’s clothing and lingerie to footwear, jewelry, watches and beauty — so you can find the pieces you are shopping for quickly.',
+      'Every listing states what the item is, the dimensions or fit the listing itself names, the price and whether it is currently available. Where a detail has not been confirmed, the product page says so rather than filling the gap with guesswork — you will see that noted as something to check before ordering.',
     ],
     links: [
       { label: 'Shop all products', href: '/shop' },
@@ -57,7 +57,7 @@ export const HOME_SECTIONS: SiteSection[] = [
   {
     heading: 'Who it is for',
     paragraphs: [
-      'The range covers ten categories for shoppers in the USA: women\u2019s and men\u2019s clothing, dresses and tops, jeans and pants, jackets and outerwear, sneakers and shoes, handbags and wallets, jewelry, watches, and sunglasses and accessories.',
+      'The range spans twelve departments for shoppers in the USA: women\u2019s and men\u2019s clothing, dresses and tops, lingerie and intimates, jeans and pants, jackets and outerwear, sneakers and shoes, handbags and wallets, jewelry, watches, sunglasses and accessories, and makeup and beauty.',
       'It is for people buying for themselves or as gifts. It is not a styling or tailoring service: our contact page sets out plainly what we can help with and what needs a fit specialist instead.',
     ],
     links: [
@@ -91,8 +91,8 @@ export const HOME_SECTIONS: SiteSection[] = [
   {
     heading: 'Returns and replacements',
     paragraphs: [
-      'If something arrives damaged, defective or incorrect, email hello@luxedge.us within 30 days of your order date with your order number and photos of the product and packaging. Returns need prior approval, and the product should be unused, unopened and in its original packaging; once we receive and inspect it we process a replacement.',
-      'Change-of-mind refunds are not a standard remedy, and return shipping is the customer\u2019s responsibility — we recommend a trackable service. Where the law requires a refund, that right is not limited by our policy.',
+      'If an item arrives faulty, damaged, or wrong, email hello@luxedge.us within 30 days of delivery with your order number and photos of the package and product. Return shipments require prior approval and items opened solely to inspect for defects remain eligible; once we receive and inspect the return, we arrange a replacement.',
+      'Change-of-mind refunds are not a standard policy, and return shipping is covered by the customer — we recommend a trackable carrier. Statutory consumer refund rights are never restricted by this policy.',
     ],
     links: [{ label: 'Returns & Refunds', href: '/returns' }],
   },

@@ -1063,7 +1063,7 @@ export function AOrders() {
         .grand{font-weight:bold;border-top:2px solid #1e3a8a;margin-top:4px;padding-top:8px;font-size:15px}
         .foot{margin-top:26px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:10px}
       </style></head><body>
-      <div class="head"><div><h1>LUXEDGE — INVOICE</h1><p class="muted">Luxedge.us · Houston, TX · hello@luxedge.us</p></div>
+      <div class="head"><div><h1>LUXEDGE — INVOICE</h1><p class="muted">Luxedge.us · Denver, CO · hello@luxedge.us</p></div>
       <div style="text-align:right"><p><strong>${o.order_number}</strong></p><p class="muted">${new Date(o.created_at).toLocaleDateString()}</p><p class="muted">Status: ${String(o.status || 'unknown')}</p></div></div>
       <div class="muted" style="margin-bottom:14px"><strong style="color:#111">Bill To:</strong> ${String(o.customer_email || '—')}<br>${addr ? `${String(addr.line1 || '')}, ${String(addr.city || '')} ${String(addr.state || '')} ${String(addr.zip || '')}` : 'Address not recorded'}</div>
       <table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Unit</th><th style="text-align:right">Line Total</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No line items recorded.</td></tr>'}</tbody></table>
@@ -1679,7 +1679,7 @@ export function AOrders() {
               <div className="flex items-start justify-between border-b-2 border-blue-800 pb-3">
                 <div>
                   <p className="text-lg font-bold text-gray-900">LUXEDGE</p>
-                  <p className="text-[11px] text-gray-400">Luxedge.us · Houston, TX · hello@luxedge.us</p>
+                  <p className="text-[11px] text-gray-400">Luxedge.us · Denver, CO · hello@luxedge.us</p>
                 </div>
                 <div className="text-right">
                   <p className="font-bold text-gray-900">{o.order_number}</p>
@@ -1745,7 +1745,7 @@ export function AOrders() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-1">From</p>
-                <p className="text-xs font-medium text-gray-800">Luxedge Fulfillment<br />Houston, TX 77001<br />US</p>
+                <p className="text-xs font-medium text-gray-800">Luxedge Fulfillment<br />1500 N Grant St<br />Denver, CO 80203 · US</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-gray-400 mb-1">Ship To</p>

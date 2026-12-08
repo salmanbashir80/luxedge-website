@@ -8,9 +8,15 @@
 // The client side renders the same map (CAT_HERO_IMAGES in src/App.tsx).
 // ============================================================================
 
-import { describe, expect, it } from 'vitest';
-import { injectCategoryBody, type CategoryRow, type ProductRow } from '../seo-meta';
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { injectCategoryBody, maybeInjectSeo, clearSeoCache, type CategoryRow, type ProductRow } from '../seo-meta';
 import { setBlogPublicForTesting } from '../../src/content/reviewHolds';
+
+afterEach(() => {
+  clearSeoCache();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
 
 const cat = (name: string, slug: string): CategoryRow => ({ name, slug });
 
@@ -80,5 +86,39 @@ describe('injectCategoryBody — category fashion hero image', () => {
     } finally {
       setBlogPublicForTesting(null);
     }
+  });
+
+  it('marks empty fashion categories noindex and includes BreadcrumbList when populated', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon-key');
+    const shell = '<head><title>Luxedge</title><meta name="description" content="desc" /><meta name="robots" content="index, follow" /><link rel="canonical" href="https://luxedge.us" /></head><body><div id="root"></div></body>';
+    const env = { ASSETS: { fetch: async () => new Response(shell) } } as never;
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[]')));
+    const emptyRes = await maybeInjectSeo(shell, '/category/watches', 'https://luxedge.us', env);
+    expect(emptyRes && 'html' in emptyRes ? emptyRes.html : '').toContain('noindex, nofollow');
+
+    clearSeoCache();
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('/categories')) {
+        return new Response(JSON.stringify([{ id: 'c-watch', slug: 'watches', name: 'Watches', is_active: true }]));
+      }
+      if (url.includes('/products')) {
+        return new Response(JSON.stringify([{
+          id: 'p1', slug: 'classic-watch', name: 'Classic Watch', status: 'active', price: 89,
+          category_id: 'c-watch',
+          image_url: 'https://cdn.example.test/watch.jpg',
+          description: 'A factual timepiece description with enough verified detail for a customer to evaluate the listed watch.',
+          commerce_readiness: 'COMMERCE_READY',
+          categories: { name: 'Watches' },
+        }]));
+      }
+      return new Response('[]');
+    }));
+    const fullRes = await maybeInjectSeo(shell, '/category/watches', 'https://luxedge.us', env);
+    const fullHtml = fullRes && 'html' in fullRes ? fullRes.html : '';
+    expect(fullHtml).toContain('index, follow');
+    expect(fullHtml).toContain('"@type":"BreadcrumbList"');
   });
 });

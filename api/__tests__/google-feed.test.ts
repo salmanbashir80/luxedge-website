@@ -335,6 +335,65 @@ describe('google feed — D1 backend', () => {
     expect(status()).toBe(200);
     expect(feedItems(body()).length).toBe(0);
   });
+
+  it('emits Google Merchant Center namespace, identifier_exists, google_product_category, shipping, sale_price, real availability, and excludes Luxedge Studio Direct', async () => {
+    db.exec("INSERT INTO categories (id, name, slug, description) VALUES ('c1', 'Jackets and Outerwear', 'jackets-and-outerwear', '')");
+    insertProduct(product({
+      id: 'pRealJacket',
+      slug: 'leather-moto-jacket',
+      name: 'Leather Moto Jacket',
+      description: '',
+      short_description: 'Supple leather jacket with zip front.',
+      price: 159.99,
+      compare_at_price: 199.99,
+      stock_status: 'out_of_stock',
+      us_inventory: 0,
+      inventory_qty: 0,
+      free_shipping: 1,
+      supplier_source: 'Sanchal International',
+      commerce_readiness: 'COMMERCE_READY',
+      image_url: '/images/fashion/jackets-outerwear.jpg',
+    }));
+    insertProduct(product({
+      id: 'pStudioSeed',
+      slug: 'velvet-matte-lipstick',
+      name: 'Velvet Matte Lipstick',
+      supplier_source: 'Luxedge Studio Direct',
+      image_url: '/images/fashion/women-clothing.jpg',
+    }));
+    insertProduct(product({
+      id: 'pPublicUrlFallback',
+      slug: 'wool-coat',
+      name: 'Wool Coat',
+      supplier_source: 'Hasnain Products',
+      stock_status: 'in_stock',
+    }));
+    insertImage(image({
+      id: 'iSupaFallback',
+      product_id: 'pPublicUrlFallback',
+      url: '',
+      public_url: '/images/fashion/jackets-outerwear.jpg',
+    }));
+
+    const { server, body, status } = makeRes();
+    await feedHandler({} as never, server);
+
+    expect(status()).toBe(200);
+    const xml = body();
+    expect(xml).toContain('xmlns:g="http://base.google.com/ns/1.0"');
+    expect(xml).not.toContain('http://www.google.com/shopping/feed');
+    expect(xml).not.toContain('<g:id>pStudioSeed</g:id>');
+    expect(xml).toContain('<g:id>pRealJacket</g:id>');
+    expect(xml).toContain('<g:description>Supple leather jacket with zip front.</g:description>');
+    expect(xml).toContain('<g:availability>out of stock</g:availability>');
+    expect(xml).toContain('<g:sale_price>159.99 USD</g:sale_price>');
+    expect(xml).toContain('<g:price>199.99 USD</g:price>');
+    expect(xml).toContain('<g:identifier_exists>no</g:identifier_exists>');
+    expect(xml).toContain('<g:google_product_category>');
+    expect(xml).toContain('<g:shipping><g:country>US</g:country><g:price>0.00 USD</g:price></g:shipping>');
+    expect(xml).toContain('<g:id>pPublicUrlFallback</g:id>');
+    expect(xml).toContain('<g:image_link>https://luxedge.us/images/fashion/jackets-outerwear.jpg</g:image_link>');
+  });
 });
 
 describe('google feed — supabase backend unchanged', () => {

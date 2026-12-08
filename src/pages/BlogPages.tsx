@@ -10,7 +10,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { BlogPost } from '../App';
 import { useApp } from '../App';
 import { loadPublishedBlogBySlug } from '../services/blog';
-import { isHeldProduct, isLinkablePublicPath } from '../content/reviewHolds';
+import { isHeldBlog, isHeldProduct, isLinkablePublicPath } from '../content/reviewHolds';
 import AdSenseAd from '../components/AdSenseAd';
 import { BookOpen01, PencilLine, Calendar, ArrowRight, Send01, Eye, ChevronRight, ArrowLeft, Upload01, Tag01 } from '@untitledui/icons';
 
@@ -85,8 +85,7 @@ export function BlogListPage() {
             </div>
           )}
 
-          {/* Ad below blog listing */}
-          {published.length > 0 && <AdSenseAd placement="blog_after_article" />}
+          {/* End-of-page ad kept off thin archive index pages */}
         </div>
       </section>
     </div>
@@ -96,10 +95,12 @@ export function BlogListPage() {
 export function BlogDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const { blogs: allBlogs } = useApp();
-  const listPost = allBlogs.find(b => b.slug === slug && b.status === 'published');
+  const listPost = allBlogs.find(b => b.slug === slug && b.status === 'published' && !isHeldBlog(b.slug));
   const [cmsPost, setCmsPost] = useState<BlogPost | null>(null);
   const post = cmsPost || listPost;
-  const relatedPosts = allBlogs.filter(b => b.slug !== slug && b.status === 'published').slice(0, 3);
+  const relatedPosts = allBlogs.filter(b => b.slug !== slug && b.status === 'published' && !isHeldBlog(b.slug)).slice(0, 3);
+  const articleWordCount = post ? post.content.trim().split(/\s+/).filter(Boolean).length : 0;
+  const showArticleAds = !!post && post.status === 'published' && articleWordCount >= 300;
 
   useEffect(() => { window.scrollTo(0, 0); }, [slug]);
   useEffect(() => {
@@ -112,13 +113,22 @@ export function BlogDetailPage() {
 
   // SEO: canonical + meta description + BlogPosting & BreadcrumbList JSON-LD
   useEffect(() => {
-    if (!post) return;
+    if (!post) {
+      let robots = document.head.querySelector('meta[name="robots"]');
+      if (!robots) { robots = document.createElement('meta'); robots.setAttribute('name', 'robots'); document.head.appendChild(robots); }
+      robots.setAttribute('content', 'noindex, nofollow');
+      return () => {
+        const el = document.head.querySelector('meta[name="robots"]');
+        if (el && el.getAttribute('content') === 'noindex, nofollow') el.remove();
+      };
+    }
     const setMeta = (n: string, c: string) => {
       let el = document.head.querySelector(`meta[name="${n}"]`);
       if (!el) { el = document.createElement('meta'); el.setAttribute('name', n); document.head.appendChild(el); }
       el.setAttribute('content', c);
     };
-    setMeta('description', (post.excerpt || post.content.slice(0, 155)));
+    const descriptionText = post.metaDescription || post.excerpt || post.content.slice(0, 155);
+    setMeta('description', descriptionText);
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.setAttribute('rel', 'canonical'); document.head.appendChild(canonical); }
     canonical.setAttribute('href', `https://luxedge.us/blog/${post.slug}`);
@@ -136,12 +146,17 @@ export function BlogDetailPage() {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
         headline: post.title,
-        description: post.excerpt || post.content.slice(0, 155),
+        description: descriptionText,
         image: post.image || undefined,
         datePublished: post.date,
-        dateModified: post.date,
+        dateModified: post.dateModified || post.date,
         author: { '@type': 'Person', name: post.authorName || 'Luxedge Editorial Team' },
-        publisher: { '@type': 'Organization', name: 'Luxedge', url: 'https://luxedge.us' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Luxedge',
+          url: 'https://luxedge.us',
+          logo: { '@type': 'ImageObject', url: 'https://luxedge.us/luxedge-mark.png' },
+        },
         mainEntityOfPage: `https://luxedge.us/blog/${post.slug}`,
         keywords: post.tags.join(', '),
       },
@@ -159,7 +174,7 @@ export function BlogDetailPage() {
     script.type = 'application/ld+json';
     script.id = 'blog-jsonld';
     script.text = JSON.stringify(jsonLd);
-    document.getElementById('blog-jsonld')?.remove();
+    document.querySelectorAll('#luxedge-ssr-jsonld, #blog-jsonld').forEach((el) => el.remove());
     document.head.appendChild(script);
     return () => { document.getElementById('blog-jsonld')?.remove(); };
   }, [post?.id, post?.slug]);
@@ -170,10 +185,10 @@ export function BlogDetailPage() {
     </div>
   );
 
-  // Simple markdown-ish rendering for ## headings, paragraphs and
+  // Markdown rendering for ### / ## / # headings, lists, **bold**, and
   // [label](/path) internal links (used by buyer guides to link products).
   const renderInline = (text: string, keyBase: number) => {
-    const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g).filter(Boolean);
+    const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
     return parts.map((part, j) => {
       const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (m) {
@@ -185,17 +200,64 @@ export function BlogDetailPage() {
         }
         return <Link key={`${keyBase}-${j}`} to={m[2]} className="text-luxe-gold-dark font-semibold underline decoration-luxe-gold/40 underline-offset-2 hover:text-luxe-gold transition-colors">{m[1]}</Link>;
       }
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return <strong key={`${keyBase}-${j}`} className="font-semibold text-gray-900">{part.slice(2, -2)}</strong>;
+      }
       return <span key={`${keyBase}-${j}`}>{part}</span>;
     });
   };
   const renderContent = (text: string) => {
-    return text.split('\n').map((line, i) => {
+    const lines = text.split('\n');
+    const nodes: React.ReactNode[] = [];
+    let listItems: { key: number; content: React.ReactNode }[] = [];
+    let listType: 'ul' | 'ol' | null = null;
+    const flushList = (keySuffix: number) => {
+      if (!listType || !listItems.length) return;
+      const items = listItems.map((it) => <li key={it.key} className="leading-relaxed">{it.content}</li>);
+      nodes.push(
+        listType === 'ol'
+          ? <ol key={`ol-${keySuffix}`} className="list-decimal pl-5 space-y-1.5 text-gray-600 my-3">{items}</ol>
+          : <ul key={`ul-${keySuffix}`} className="list-disc pl-5 space-y-1.5 text-gray-600 my-3">{items}</ul>,
+      );
+      listItems = [];
+      listType = null;
+    };
+    lines.forEach((line, i) => {
       const trimmed = line.trim();
-      if (!trimmed) return <br key={i} />;
-      if (trimmed.startsWith('## ')) return <h2 key={i} className="text-xl font-bold text-gray-900 mt-8 mb-3">{trimmed.slice(3)}</h2>;
-      if (trimmed.startsWith('# ')) return <h1 key={i} className="text-2xl font-bold text-gray-900 mt-8 mb-4">{trimmed.slice(2)}</h1>;
-      return <p key={i} className="text-gray-600 leading-relaxed mb-3">{renderInline(trimmed, i)}</p>;
+      if (!trimmed) { flushList(i); return; }
+      if (trimmed.startsWith('### ')) {
+        flushList(i);
+        nodes.push(<h3 key={i} className="text-lg font-bold text-gray-900 mt-6 mb-2">{renderInline(trimmed.slice(4), i)}</h3>);
+        return;
+      }
+      if (trimmed.startsWith('## ')) {
+        flushList(i);
+        nodes.push(<h2 key={i} className="text-xl font-bold text-gray-900 mt-8 mb-3">{renderInline(trimmed.slice(3), i)}</h2>);
+        return;
+      }
+      if (trimmed.startsWith('# ')) {
+        flushList(i);
+        nodes.push(<h1 key={i} className="text-2xl font-bold text-gray-900 mt-8 mb-4">{renderInline(trimmed.slice(2), i)}</h1>);
+        return;
+      }
+      const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
+      if (olMatch) {
+        if (listType !== 'ol') flushList(i);
+        listType = 'ol';
+        listItems.push({ key: i, content: renderInline(olMatch[1], i) });
+        return;
+      }
+      if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+        if (listType !== 'ul') flushList(i);
+        listType = 'ul';
+        listItems.push({ key: i, content: renderInline(trimmed.slice(2), i) });
+        return;
+      }
+      flushList(i);
+      nodes.push(<p key={i} className="text-gray-600 leading-relaxed mb-3">{renderInline(trimmed, i)}</p>);
     });
+    flushList(lines.length);
+    return nodes;
   };
 
   return (
@@ -236,7 +298,7 @@ export function BlogDetailPage() {
           </div>
 
           {/* Ad: Top of Article */}
-          <AdSenseAd placement="blog_in_article" />
+          {showArticleAds && <AdSenseAd placement="blog_in_article" />}
 
           {/* Content with mid-article ad */}
           <article className="prose-custom">
@@ -256,7 +318,7 @@ export function BlogDetailPage() {
           )}
 
           {/* Ad: End of Article */}
-          <AdSenseAd placement="blog_after_article" />
+          {showArticleAds && <AdSenseAd placement="blog_after_article" />}
 
           {/* Related Posts */}
           {relatedPosts.length > 0 && (

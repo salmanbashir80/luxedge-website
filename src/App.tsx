@@ -9,7 +9,7 @@ import { FaqContent } from './components/FaqContent';
 import { ProductFactSections, ProductSpecRows } from './components/ProductFacts';
 import { productFacts, FREE_SHIPPING_CLAIM } from './content/productFacts';
 import { HOME_SECTIONS, HOME_FAQ, CONTACT_SECTIONS } from './content/sitePages';
-import { isHeldBlog } from './content/reviewHolds';
+import { isHeldBlog, isBlogPublic } from './content/reviewHolds';
 import { authorFor } from './content/authors';
 import { COPYRIGHT_SECTIONS, DISCLAIMER_SECTIONS, EDITORIAL_SECTIONS, PRIVACY_SECTIONS, RETURNS_SECTIONS, SHIPPING_SECTIONS, TERMS_SECTIONS, POLICY_LAST_UPDATED, FAQ_DATA } from './content/policies';
 import { CATEGORY_NAMES, CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY_SLUGS } from './content/categoryContent';
@@ -28,6 +28,7 @@ import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToke
 import { buyerActivate, buyerRequestCode } from './services/buyerAuth';
 import { loadProductByIdOrSlug, loadStorefrontCatalog, loadStorefrontPromotions, type CatalogProduct, type CatalogCategory, type StoreCoupon } from './services/catalog';
 import { rankProducts, probeVisualQuality, markBrokenImage, subscribeVisualQuality, getVisualQualityVersion, pickHomeBestSellers, FASHION_HOME_BEST_SELLER_SLOTS, type MerchStats } from './features/catalog/merchandising';
+import { merchantOfferExtras } from './features/catalog/seo';
 import { loadMerchStats } from './services/merch';
 import { loadPublishedBlogs } from './services/blog';
 import { MediaLatestSection } from './media/MediaHub';
@@ -105,6 +106,7 @@ export interface Review {
 export interface AdminCategory { id: string; name: string; slug?: string; isActive: boolean; subs: { id: string; name: string; isActive: boolean; }[]; }
 export interface BlogPost {
   id: string; slug: string; title: string; excerpt: string; content: string;
+  seoTitle?: string; metaDescription?: string; dateModified?: string;
   image: string; images: string[]; tags: string[];
   authorId: string; authorName: string;
   status: 'published' | 'draft' | 'pending';
@@ -1378,8 +1380,9 @@ function RouteTitle() {
       el.setAttribute('content', content);
     };
     const setCanonical = () => {
-      // BrowserRouter clean URLs — never hash (#/) canonicals.
-      const href = `https://luxedge.us${pathname}`;
+      // BrowserRouter clean URLs — strip trailing slash on non-root and omit on /.
+      const cleanPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '';
+      const href = cleanPath ? `https://luxedge.us${cleanPath}` : 'https://luxedge.us';
       let el = document.head.querySelector('link[rel="canonical"]');
       if (!el) { el = document.createElement('link'); el.setAttribute('rel', 'canonical'); document.head.appendChild(el); }
       el.setAttribute('href', href);
@@ -1398,13 +1401,18 @@ function RouteTitle() {
       // permanent index (it will flip to a "fully claimed" state) — still
       // follow links so ad/social traffic and any backlinks pass value on.
       setMeta('robots', 'noindex, follow');
-    } else if (privateRoutes.includes(segs[0]) || pathname === '/blog/write' || (segs[0] === 'blog' && !!segs[1] && isHeldBlog(segs[1]))) {
+    } else if (
+      privateRoutes.includes(segs[0]) ||
+      segs[0] === 'media' ||
+      pathname === '/blog/write' ||
+      (segs[0] === 'blog' && (!isBlogPublic() || (!!segs[1] && isHeldBlog(segs[1]))))
+    ) {
       setMeta('robots', 'noindex, nofollow');
-    } else if (['', 'shop', 'category', 'product', 'blog', 'media', 'about', 'contact', 'privacy', 'terms', 'returns', 'shipping-policy', 'copyright', 'faq', 'sitemap'].includes(segs[0] || '')) {
+    } else if (['', 'shop', 'category', 'product', 'blog', 'about', 'contact', 'privacy', 'terms', 'returns', 'shipping-policy', 'copyright', 'editorial-policy', 'disclaimer', 'careers', 'faq', 'sitemap'].includes(segs[0] || '')) {
       setMeta('robots', 'index, follow');
     }
     if (segs.length === 0) { full("Luxedge — Premium USA Fashion Store"); desc("Shop women's and men's clothing, dresses, jeans, jackets, sneakers, handbags, jewelry, watches, and sunglasses. USA shipping and clear return information at Luxedge."); }
-    else if (segs[0] === "shop") { set("Shop All Products"); desc("Browse the full Luxedge fashion collection across ten categories, shipped within the USA."); }
+    else if (segs[0] === "shop") { set("Shop All Products"); desc("Browse the Luxedge fashion collection — dresses, jeans, jackets, lingerie, sneakers, handbags, jewelry, watches and beauty, shipped within the USA."); }
     else if (segs[0] === "free-pet-gift") { set("Luxedge Gift Drop"); desc("Claim a complimentary Luxedge gift while supplies last. No purchase required."); }
     else if (segs[0] === "category") { const c = fromSlug(decodeURIComponent(segs[1] || "")); set("Shop " + c); desc(categoryContentFor(c)?.desc || `Browse our ${c} collection at Luxedge.`); }
     else if (segs[0] === "product") {
@@ -1420,9 +1428,13 @@ function RouteTitle() {
     else if (segs[0] === "cart") { set("Shopping Cart"); desc("Review your Luxedge cart — shipping options and any applicable promotions are shown before payment."); }
     else if (segs[0] === "checkout") { set("Checkout"); desc("Complete your Luxedge order."); }
     else if (segs[0] === "orders") { set("My Orders"); desc("Track your Luxedge orders."); }
-    else if (segs[0] === "about") { set("About Us"); desc("Luxedge is a premium USA fashion store curating clothing, shoes, bags, jewelry, watches, and accessories — quality you can trust."); }
-    else if (segs[0] === "contact") { set("Contact Us"); desc("Reach the Luxedge customer support team — Mon–Fri, 9AM–6PM CT."); }
-    else if (segs[0] === "privacy") { set("Privacy Policy"); desc("Luxedge privacy policy — how we handle your data, cookies and advertising."); }      else if (segs[0] === "terms") { set("Terms of Service"); desc("The rules for using Luxedge: orders and payment, shipping estimates, product information, returns, and liability, written in plain language."); }      else if (segs[0] === "returns") { set("Returns & Replacement Policy"); desc("How Luxedge returns work: request within 30 days for damaged, defective, or incorrect items, with replacement or refund where the law requires it."); }      else if (segs[0] === "editorial-policy") { set("Editorial Policy"); desc("How Luxedge prepares, checks, updates, sources, and corrects its fashion buying guides and editorial content."); }      else if (segs[0] === "disclaimer") { set("Disclaimer"); desc("Important limits on Luxedge product information, sizing, and general style content."); }
+    else if (segs[0] === "about") { full("About Luxedge — Curated Luxury Fashion & Styling Guides"); desc("Learn how Luxedge curates women’s and men’s clothing, dresses, outerwear, footwear, and accessories across the USA with transparent sourcing and support."); }
+    else if (segs[0] === "contact") { full("Contact Luxedge — Customer Support & Order Help"); desc("Questions about an order, product sizing, or US delivery? Contact the Luxedge customer support team by email or phone during business hours."); }
+    else if (segs[0] === "privacy") { full("Privacy Policy — Data & Cookie Practices | Luxedge"); desc("How Luxedge collects, uses, and protects your personal information, order records, cookies, and advertising preferences when shopping online."); }
+    else if (segs[0] === "terms") { set("Terms of Service"); desc("The rules for using Luxedge: orders and payment, shipping estimates, product information, returns, and liability, written in plain language."); }
+    else if (segs[0] === "returns") { set("Returns & Replacement Policy"); desc("How Luxedge returns work: request within 30 days for damaged, defective, or incorrect items, with replacement or refund where the law requires it."); }
+    else if (segs[0] === "editorial-policy") { full("Editorial Policy — Sourcing & Content Standards | Luxedge"); desc("How Luxedge prepares, verifies, updates, sources, and corrects its fashion buying guides, fabric care articles, and sizing resources."); }
+    else if (segs[0] === "disclaimer") { full("Disclaimer — Product Information & Care Notes | Luxedge"); desc("Important limits regarding Luxedge fashion product descriptions, sizing guidance, and general fabric and leather care recommendations across our catalog."); }
     else if (segs[0] === "shipping-policy" || segs[0] === "shipping") { set("Shipping Policy"); desc("How Luxedge ships orders: where we deliver, how shipping is priced, what affects your delivery estimate, delays, and lost-package help."); }
     else if (segs[0] === "copyright") { full("Copyright & DMCA — Reporting Infringement | Luxedge"); desc("How Luxedge handles copyright: what we own, how to reuse our content, and how a rights holder can report allegedly infringing material with a DMCA-style notice."); }
     else if (segs[0] === "faq") { set("Frequently Asked Questions"); desc("Answers to common questions about shopping at Luxedge."); }
@@ -1432,8 +1444,8 @@ function RouteTitle() {
       // Only published posts are ever served to visitors (defense in depth:
       // the CMS read already filters, but a draft must never render here).
       const post = segs[1] && segs[1] !== "write" ? blogs.find(b => b.slug === segs[1] && b.status === 'published') : undefined;
-      set(post ? post.title : (segs[1] ? (segs[1] === "write" ? "Write a Post" : "Blog") : "Blog & Insights"));
-      desc(post ? (post.excerpt || post.content.slice(0, 155)) : "Style guides and fashion insights from the Luxedge team.");
+      set(post ? (post.seoTitle || post.title) : (segs[1] ? (segs[1] === "write" ? "Write a Post" : "Blog") : "Blog & Insights"));
+      desc(post ? (post.metaDescription || post.excerpt || post.content.slice(0, 155)) : "Style guides and fashion insights from the Luxedge team.");
     }
     else if (segs[0] === "media") {
       if (segs[1]) { set("Video"); desc("Watch and read the latest Luxedge media — guides, stories and product education from the official channel."); }
@@ -1663,22 +1675,36 @@ function ProductDetailPage() {
     }];
     const offers: Record<string, unknown> = {
       '@type': 'Offer',
-      price: product.price,
+      price: Number(product.price ?? 0).toFixed(2),
       priceCurrency: 'USD',
+      url: pUrl,
+      itemCondition: 'https://schema.org/NewCondition',
       // Honest availability: only claim InStock for real supplier-verified stock.
       availability: product.stockStatus === 'in_stock' || (product.usInventory && product.stock > 0)
         ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     };
-    if (product.variants[0]?.sku) offers.sku = product.variants[0].sku;
+    const parsedShippingCost = Number(product.shippingCost);
+    Object.assign(offers, merchantOfferExtras({
+      freeShipping: product.freeShipping,
+      shippingCost: Number.isFinite(parsedShippingCost) ? parsedShippingCost : null,
+      deliveryMinDays: product.deliveryMinDays,
+      deliveryMaxDays: product.deliveryMaxDays,
+      currency: 'USD',
+    }));
     const prodSchema: Record<string, unknown> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: product.name,
+      url: pUrl,
       image: product.images.slice(0, 8),
       description: product.shortDesc || product.description,
-      brand: { '@type': 'Brand', name: product.brand || 'Luxedge' },
       offers,
     };
+    if (product.variants[0]?.sku) prodSchema.sku = product.variants[0].sku;
+    const brandName = (product.brand || '').trim();
+    if (brandName && brandName.toLowerCase() !== 'luxedge') {
+      prodSchema.brand = { '@type': 'Brand', name: brandName };
+    }
     if (product.category) prodSchema.category = product.category;
     // Only verified, user-submitted reviews go into schema — never the catalog stub.
     if (verified.length > 0) {
@@ -1694,7 +1720,7 @@ function ProductDetailPage() {
     script.type = 'application/ld+json';
     script.id = 'product-jsonld';
     script.text = JSON.stringify(jsonLd);
-    document.getElementById('product-jsonld')?.remove();
+    document.querySelectorAll('#luxedge-ssr-jsonld, #product-jsonld').forEach((el) => el.remove());
     document.head.appendChild(script);
     return () => { document.getElementById('product-jsonld')?.remove(); };
   }, [product?.id]);
@@ -1759,7 +1785,9 @@ function ProductDetailPage() {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="text-center">
-          <p className="text-5xl mb-4">ðŸ˜•</p>
+          <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4">
+            <SearchMd strokeWidth={1.5} size={24} className="text-luxe-gold" />
+          </div>
           <h2 className="text-2xl font-bold mb-2">Product Not Found</h2>
           <p className="text-gray-500 mb-6">This product may have been removed.</p>
           <Link to="/shop" className="px-6 py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-bold rounded-full transition-colors">Back to Shop</Link>
@@ -2130,10 +2158,11 @@ function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Advertisements live BELOW the full product flow (never inside the
-          purchase column, never between the price/qty/Add-to-Cart controls) so
-          they can never distract from or compete with the buy action. */}
-      <AdSenseAd placement="product_below_info" />
+      {/* Advertisements live BELOW the full product flow and only when real
+          product copy is present (never on loading/sample/thin views). */}
+      {!resolving && !product.isSample && ((product.description?.length || 0) + (product.shortDesc?.length || 0) >= 100) && (
+        <AdSenseAd placement="product_below_info" />
+      )}
 
       {/* ── Sticky mobile Add to Cart (hidden on desktop) ── */}
       <div className={`lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-luxe-silver/70 shadow-[0_-8px_30px_-12px_rgba(16,26,46,0.2)] transition-transform duration-300 luxe-safe-bottom ${ctaVisible ? 'translate-y-full' : 'translate-y-0'}`} aria-hidden={ctaVisible} inert={ctaVisible}>
@@ -2308,7 +2337,7 @@ function HomePage() {
             <div className="lg:col-span-6 space-y-4 text-center lg:text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-900 text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em]">
                 <Stars01 size={13} className="text-amber-600 shrink-0" />
-                Haute Couture &amp; Luxury Fashion · Fast USA Delivery
+                Curated Designer Fashion · Fast USA Delivery
               </div>
 
               <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-950 leading-[1.1] tracking-tight">
@@ -2345,7 +2374,7 @@ function HomePage() {
                     <Stars01 size={15} />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-gray-900 leading-tight">Curated Couture</p>
+                    <p className="text-xs font-bold text-gray-900 leading-tight">Curated Fashion</p>
                     <p className="text-[10px] text-gray-500">Premium materials</p>
                   </div>
                 </div>
@@ -2933,7 +2962,7 @@ function HomePage() {
                     Discreet USA Delivery
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                    All lingerie and intimate orders are delivered in unmarked exterior shipping boxes with luxury gift wrapping inside.
+                    Every fashion order ships with tracked US delivery and clear shipping updates from dispatch to your doorstep.
                   </p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-gray-100">
@@ -3322,8 +3351,8 @@ function ShopPage() {
                 <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
               </div>
             )}
-            {/* Ad: After Product Row — only when products are rendered */}
-            {paginatedF.length > 0 && <AdSenseAd placement="shop_after_row" />}
+            {/* Ad: After Product Row — only on populated browsing grids */}
+            {paginatedF.length >= 4 && !q.trim() && <AdSenseAd placement="shop_after_row" />}
           </div>
         </div>
       </div>
@@ -3486,9 +3515,11 @@ function CartDrawer() {
 }
 
 function CartPage() {
-  const { cart, updateQty, removeFromCart } = useApp(); const nav = useNavigate();
-  const sub = cart.reduce((s, i) => s + i.product.price * i.quantity, 0); const sh = sub >= 50 ? 0 : 4.99; const tot = sub + sh;
-  const remaining = 50 - sub;
+  const { cart, updateQty, removeFromCart, freeShippingEnabled, freeShippingThreshold } = useApp(); const nav = useNavigate();
+  const sub = cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
+  const sh = freeShippingEnabled && sub >= freeShippingThreshold ? 0 : 4.99;
+  const tot = sub + sh;
+  const remaining = freeShippingEnabled ? freeShippingThreshold - sub : 0;
 
   if (cart.length === 0) return (
     <div className="min-h-[60vh] flex items-center justify-center px-4">
@@ -3542,11 +3573,11 @@ function CartPage() {
           {/* Summary */}
           <div className="h-fit lg:sticky lg:top-20 bg-white rounded-2xl border border-luxe-silver/70 shadow-sm p-6">
             <h2 className="font-serif text-lg font-bold text-luxe-black mb-5">Order Summary</h2>
-            {sub < 50 && (
+            {freeShippingEnabled && sub < freeShippingThreshold && (
               <div className="rounded-xl bg-luxe-gold-soft/70 border border-luxe-gold/20 px-4 py-3 mb-5">
                 <p className="text-[11px] text-luxe-gray">Add <span className="font-bold text-luxe-gold-dark">${remaining.toFixed(2)}</span> more for free shipping</p>
                 <div className="mt-2 h-1.5 bg-white rounded-full overflow-hidden">
-                  <div className="h-full bg-luxe-gold rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (sub / 50) * 100)}%` }} />
+                  <div className="h-full bg-luxe-gold rounded-full transition-all duration-500" style={{ width: `${Math.min(100, (sub / freeShippingThreshold) * 100)}%` }} />
                 </div>
               </div>
             )}

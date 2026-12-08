@@ -109,6 +109,7 @@ export interface ProductRow {
   /** Fashion-only storefront gate: matched against the Fashion category ids. */
   category_id?: string | null;
   id: string;
+  sku?: string | null;
   slug?: string | null;
   name: string;
   status?: string | null;
@@ -159,6 +160,11 @@ interface ProductImageRow {
 
 const cache = new Map<string, { ts: number; data: unknown }>();
 const TTL_DB = 15 * 60 * 1000;
+
+/** Clears the worker-side metadata cache. Test-only hook. */
+export function clearSeoCache(): void {
+  cache.clear();
+}
 
 async function cachedFetch<T>(key: string, ttl: number, fn: () => Promise<T>): Promise<T | null> {
   const hit = cache.get(key);
@@ -280,9 +286,12 @@ async function getCategories(): Promise<CategoryRow[] | null> {
 interface BlogEntry {
   slug: string;
   title: string;
+  seoTitle?: string;
+  metaDescription?: string;
   excerpt: string;
   image?: string;
   date?: string;
+  dateModified?: string;
   authorName?: string;
   /** Full markdown-ish body (same source the client renders from). */
   content?: string;
@@ -293,10 +302,13 @@ interface BlogEntry {
 interface BlogCmsRow {
   slug: string;
   title: string;
+  seo_title?: string | null;
+  meta_description?: string | null;
   excerpt?: string | null;
   hero_image_url?: string | null;
   published_at?: string | null;
   created_at?: string | null;
+  updated_at?: string | null;
   author_name?: string | null;
   content?: string | null;
   faq?: { q: string; a: string }[] | null;
@@ -305,12 +317,16 @@ interface BlogCmsRow {
 function mapCmsToBlogEntry(r: BlogCmsRow): BlogEntry | null {
   if (!r || !r.slug) return null;
   const date = (r.published_at || r.created_at || '').slice(0, 10) || undefined;
+  const dateModified = (r.updated_at || r.published_at || r.created_at || '').slice(0, 10) || undefined;
   return {
     slug: r.slug,
     title: r.title || r.slug,
+    seoTitle: r.seo_title?.trim() || undefined,
+    metaDescription: r.meta_description?.trim() || undefined,
     excerpt: r.excerpt || r.title || '',
     image: r.hero_image_url || undefined,
     date,
+    dateModified,
     // Truthful default attribution: when the CMS row has no individual author,
     // attribute the article to the editorial team instead of a bare brand name
     // or an invented persona.
@@ -452,17 +468,17 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
   '/shop': {
     title: 'Shop All Fashion — Women’s, Men’s & Accessories | Luxedge',
     description:
-      'Browse the Luxedge fashion collection — dresses, jeans, jackets, sneakers, handbags, jewelry, watches and sunglasses, shipped within the USA.',
+      'Browse the Luxedge fashion collection — dresses, jeans, jackets, lingerie, sneakers, handbags, jewelry, watches and beauty, shipped within the USA.',
   },
   '/about': {
-    title: 'About Luxedge — Premium USA Fashion',
+    title: 'About Luxedge — Curated Luxury Fashion & Styling Guides',
     description:
-      'Luxedge is a premium USA fashion store curating clothing, shoes, bags, jewelry, watches, and accessories — quality you can trust.',
+      'Learn how Luxedge curates women’s and men’s clothing, dresses, outerwear, footwear, and accessories across the USA with transparent sourcing and support.',
   },
   '/contact': {
-    title: 'Contact Luxedge — We Are Here to Help',
+    title: 'Contact Luxedge — Customer Support & Order Help',
     description:
-      'Questions about an order, a product, or shipping? Contact the Luxedge support team and we will get back to you.',
+      'Questions about an order, product sizing, or US delivery? Contact the Luxedge customer support team by email or phone during business hours.',
   },
   '/faq': {
     title: 'FAQ — Shipping, Returns & Product Questions | Luxedge',
@@ -507,19 +523,19 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
       'How Luxedge handles copyright: what we own, how to reuse our content, and how a rights holder can report allegedly infringing material with a DMCA-style notice.',
   },
   '/editorial-policy': {
-    title: 'Editorial Policy — How Luxedge Guides Are Prepared',
+    title: 'Editorial Policy — Sourcing & Content Standards | Luxedge',
     description:
-      'How Luxedge prepares, checks, updates, sources, and corrects its fashion buying guides, sizing notes, and product care content.',
+      'How Luxedge prepares, verifies, updates, sources, and corrects its fashion buying guides, fabric care articles, and sizing resources.',
   },
   '/disclaimer': {
-    title: 'Disclaimer — Luxedge Product and Care Information',
+    title: 'Disclaimer — Product Information & Care Notes | Luxedge',
     description:
-      'Important limits on Luxedge product listings, sizing details, and general fabric and material care content.',
+      'Important limits regarding Luxedge fashion product descriptions, sizing guidance, and general fabric and leather care recommendations across our catalog.',
   },
   '/privacy': {
-    title: 'Privacy Policy | Luxedge',
+    title: 'Privacy Policy — Data & Cookie Practices | Luxedge',
     description:
-      'How Luxedge collects, uses, and protects your personal information when you shop with us.',
+      'How Luxedge collects, uses, and protects your personal information, order records, cookies, and advertising preferences when shopping online.',
   },
   '/terms': {
     title: 'Terms of Service | Luxedge',
@@ -544,12 +560,12 @@ const CSP_REPORT_ONLY = [
   "default-src 'self'",
   // 'unsafe-inline' is required by the AdSense
   // loader; blob:/data: cover media workers and inline previews.
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://adservice.google.com https://www.googletagservices.com https://tpc.googlesyndication.com https://www.googletagmanager.com https://*.supabase.co",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://adservice.google.com https://www.googletagservices.com https://tpc.googlesyndication.com https://www.googletagmanager.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://*.supabase.co",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://img.cjdropshipping.com https://images.pexels.com https://images.unsplash.com https://upload.wikimedia.org https://i.ytimg.com https://*.supabase.co https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com",
+  "img-src 'self' data: blob: https://img.cjdropshipping.com https://images.pexels.com https://images.unsplash.com https://upload.wikimedia.org https://i.ytimg.com https://*.supabase.co https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://maps.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -619,9 +635,11 @@ export function productJsonLd(p: ProductRow, canonical: string): Record<string, 
     price: Number(p.price ?? 0).toFixed(2),
     priceCurrency: 'USD',
     url: canonical,
+    itemCondition: 'https://schema.org/NewCondition',
+    availability: p.stock_status === 'in_stock' || p.us_inventory === true
+      ? 'https://schema.org/InStock'
+      : 'https://schema.org/OutOfStock',
   };
-  if (p.stock_status === 'in_stock' || p.us_inventory === true) offers.availability = 'https://schema.org/InStock';
-  else if (p.stock_status && p.stock_status !== 'in_stock') offers.availability = 'https://schema.org/OutOfStock';
   // GSC merchant-listing warnings: real return policy + shipping details.
   Object.assign(offers, merchantOfferExtras({
     freeShipping: p.free_shipping,
@@ -638,6 +656,7 @@ export function productJsonLd(p: ProductRow, canonical: string): Record<string, 
     url: canonical,
     offers,
   };
+  if ((p.sku || '').trim()) product.sku = p.sku!.trim();
   const images = productImageUrls(p);
   if (images.length) product.image = images.slice(0, 8);
   // Brand is published only when the catalog records a real product brand, and
@@ -648,26 +667,21 @@ export function productJsonLd(p: ProductRow, canonical: string): Record<string, 
   return product;
 }
 
-function breadcrumbJsonLd(name: string, canonical: string): Record<string, unknown> {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
-      { '@type': 'ListItem', position: 2, name, item: canonical },
-    ],
-  };
-}
-
 function blogJsonLd(b: BlogEntry, canonical: string): Record<string, unknown>[] {
   const post: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: b.title,
-    description: b.excerpt,
+    description: b.metaDescription || b.excerpt,
     mainEntityOfPage: canonical,
+    publisher: {
+      '@type': 'Organization',
+      name: 'Luxedge',
+      logo: { '@type': 'ImageObject', url: 'https://luxedge.us/luxedge-mark.png' },
+    },
   };
   if (b.date) post.datePublished = b.date;
+  if (b.dateModified || b.date) post.dateModified = b.dateModified || b.date;
   // Truthful organic attribution (BlogPosting is a Person schema): default to
   // the editorial team when no individual author is recorded in the CMS.
   post.author = { '@type': 'Person', name: b.authorName || 'Luxedge Editorial Team' };
@@ -840,7 +854,7 @@ function inject(html: string, meta: RouteMeta): string {
   if (meta.jsonLd) {
     const blocks = Array.isArray(meta.jsonLd) ? meta.jsonLd : [meta.jsonLd];
     const script = blocks
-      .map((b) => `<script type="application/ld+json">${JSON.stringify(b)}</script>`)
+      .map((b) => `<script id="luxedge-ssr-jsonld" type="application/ld+json">${JSON.stringify(b)}</script>`)
       .join('\n');
     out = out.replace('</head>', `${script}\n</head>`);
   }
@@ -853,40 +867,82 @@ function inject(html: string, meta: RouteMeta): string {
 
 /** Escape for text and attribute contexts (same rules as esc()). */
 function inlineMarkup(text: string): string {
-  // Mirrors the client renderer (src/App.tsx renderInline): [label](/path)
-  // becomes a real <a>; everything else is plain escaped text.
-  const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g).filter(Boolean);
+  // Mirrors the client renderer: [label](/path) -> <a>, **bold** -> <strong>.
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
   return parts
     .map((part) => {
       const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (m) {
         const path = m[2];
-        // A link to a held product or a deleted route would 404 for the
-        // crawler (and the visitor). Render the anchor text as plain text
-        // instead: the sentence stays readable, the dead link never ships.
         if (isRetiredPublicPath(path)) return esc(m[1]);
         const productSlug = path.match(/^\/product\/([^/?#]+)/)?.[1];
         if (productSlug && isHeldProduct(productSlug)) return esc(m[1]);
         return `<a href="${esc(path)}">${esc(m[1])}</a>`;
+      }
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return `<strong>${esc(part.slice(2, -2))}</strong>`;
       }
       return esc(part);
     })
     .join('');
 }
 
-/** Renders the article body exactly like the client (## → h2, # → h1, else <p>;
- * the client shows `### ` FAQ lines as plain paragraphs, so we mirror that too). */
+/** Renders the article body with semantic headings and lists matching BlogPages.tsx. */
 function renderArticleBody(content: string): string {
-  return content
-    .split('\n')
-    .map((line) => {
-      const t = line.trim();
-      if (!t) return '<br />';
-      if (t.startsWith('## ')) return `<h2>${esc(t.slice(3))}</h2>`;
-      if (t.startsWith('# ')) return `<h1>${esc(t.slice(2))}</h1>`;
-      return `<p>${inlineMarkup(t)}</p>`;
-    })
-    .join('\n');
+  const lines = content.split('\n');
+  const out: string[] = [];
+  let listTag: 'ul' | 'ol' | null = null;
+  const closeList = () => {
+    if (listTag) {
+      out.push(`</${listTag}>`);
+      listTag = null;
+    }
+  };
+  for (const line of lines) {
+    const t = line.trim();
+    if (!t) {
+      closeList();
+      continue;
+    }
+    if (t.startsWith('### ')) {
+      closeList();
+      out.push(`<h3>${inlineMarkup(t.slice(4))}</h3>`);
+      continue;
+    }
+    if (t.startsWith('## ')) {
+      closeList();
+      out.push(`<h2>${inlineMarkup(t.slice(3))}</h2>`);
+      continue;
+    }
+    if (t.startsWith('# ')) {
+      closeList();
+      out.push(`<h1>${inlineMarkup(t.slice(2))}</h1>`);
+      continue;
+    }
+    const olMatch = t.match(/^\d+\.\s+(.*)$/);
+    if (olMatch) {
+      if (listTag !== 'ol') {
+        closeList();
+        listTag = 'ol';
+        out.push('<ol>');
+      }
+      out.push(`<li>${inlineMarkup(olMatch[1])}</li>`);
+      continue;
+    }
+    if (t.startsWith('- ') || t.startsWith('* ')) {
+      if (listTag !== 'ul') {
+        closeList();
+        listTag = 'ul';
+        out.push('<ul>');
+      }
+      out.push(`<li>${inlineMarkup(t.slice(2))}</li>`);
+      continue;
+    }
+    closeList();
+    out.push(`<p>${inlineMarkup(t)}</p>`);
+  }
+  closeList();
+  return out.join('\n');
 }
 
 /** Injects the pre-rendered article (title, image, body with real internal
@@ -1039,7 +1095,7 @@ const CAT_HERO_IMAGES: Record<string, string> = {
 
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
   const inCategory = products.filter((p) => {
-    if (!p.slug || !isPubliclyListableProduct(p)) return false;
+    if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
     const catName = p.categories?.name?.toLowerCase();
     return catName === cat.name.toLowerCase();
   });
@@ -1082,6 +1138,32 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
     parts.push(`<ul>${items}</ul>`);
   }
   return html.replace('<div id="ssr-body"></div>', `<article>${parts.join('\n')}</article>`);
+}
+
+function categoryBreadcrumbJsonLd(name: string, canonical: string): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
+      { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://luxedge.us/shop' },
+      { '@type': 'ListItem', position: 3, name, item: canonical },
+    ],
+  };
+}
+
+function faqJsonLd(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ_DATA.flatMap((cat) =>
+      cat.items.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.a },
+      })),
+    ),
+  };
 }
 
 /** Pre-renders the homepage hero + category navigation into the SPA shell.
@@ -1244,10 +1326,11 @@ async function injectSitemapBody(html: string): Promise<string> {
 async function injectShopBody(html: string): Promise<string> {
   const cats = [
     ['Women’s Clothing', '/category/womens-clothing'], ['Men’s Clothing', '/category/mens-clothing'],
-    ['Dresses & Tops', '/category/dresses-and-tops'], ['Jeans & Pants', '/category/jeans-and-pants'],
-    ['Jackets & Outerwear', '/category/jackets-and-outerwear'], ['Sneakers & Shoes', '/category/sneakers-and-shoes'],
-    ['Handbags & Wallets', '/category/handbags-and-wallets'], ['Jewelry', '/category/jewelry'],
-    ['Watches', '/category/watches'], ['Sunglasses & Accessories', '/category/sunglasses-and-accessories'],
+    ['Dresses & Tops', '/category/dresses-and-tops'], ['Lingerie & Intimates', '/category/lingerie-and-intimates'],
+    ['Jeans & Pants', '/category/jeans-and-pants'], ['Jackets & Outerwear', '/category/jackets-and-outerwear'],
+    ['Sneakers & Shoes', '/category/sneakers-and-shoes'], ['Handbags & Wallets', '/category/handbags-and-wallets'],
+    ['Jewelry', '/category/jewelry'], ['Watches', '/category/watches'],
+    ['Sunglasses & Accessories', '/category/sunglasses-and-accessories'], ['Makeup & Beauty', '/category/makeup-and-beauty'],
   ];
   const links = cats.map(([label, to]) => `<li><a href="${esc(to)}">${esc(label)}</a></li>`).join('');
   const parts: string[] = [
@@ -1552,6 +1635,7 @@ export async function maybeInjectSeo(
       title: staticMeta.title,
       description: staticMeta.description,
       canonical: `${root}${staticKey}`,
+      ...(staticKey === '/faq' ? { jsonLd: faqJsonLd() } : {}),
     });
     // Pre-render body content for each static page so crawlers see
     // substantive material, not an empty SPA shell.
@@ -1602,16 +1686,17 @@ export async function maybeInjectSeo(
       };
     }
     const canonical = `${root}/product/${slug}`;
-    const title = (p.seo_title || `${p.name} | Luxedge`).replace(/\s*\|\s*Luxedge\s*$/, '') + ' | Luxedge';
+    const rawProductTitle = (p.seo_title || p.name).replace(/\s*\|\s*Luxedge\s*$/, '');
+    const title = `${cleanText(rawProductTitle, 58)} | Luxedge`;
     // og:image: the product's first real catalog image — crawlers and social
     // cards get the actual item, not the brand mark.
     const ogImage = productImageUrls(p)[0] || null;
     let out = inject(html, {
       title,
-      description: cleanText(p.seo_description || p.short_description || p.description || '', 200),
+      description: cleanText(p.seo_description || p.short_description || p.description || '', 158),
       canonical,
       ogImage,
-      jsonLd: [productJsonLd(p, canonical), breadcrumbJsonLd(p.name, canonical)],
+      jsonLd: [productJsonLd(p, canonical), categoryBreadcrumbJsonLd(p.name, canonical)],
     });
     // Pre-render the real product facts into #root (same content the client
     // renders after hydration) so crawlers see page-specific substance.
@@ -1643,12 +1728,13 @@ export async function maybeInjectSeo(
       };
     }
     const canonical = `${root}/blog/${slug}`;
+    const rawBlogTitle = (post.seoTitle || post.title).replace(/\s*\|\s*Luxedge\s*$/, '');
     // One semantic path: full head metadata AND the pre-rendered article body
     // (with its real internal links) are served to every UA. React replaces
     // #root on mount, so there is no duplicated visible content.
     let out = inject(html, {
-      title: `${post.title} | Luxedge`,
-      description: cleanText(post.excerpt, 200),
+      title: `${cleanText(rawBlogTitle, 58)} | Luxedge`,
+      description: cleanText(post.metaDescription || post.excerpt || '', 158),
       canonical,
       ogImage: post.image || null,
       jsonLd: blogJsonLd(post, canonical),
@@ -1712,7 +1798,16 @@ export async function maybeInjectSeo(
       const description = fashionCat.desc
         ? `Shop ${fashionCat.name} at Luxedge — ${fashionCat.desc.toLowerCase()}.`
         : `Shop ${fashionCat.name} at Luxedge — curated fashion, shipped within the USA.`;
-      const jsonLd = {
+      const catRow: CategoryRow = { slug, name: fashionCat.name };
+      const prods = await getProducts();
+      const inCategory = prods === null
+        ? null
+        : prods.filter((p) => {
+            if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
+            return p.categories?.name?.toLowerCase() === fashionCat.name.toLowerCase();
+          });
+      const isEmpty = inCategory !== null && inCategory.length === 0;
+      const collectionLd = {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: `${fashionCat.name} — Luxedge`,
@@ -1722,18 +1817,15 @@ export async function maybeInjectSeo(
         title: `${fashionCat.name} — Fashion | Luxedge`,
         description,
         canonical,
-        jsonLd,
+        noindex: isEmpty,
+        jsonLd: [collectionLd, categoryBreadcrumbJsonLd(fashionCat.name, canonical)],
       });
-      // Adapt CategoryContent to CategoryRow shape for injectCategoryBody.
-      const catRow: CategoryRow = { slug, name: fashionCat.name };
-      const prods = await getProducts();
-      let body = injected;
-      if (prods !== null) {
-        body = injectCategoryBody(body, catRow, prods);
-      }
+      const body = prods !== null
+        ? injectCategoryBody(injected, catRow, prods)
+        : injectCategoryBody(injected, catRow, []);
       return { html: body, status: 200 };
     }
-    // Fall back to Supabase categories for Pet/legacy categories.
+    // Fall back to DB categories for legacy/unknown categories.
     const categories = await getCategories();
     if (categories === null) {
       return {
@@ -1759,22 +1851,33 @@ export async function maybeInjectSeo(
       };
     }
     const canonical = `${root}/category/${slug}`;
+    const products = await getProducts();
+    const inCategory = products === null
+      ? null
+      : products.filter((p) => {
+          if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
+          return p.categories?.name?.toLowerCase() === cat.name.toLowerCase();
+        });
+    const isEmpty = inCategory !== null && inCategory.length === 0;
     let out = inject(html, {
       title: `${cat.name} — Fashion | Luxedge`,
       description: CATEGORY_DESC[slug]
         ? `Shop ${cat.name} at Luxedge — ${CATEGORY_DESC[slug].toLowerCase()}. Supplier-verified items with clear delivery estimates.`
         : `Shop ${cat.name} at Luxedge — curated fashion, shipped within the USA.`,
       canonical,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'CollectionPage',
-        name: `${cat.name} — Luxedge`,
-        url: canonical,
-      },
+      noindex: isEmpty,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: `${cat.name} — Luxedge`,
+          url: canonical,
+        },
+        categoryBreadcrumbJsonLd(cat.name, canonical),
+      ],
     });
     // Pre-render the category intro + real product links (the client renders
     // the same products as its category grid).
-    const products = await getProducts();
     if (products !== null) out = injectCategoryBody(out, cat, products);
     return { html: out, status: 200 };
   }

@@ -25,7 +25,7 @@ export interface CategoryContent {
   guides: { label: string; href: string }[];
 }
 
-/** The eleven USA Fashion categories, in storefront order. */
+/** The twelve USA Fashion categories, in storefront order. */
 export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
   'womens-clothing': {
     name: "Women's Clothing",

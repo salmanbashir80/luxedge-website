@@ -96,6 +96,13 @@ export async function buildSitemapGroups(): Promise<SitemapGroups | null> {
   // Fashion-only storewide: Pet categories and their products never enter the URL set.
   const fashionCats = cats.filter((c) => FASHION_CATEGORY_SLUGS.has(c.slug));
   const fashionCategoryIds = new Set(fashionCats.map((c) => c.id));
+  const listableProducts = prods.filter(
+    (p) => !!p.category_id && fashionCategoryIds.has(p.category_id) && !isHeldProduct(p.slug) && isPubliclyListableProduct(p),
+  );
+  // Empty 0-product categories are Soft-404s in Google Search Console, so only
+  // publish categories that currently contain at least one listable product.
+  const populatedCategoryIds = new Set(listableProducts.map((p) => p.category_id));
+  const populatedFashionCats = fashionCats.filter((c) => populatedCategoryIds.has(c.id));
   const guides = isBlogPublic()
     // Held posts keep returning 404, so they must never be advertised here.
     ? blogs.filter((b) => !isHeldBlog(b.slug) && !isRetiredBlogSlug(b.slug))
@@ -104,13 +111,11 @@ export async function buildSitemapGroups(): Promise<SitemapGroups | null> {
     // The blog is noindexed while isBlogPublic() is false, so its index page is
     // not published URL inventory either.
     pages: STATIC_ROUTES.filter((r) => isBlogPublic() || r.href !== '/blog').map((r) => ({ ...r })),
-    categories: fashionCats.map((c) => ({ href: `/category/${c.slug}`, label: c.name?.trim() || fromSlug(c.slug) })),
+    categories: populatedFashionCats.map((c) => ({ href: `/category/${c.slug}`, label: c.name?.trim() || fromSlug(c.slug) })),
     guides: guides.map((b) => ({ href: `/blog/${b.slug}`, label: b.title?.trim() || fromSlug(b.slug) })),
     // Mirrors the storefront visibility gate: held + not-publicly-listable
     // products are excluded exactly as they are from the XML feed.
-    products: prods
-      .filter((p) => !!p.category_id && fashionCategoryIds.has(p.category_id) && !isHeldProduct(p.slug) && isPubliclyListableProduct(p))
-      .map((p) => ({ href: `/product/${p.slug || p.id}`, label: p.name?.trim() || fromSlug(p.slug || p.id) })),
+    products: listableProducts.map((p) => ({ href: `/product/${p.slug || p.id}`, label: p.name?.trim() || fromSlug(p.slug || p.id) })),
   };
 }
 

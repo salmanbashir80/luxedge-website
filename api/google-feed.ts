@@ -14,19 +14,43 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { readPostgrestPath } from '../worker/d1/read';
 import { FASHION_CATEGORY_SLUGS } from '../src/content/categoryContent';
-import { isDemoSampleSlug } from '../src/content/productEligibility';
+import { isDemoSampleSlug, isSeededStudioDemo } from '../src/content/productEligibility';
 import { isHeldProduct } from '../src/content/reviewHolds';
 import { getDataRuntime, isD1Backend } from '../worker/d1/runtime';
+
+const GOOGLE_PRODUCT_CATEGORY_BY_SLUG: Record<string, string> = {
+  'womens-clothing': 'Apparel & Accessories > Clothing',
+  'mens-clothing': 'Apparel & Accessories > Clothing',
+  'jackets-and-outerwear': 'Apparel & Accessories > Clothing > Outerwear > Coats & Jackets',
+  'dresses-and-tops': 'Apparel & Accessories > Clothing > Dresses',
+  'lingerie-and-intimates': 'Apparel & Accessories > Clothing > Underwear & Socks',
+  'sneakers-and-shoes': 'Apparel & Accessories > Shoes',
+  'sunglasses-and-accessories': 'Apparel & Accessories > Clothing Accessories',
+  'jeans-and-pants': 'Apparel & Accessories > Clothing > Pants',
+  'makeup-and-beauty': 'Health & Beauty > Personal Care > Cosmetics',
+  jewelry: 'Apparel & Accessories > Jewelry',
+  'handbags-and-wallets': 'Apparel & Accessories > Handbags, Wallets & Cases',
+  watches: 'Apparel & Accessories > Jewelry > Watches',
+};
 
 interface FeedProductRow {
   id: string;
   slug: string | null;
   name: string;
   description: string | null;
+  short_description?: string | null;
   price: number | null;
+  compare_at_price?: number | null;
   category_id: string | null;
   brand: string | null;
   image_url: string | null;
+  stock_status?: string | null;
+  us_inventory?: boolean | number | null;
+  inventory_qty?: number | null;
+  free_shipping?: boolean | number | null;
+  shipping_cost?: number | null;
+  supplier_source?: string | null;
+  commerce_readiness?: string | null;
 }
 interface FeedImageRow {
   product_id: string;
@@ -79,10 +103,8 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
   }
 
   const [prodRows, imgRowsRead, catRows] = await Promise.all([
-    // Columns are exactly what the feed renders/filters on — no wide selects:
-    // sku/supplier_product_ref were read for years but never emitted.
     readPostgrestPath<FeedProductRow>(
-      'products?select=id,slug,name,description,price,category_id,brand,image_url&status=eq.active&limit=500',
+      'products?select=id,slug,name,description,short_description,price,compare_at_price,category_id,brand,image_url,stock_status,us_inventory,inventory_qty,free_shipping,shipping_cost,supplier_source,commerce_readiness&status=eq.active&limit=500',
     ),
     // Server-side filter (url NOT LIKE 'data:%'): product_images carries ~9 MB
     // of junk inline base64 rows, and fetching them just to discard them burned
@@ -96,15 +118,15 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
     readPostgrestPath<{ id: string; name: string; slug: string }>('categories?select=id,name,slug&limit=500'),
   ]);
 
-  const catName = new Map<string, string>();
-  for (const c of catRows || []) catName.set(c.id, c.name);
-  // Fashion-only feed: products outside the ten Fashion categories are never submitted.
+  const catInfo = new Map<string, { name: string; slug: string }>();
+  for (const c of catRows || []) catInfo.set(c.id, { name: c.name, slug: c.slug });
+  // Fashion-only feed: products outside the fashion categories are never submitted.
   const fashionCategoryIds = new Set((catRows || []).filter((c) => FASHION_CATEGORY_SLUGS.has(c.slug)).map((c) => c.id));
 
   if (!prodRows) {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://www.google.com/shopping/feed"><channel><title>Luxedge</title><link>https://luxedge.us</link><description>Feed temporarily unavailable.</description></channel></rss>');
+    res.end('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>Luxedge</title><link>https://luxedge.us</link><description>Feed temporarily unavailable.</description></channel></rss>');
     return;
   }
 
@@ -121,15 +143,15 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
     imgsByP.set(im.product_id, arr);
   }
 
-  const products = prodRows.map((p) => ({ ...p, category: p.category_id ? catName.get(p.category_id) || null : null, images: [] as string[] })).filter((p) => {
+  const products = prodRows.map((p) => {
+    const cat = p.category_id ? catInfo.get(p.category_id) : undefined;
+    return { ...p, category: cat?.name || null, categorySlug: cat?.slug || null, images: [] as string[] };
+  }).filter((p) => {
     const price = Number(p.price);
     const imgs = (imgsByP.get(p.id) || []).sort((a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || a.sort_order - b.sort_order);
-    // Same public-inventory gates as the storefront and sitemap: withheld rows
-    // and demo seed records (`sample-…`) are never submitted to Google.
-    if (!p.slug || isHeldProduct(p.slug) || isDemoSampleSlug(p.slug)) return false;
-    // 32 active listings carry their photograph only on products.image_url
-    // (a site-relative /images/fashion/... path) with no product_images row;
-    // the product row image is just as valid a Merchant image_link.
+    // Same public-inventory gates as the storefront and sitemap: withheld rows,
+    // demo seed records (`sample-…`), and seeded studio-direct rows are never submitted.
+    if (!p.slug || isHeldProduct(p.slug) || isDemoSampleSlug(p.slug) || isSeededStudioDemo({ supplier_source: p.supplier_source })) return false;
     const hasImage = imgs.length > 0 || feedableImage(String(p.image_url || ''));
     return price > 0 && hasImage && !!p.category_id && fashionCategoryIds.has(p.category_id);
   });
@@ -138,23 +160,40 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
     const imgs = (imgsByP.get(p.id) || []).sort(
       (a, b) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || a.sort_order - b.sort_order,
     );
-    const price = Number(p.price).toFixed(2);
+    const numPrice = Number(p.price);
+    const compareAt = Number(p.compare_at_price);
+    const hasSale = Number.isFinite(compareAt) && compareAt > numPrice;
+    const priceTag = hasSale ? `${compareAt.toFixed(2)} USD` : `${numPrice.toFixed(2)} USD`;
+    const saleTag = hasSale ? `  <g:sale_price>${numPrice.toFixed(2)} USD</g:sale_price>` : '';
+    const invQty = p.inventory_qty;
+    const outOfStock =
+      p.stock_status === 'out_of_stock' ||
+      (invQty !== undefined && invQty !== null && Number(invQty) <= 0 && !p.us_inventory && p.stock_status !== 'in_stock');
+    const availability = outOfStock ? 'out of stock' : 'in stock';
+    const descText = cleanDesc(p.description) || cleanDesc(p.short_description) || cleanDesc(p.name);
+    const googleCategory = (p.categorySlug && GOOGLE_PRODUCT_CATEGORY_BY_SLUG[p.categorySlug]) || 'Apparel & Accessories';
+    const shippingCost = Number(p.shipping_cost);
+    const shippingLine = p.free_shipping
+      ? '<g:shipping><g:country>US</g:country><g:price>0.00 USD</g:price></g:shipping>'
+      : Number.isFinite(shippingCost) && shippingCost > 0
+        ? `<g:shipping><g:country>US</g:country><g:price>${shippingCost.toFixed(2)} USD</g:price></g:shipping>`
+        : '';
     const linkBase = `https://luxedge.us/product/${p.slug || p.id}`;
     const lines = [
       '<item>',
       `<g:id>${esc(p.id)}</g:id>`,
       `<g:title>${esc(p.name)}</g:title>`,
-      `<g:description>${esc(cleanDesc(p.description))}</g:description>`,
+      `<g:description>${esc(descText)}</g:description>`,
       `<g:link>${esc(linkBase)}</g:link>`,
-      // Same image preference as the storefront and JSON-LD: the legacy url
-      // column first, falling back to the site-relative local mirror — a
-      // product whose url points at the restricted Supabase Storage still
-      // feeds a working, same-origin image from public_url.
       `<g:image_link>${esc(absImage(imgs.length ? imgs[0].url || imgs[0].public_url || '' : String(p.image_url || '')))}</g:image_link>`,
       ...imgs.slice(1, 6).map((im) => `  <g:additional_image_link>${esc(absImage(im.url || im.public_url || ''))}</g:additional_image_link>`),
-      `<g:availability>in stock</g:availability>`,
+      `<g:availability>${availability}</g:availability>`,
       `<g:condition>new</g:condition>`,
-      `<g:price>${price} USD</g:price>`,
+      `<g:price>${priceTag}</g:price>`,
+      saleTag,
+      `<g:identifier_exists>no</g:identifier_exists>`,
+      `<g:google_product_category>${esc(googleCategory)}</g:google_product_category>`,
+      shippingLine,
       p.category ? `  <g:product_type>${esc(p.category)}</g:product_type>` : '',
       `<g:brand>${esc(p.brand || 'Luxedge')}</g:brand>`,
       `</item>`,
@@ -164,7 +203,7 @@ export default async function handler(_req: IncomingMessage, res: ServerResponse
 
   const xml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<rss version="2.0" xmlns:g="http://www.google.com/shopping/feed">\n` +
+    `<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">\n` +
     `  <channel>\n` +
     `    <title>Luxedge</title>\n` +
     `    <link>https://luxedge.us</link>\n` +

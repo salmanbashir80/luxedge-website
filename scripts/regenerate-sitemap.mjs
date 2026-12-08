@@ -21,6 +21,21 @@ import fs from 'fs';
 import { isHeldBlog, isHeldProduct, isBlogPublic, isRetiredBlogSlug } from '../src/content/reviewHolds.ts';
 import { isPubliclyListableProduct } from '../src/content/productEligibility.ts';
 
+const FASHION_CATEGORY_SLUGS = new Set([
+  'womens-clothing',
+  'mens-clothing',
+  'jackets-and-outerwear',
+  'dresses-and-tops',
+  'lingerie-and-intimates',
+  'sneakers-and-shoes',
+  'sunglasses-and-accessories',
+  'jeans-and-pants',
+  'makeup-and-beauty',
+  'jewelry',
+  'handbags-and-wallets',
+  'watches',
+]);
+
 const env = { ...process.env };
 try {
   for (const rawLine of fs.readFileSync('.env', 'utf8').split('\n')) {
@@ -33,7 +48,10 @@ try {
 }
 const URL_BASE = (env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
 const KEY = env.SUPABASE_SERVICE_ROLE_KEY;
-if (!URL_BASE || !KEY) { console.error('env missing VITE_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY'); process.exit(1); }
+if ((!URL_BASE || !KEY) && env.VITE_DATA_BACKEND !== 'd1') {
+  console.error('env missing VITE_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY');
+  process.exit(1);
+}
 
 const HEAD = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 
@@ -69,7 +87,7 @@ const get = async (path) => {
 
 // Fields the shared public-listing contract (productEligibility.ts) reads.
 const PRODUCT_FIELDS = [
-  'id', 'slug', 'name', 'status', 'description', 'short_description', 'price',
+  'id', 'slug', 'name', 'category_id', 'status', 'description', 'short_description', 'price',
   'image_url', 'supplier_source', 'cost_price', 'us_inventory', 'stock_status',
   'inventory_qty', 'commerce_readiness',
 ].join(',');
@@ -87,7 +105,7 @@ let prods, cats, blogs;
 try {
   [prods, cats, blogs] = await Promise.all([
     get(`products?select=${PRODUCT_FIELDS}&status=in.(active,published)&order=slug.asc&limit=500`),
-    get('categories?select=slug,is_active&is_active=eq.true&order=slug.asc&limit=200'),
+    get('categories?select=id,slug,is_active&is_active=eq.true&order=slug.asc&limit=200'),
     get('blog_posts?select=slug,status&status=eq.published&order=slug.asc&limit=500'),
   ]);
 } catch (error) {
@@ -101,7 +119,13 @@ try {
 
 if (dbUp) {
 
-  const listable = prods.filter((p) => !isHeldProduct(p.slug) && isPubliclyListableProduct(p));
+  const fashionCats = cats.filter((c) => FASHION_CATEGORY_SLUGS.has(c.slug));
+  const fashionCatIds = new Set(fashionCats.map((c) => c.id));
+  const listable = prods.filter(
+    (p) => !!p.category_id && fashionCatIds.has(p.category_id) && !isHeldProduct(p.slug) && isPubliclyListableProduct(p),
+  );
+  const populatedCatIds = new Set(listable.map((p) => p.category_id));
+  const populatedCats = fashionCats.filter((c) => populatedCatIds.has(c.id));
 
 // Must stay identical (order included) to STATIC_ROUTES in worker/sitemap.ts —
 // the live /sitemap.xml is served by the worker while this file ships in the
@@ -112,7 +136,7 @@ const urls = ['/', '/shop', '/blog', '/about', '/contact', '/faq', '/shipping-po
   // inventory, so the static file drops it exactly as buildSitemapGroups does.
   // The literal above keeps /blog so this list stays comparable to STATIC_ROUTES.
   .filter((u) => isBlogPublic() || u !== '/blog');
-  for (const c of cats) urls.push(`/category/${c.slug}`);
+  for (const c of populatedCats) urls.push(`/category/${c.slug}`);
   if (isBlogPublic()) for (const b of blogs) if (!isHeldBlog(b.slug) && !isRetiredBlogSlug(b.slug)) urls.push(`/blog/${b.slug}`);
   for (const p of listable) urls.push(`/product/${p.slug || p.id}`);
 
@@ -123,5 +147,5 @@ ${urls.map((u) => `  <url><loc>https://luxedge.us${u}</loc></url>`).join('\n')}
 `;
   fs.writeFileSync('public/sitemap.xml', xml);
   const publishedGuides = isBlogPublic() ? blogs.filter((b) => !isHeldBlog(b.slug)).length : 0;
-  console.log(`sitemap: ${urls.length} URLs (${publishedGuides} published blogs, ${cats.length} categories, ${listable.length} publicly listable products)`);
+  console.log(`sitemap: ${urls.length} URLs (${publishedGuides} published blogs, ${populatedCats.length} categories, ${listable.length} publicly listable products)`);
 }

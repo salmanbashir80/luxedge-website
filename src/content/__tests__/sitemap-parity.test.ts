@@ -239,4 +239,19 @@ describe('sitemap — the footer link opens a page, not raw XML', () => {
     expect(seoMeta).toContain('Sitemap — Every Page on Luxedge');
     expect(SSR_FOOTER_NAV.some((l) => l.to === '/sitemap')).toBe(true);
   });
+
+  it('excludes fashion categories with zero listable products from sitemap surfaces', async () => {
+    stubDb({
+      products: [VALID_PRODUCT],
+      categories: [
+        { id: 'cat-womens-clothing', slug: 'womens-clothing', name: "Women's Clothing" },
+        { id: 'cat-watches', slug: 'watches', name: 'Watches' },
+      ],
+      blogs: [],
+    });
+    const groups = await buildSitemapGroups();
+    expect(groups?.categories.map((c) => c.href)).toEqual(['/category/womens-clothing']);
+    const xml = await buildSitemap();
+    expect(xml).not.toContain('/category/watches');
+  });
 });

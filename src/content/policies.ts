@@ -102,6 +102,18 @@ export const SHIPPING_SECTIONS: PolicySection[] = [
  * obligation the business has not established. */
 export const COPYRIGHT_SECTIONS: PolicySection[] = [
   { title: 'Copyright', body: 'The original content published on luxedge.us — our product write-ups, buying guides, page copy, the site design and layout, and the Luxedge name and logo — is owned by Embani LLC (operating as Luxedge) or used with permission. Copyright \u00a9 2026 Embani LLC. All rights reserved. Photography on Luxedge is original, supplied by verified suppliers, licensed under royalty-free commercial licenses (including Pexels), or used under applicable Creative Commons licenses with author attribution. Product names, brand names and supplier photography that appear in a listing stay the property of their respective owners.' },
+  {
+    title: 'Creative Commons Photography Attributions',
+    body:
+      'Editorial category photographs sourced from Wikimedia Commons under Creative Commons Attribution and ShareAlike licenses are credited below with author, work title, and license:\n' +
+      '\u2022 Frank Kovalchek \u2014 "Model at the Spring Fling Fashion Show (IMG 4755a)" (CC BY 2.0, Wikimedia Commons)\n' +
+      '\u2022 May Lee \u2014 "Man wearing green shirt-jacket, blue jeans and desert boots 01" (CC BY-SA 2.0, Wikimedia Commons)\n' +
+      '\u2022 Jason Hargrove \u2014 "Tamara Taylor wearing Mark Belford \u2013 Red Gown" (CC BY 2.0, Wikimedia Commons)\n' +
+      '\u2022 Jcjeansandclothes \u2014 "Jeans Jeans Jeans" (CC BY-SA 3.0, Wikimedia Commons)\n' +
+      '\u2022 ajay_suresh \u2014 "Leather Jacket" (CC BY 2.0, Wikimedia Commons)\n' +
+      '\u2022 Kgbo \u2014 "Brisbane street fashion in 2018; minidress, black mini handbag and flip-flops" (CC BY-SA 4.0, Wikimedia Commons)\n' +
+      'Additional category photos under CC0 / public domain dedication require no attribution.',
+  },
   { title: 'Using Our Content', body: 'You are welcome to quote a short excerpt of a guide or product description if you link back to the page you took it from. Republishing an article in full, reselling our images, or presenting our content as your own is not permitted without written permission from us. If you are unsure whether your intended use is allowed, email us before you publish.' },
   { title: 'Reporting Infringing Material', body: 'If you believe material published on luxedge.us infringes a copyright you own or represent, email hello@luxedge.us with the subject line \u201cCopyright Notice\u201d. Include the page address (URL) of the material so we can find it, and we will review the notice and remove or disable access to material that is properly identified.' },
   { title: 'What a Notice Should Include', body: 'To let us act quickly, a notice should contain:\n\u2022 identification of the copyrighted work you say is infringed;\n\u2022 the exact URL of the material you are asking us to remove;\n\u2022 your name, address, telephone number and email address;\n\u2022 a statement that you have a good-faith belief the use is not authorised by the owner, its agent, or the law;\n\u2022 a statement that the information in your notice is accurate and that you are the owner or are authorised to act for the owner;\n\u2022 your physical or electronic signature.\nWe may ask for clarification if a notice is incomplete.' },

@@ -129,4 +129,10 @@ describe('loadPublishedBlogs — draft leak regression', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify([{ ...base, slug: 'grooming-routine-long-haired-pets' }]), { status: 200 })));
     await expect(loadPublishedBlogs({ forceFresh: true })).resolves.toEqual([]);
   });
+
+  it('returns null when no remote DB is configured and never caches empty arrays', async () => {
+    __setDbConfigForTests(null);
+    const res = await loadPublishedBlogs({ forceFresh: true });
+    expect(res).toBeNull();
+  });
 });
