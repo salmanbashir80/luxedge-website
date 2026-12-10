@@ -2635,6 +2635,13 @@ function HomePage() {
         </div>
       </section>
 
+      {/* Dedicated reserved native in-feed ad slot anchored permanently after Shop by Category */}
+      <section id="sponsored-home-infeed" className="py-6 sm:py-8 bg-white border-b border-gray-150">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <SponsoredAdZone zone="home_in_feed" className="!mt-0" />
+        </div>
+      </section>
+
       {/* ── Search & Style Discovery Strip (Replaces Buyer Guidance) ── */}
       <section id="instant-catalog-search" className="bg-[#FAF8F5] py-8 sm:py-10 border-b border-gray-150">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
@@ -2825,9 +2832,6 @@ function HomePage() {
             })}
           </div>
 
-          {/* Dedicated reserved native in-feed ad slot in homepage product-grid area */}
-          <SponsoredAdZone zone="home_in_feed" />
-
         </div>
       </section>
       )}
@@ -2926,9 +2930,6 @@ function HomePage() {
               );
             })}
           </div>
-
-          {/* Dedicated reserved native in-feed ad slot in homepage product-grid area */}
-          <SponsoredAdZone zone="home_in_feed" />
 
         </div>
       </section>

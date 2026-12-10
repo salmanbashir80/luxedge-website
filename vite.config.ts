@@ -34,8 +34,16 @@ function imgProxyPlugin(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
+  // Production runs on Cloudflare Workers + D1 (wrangler.toml: DATA_BACKEND=d1)
+  // because Supabase egress is 402-restricted. Default VITE_DATA_BACKEND to "d1"
+  // during `vite build` unless explicitly overridden, while keeping Vitest and
+  // dev defaults untouched.
+  const buildDataBackend =
+    command === "build" && !env.VITE_DATA_BACKEND
+      ? { define: { "import.meta.env.VITE_DATA_BACKEND": JSON.stringify("d1") } }
+      : {};
   // Dev-only: proxy /api to a deployed Vercel preview so the local admin UI
   // exercises the REAL serverless functions (auth guard, AI router, provider
   // adapters) instead of Vite serving /api as source. Gated on env vars so
@@ -54,6 +62,7 @@ export default defineConfig(({ mode }) => {
     : undefined;
 
   return {
+    ...buildDataBackend,
     plugins: [react(), tailwindcss(), imgProxyPlugin()],
     resolve: {
       alias: {

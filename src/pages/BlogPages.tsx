@@ -225,7 +225,7 @@ export function BlogDetailPage() {
       return <span key={`${keyBase}-${j}`}>{part}</span>;
     });
   };
-  const renderContent = (text: string, withInContentAds: boolean) => {
+  const renderContent = (text: string, allowMidArticleAd: boolean) => {
     const lines = text.split('\n');
     const blocks: { kind: 'heading' | 'body'; node: React.ReactNode }[] = [];
     let listItems: { key: number; content: React.ReactNode }[] = [];
@@ -279,19 +279,21 @@ export function BlogDetailPage() {
     });
     flushList(lines.length);
 
-    // Inject reserved in-content ad zones at natural editorial breaks:
-    //   1) After the intro (before the first heading or after block 2)
-    //   2) Mid-article (~55% through, snapped to a body block so we never
-    //      orphan a section heading from its first paragraph)
-    if (!withInContentAds || blocks.length < 4) {
-      return blocks.map((b) => b.node);
+    // Inject reserved in-content ad zones:
+    //   1) After the intro (no 300-word gate): on multi-section articles (>=4 blocks)
+    //      it sits right after the intro paragraph; on short articles (<4 blocks) it
+    //      renders cleanly right after the article body before "You May Also Like".
+    //   2) Mid-article: long articles only (>=300 words & >=6 blocks), snapped to a
+    //      body-block boundary so section headings are never orphaned.
+    if (blocks.length < 4) {
+      return { nodes: blocks.map((b) => b.node), inlineIntroAdPlaced: false };
     }
 
     const firstHeadingIdx = blocks.findIndex((b, idx) => idx > 0 && b.kind === 'heading');
     const afterIntroIdx = firstHeadingIdx > 0 && firstHeadingIdx <= 3 ? firstHeadingIdx : 2;
 
     let midIdx = -1;
-    if (blocks.length >= 6) {
+    if (allowMidArticleAd && blocks.length >= 6) {
       const target = Math.max(afterIntroIdx + 2, Math.floor(blocks.length * 0.55));
       for (let idx = target; idx < blocks.length - 1; idx++) {
         if (blocks[idx - 1]?.kind === 'body') {
@@ -312,8 +314,9 @@ export function BlogDetailPage() {
       }
       nodes.push(b.node);
     });
-    return nodes;
+    return { nodes, inlineIntroAdPlaced: true };
   };
+  const renderedArticle = renderContent(post.content, showArticleAds);
 
   return (
     <div>
@@ -357,8 +360,13 @@ export function BlogDetailPage() {
 
           {/* Content with after-intro and mid-article reserved ad zones */}
           <article className="prose-custom">
-            {renderContent(post.content, showArticleAds)}
+            {renderedArticle.nodes}
           </article>
+
+          {/* Short-article fallback: always show the first Sponsored zone after the article body / before "You May Also Like" */}
+          {!renderedArticle.inlineIntroAdPlaced && (
+            <SponsoredAdZone zone="blog_after_intro" includeAdSense={false} />
+          )}
 
           {/* Visible FAQ section when FAQPage JSON-LD is present and not already rendered in markdown */}
           {(() => {

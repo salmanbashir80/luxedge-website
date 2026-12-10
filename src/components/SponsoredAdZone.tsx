@@ -104,7 +104,8 @@ const BLOCKED_POPUNDER_SNIPPET = '1e609a1772f1c8ac6a824ff2534ed894';
 const activeContainerIds = new Set<string>();
 
 /** Hard route guard in addition to marketing.ts isExcludedPath(). */
-function isStrictlyBlockedPath(pathname: string): boolean {
+function isStrictlyBlockedPath(rawPathname: string): boolean {
+  const pathname = rawPathname.replace(/\/+$/, '') || '/';
   if (
     pathname.startsWith('/admin') ||
     pathname.startsWith('/cart') ||
