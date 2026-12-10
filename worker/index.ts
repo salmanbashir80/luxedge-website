@@ -724,14 +724,15 @@ export default {
     const res = await handleRequest(request, env, ctx);
     // Single security-header owner: every response this Worker returns —
     // HTML shell, JSON APIs, sitemaps, redirects — gets the same header set
-    // exactly once. Response.redirect objects are immutable, so wrap in a
-    // try/catch: header-added redirects would throw; pass them through.
+    // exactly once. Clone immutable Response.redirect objects cleanly before
+    // applying security headers so redirects are never served unprotected.
     try {
-      const out = withSecurityHeaders(res);
-      // The public blog is withdrawn from the index (src/content/reviewHolds.ts).
-      // The meta tag covers the HTML we pre-render; this header is what a
-      // crawler acts on for every response on these paths, including the 503
-      // outage pages and anything the SPA shell itself answers.
+      const mutable = new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers: new Headers(res.headers),
+      });
+      const out = withSecurityHeaders(mutable);
       if (!isBlogPublic() && (pathname === '/blog' || pathname.startsWith('/blog/'))) {
         out.headers.set('x-robots-tag', 'noindex, nofollow');
       }
@@ -791,12 +792,22 @@ export default {
     for (const msg of batch.messages) {
       try {
         const payload = msg.body;
-        const table = payload.table;
+        const table = String(payload.table || '');
+        const SAFE_IDENT = /^[a-z_][a-z0-9_]*$/;
+        const ALLOWED_SYNC_TABLES = new Set([
+          'products', 'categories', 'product_images', 'product_variants',
+          'coupons', 'store_settings', 'store_offers', 'blog_posts', 'media_videos',
+        ]);
+        if (!ALLOWED_SYNC_TABLES.has(table)) {
+          console.error(`[queue] Rejected disallowed table: ${table}`);
+          msg.ack();
+          continue;
+        }
         const id = payload.id;
         const pkCol = table === 'store_settings' ? 'key' : 'id';
 
         if (payload.type === 'DELETE') {
-          await db.prepare(`DELETE FROM ${table} WHERE ${pkCol} = ?`).bind(id).run();
+          await db.prepare(`DELETE FROM "${table}" WHERE "${pkCol}" = ?`).bind(id).run();
         } else if (payload.type === 'INSERT' || payload.type === 'UPDATE') {
           const record = payload.record;
           const keys: string[] = [];
@@ -809,7 +820,8 @@ export default {
           const hasUpdatedAt = record.updated_at !== undefined;
 
           for (const [k, v] of Object.entries(record)) {
-            keys.push(k);
+            if (!SAFE_IDENT.test(k)) continue;
+            keys.push(`"${k}"`);
             let sqlValue = v;
             if (v !== null && v !== undefined) {
               if (typeof v === 'boolean') sqlValue = v ? 1 : 0;
@@ -819,18 +831,18 @@ export default {
             placeholders.push('?');
             
             if (k !== pkCol) {
-              updateAssigns.push(`${k} = excluded.${k}`);
+              updateAssigns.push(`"${k}" = excluded."${k}"`);
             }
           }
 
           if (hasUpdatedAt && payload.type === 'UPDATE') {
-             conditionalUpdate = ` WHERE ${table}.updated_at IS NULL OR excluded.updated_at >= ${table}.updated_at`;
+             conditionalUpdate = ` WHERE "${table}".updated_at IS NULL OR excluded.updated_at >= "${table}".updated_at`;
           }
 
           const query = `
-            INSERT INTO ${table} (${keys.join(', ')})
+            INSERT INTO "${table}" (${keys.join(', ')})
             VALUES (${placeholders.join(', ')})
-            ON CONFLICT(${pkCol}) DO UPDATE SET ${updateAssigns.join(', ')}
+            ON CONFLICT("${pkCol}") DO UPDATE SET ${updateAssigns.join(', ')}
             ${conditionalUpdate}
           `;
 
@@ -848,6 +860,14 @@ export default {
             listUrl.searchParams.set('select', PRODUCTS_LISTING_SELECT);
             listUrl.searchParams.set('order', 'created_at');
             toPurge.push(listUrl.toString());
+
+            const storefrontListUrl = new URL('/api/db/products', baseUrl);
+            storefrontListUrl.searchParams.set('select', PRODUCTS_LISTING_SELECT);
+            storefrontListUrl.searchParams.set('status', 'in.(active,published)');
+            storefrontListUrl.searchParams.set('order', 'created_at.asc');
+            storefrontListUrl.searchParams.set('limit', '120');
+            storefrontListUrl.searchParams.set('offset', '0');
+            toPurge.push(storefrontListUrl.toString());
             
             const detailUrlId = new URL('/api/db/products', baseUrl);
             detailUrlId.searchParams.set('select', PRODUCTS_PUBLIC_SELECT);

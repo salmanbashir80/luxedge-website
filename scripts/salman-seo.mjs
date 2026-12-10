@@ -83,7 +83,14 @@ async function audit() {
     const d = (p.seo_description || '').trim();
     if (!d) add('high', 'missing meta description', 'seo_description is empty');
     else if (d.length < 70) add('medium', `meta description thin (${d.length} chars)`, d);
-    const kws = Array.isArray(p.seo_keywords) ? p.seo_keywords : [];
+    const kws = Array.isArray(p.seo_keywords)
+      ? p.seo_keywords
+      : typeof p.seo_keywords === 'string' && p.seo_keywords.trim()
+        ? (() => {
+            try { const parsed = JSON.parse(p.seo_keywords); if (Array.isArray(parsed)) return parsed; } catch { /* fallback */ }
+            return p.seo_keywords.split(/[,;|]/).map((s) => s.trim()).filter(Boolean);
+          })()
+        : [];
     if (kws.length === 0) add('high', 'no keywords', 'seo_keywords is empty');
     else if (kws.length < 3) add('low', `only ${kws.length} keyword(s)`, kws.join(', '));
     if (!imgCount.get(p.id)) add('high', 'no product images', 'product_images is empty');

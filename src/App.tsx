@@ -1,8 +1,9 @@
-import { useState, useEffect, createContext, useContext, ReactNode, useCallback, useRef, useMemo, lazy, Suspense, Fragment, useSyncExternalStore } from 'react';
+import { Component, useState, useEffect, createContext, useContext, ReactNode, useCallback, useRef, useMemo, lazy, Suspense, Fragment, useSyncExternalStore } from 'react';
 import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import MarketingManager from './components/MarketingManager';
 import AdSenseAd from './components/AdSenseAd';
+import SponsoredAdZone from './components/SponsoredAdZone';
 import CategoryHero, { categoryHeroConfig } from './components/CategoryHero';
 import { SiteSections, SiteFaq } from './components/SiteContent';
 import { FaqContent } from './components/FaqContent';
@@ -31,14 +32,14 @@ import { rankProducts, probeVisualQuality, markBrokenImage, subscribeVisualQuali
 import { merchantOfferExtras } from './features/catalog/seo';
 import { loadMerchStats } from './services/merch';
 import { loadPublishedBlogs } from './services/blog';
-import { MediaLatestSection } from './media/MediaHub';
+import { parseTagList } from './features/catalog/tags';
 import { SOCIAL_PROFILES } from './content/socialProfiles';
 import { ABOUT_QUOTE, ABOUT_LEAD, ABOUT_SECTIONS } from './content/about';
 import { parseStoredCart, reconcileCart, CART_STORAGE_KEY } from './services/cartSafety';
 import { fetchCheckoutSessionStatus, type CheckoutSessionStatus } from './services/checkout';
 import { verifyOnsitePayment as verifyOnsitePaymentApi } from './services/checkoutOnsite';
 import { useWishlist, WishlistButton, configureWishlistAccount } from './features/wishlist/wishlist';
-import CheckoutOnsitePage from './features/checkout/CheckoutOnsitePage';
+const CheckoutOnsitePage = lazy(() => import('./features/checkout/CheckoutOnsitePage'));
 import {
   ShoppingBag01, Menu01, X, SearchMd, User01 as UserIcon, LogOut01, Package, Building01,
   ShieldTick, Star01, Truck01, RefreshCcw01, Zap, ArrowRight, Mail01, Phone,
@@ -78,6 +79,7 @@ export interface Product {
   stockStatus?: string; usInventory?: boolean;
   seoTitle?: string; seoDescription?: string; seoKeywords?: string[];
   slug?: string;
+  sku?: string;
   supplierSource?: string;
   supplierProductRef?: string;
   supplierUrl?: string | null;
@@ -133,9 +135,7 @@ function onImageError(e: React.SyntheticEvent<HTMLImageElement>) {
 // AI IMPORT ENGINE — extracted to src/features/ai/* (SECURITY: provider keys
 // are server-side only; the browser proxies through /api/ai/*)
 // ============================================================================
-import { classifyProductSafety } from './features/catalog/productSafety';
-import GiftDropPage from './features/giftDrop/GiftDropPage';
-import CampaignLanding from './features/campaigns/CampaignLanding';
+const CampaignLanding = lazy(() => import('./features/campaigns/CampaignLanding'));
 import CampaignPopup from './features/campaigns/CampaignPopup';
 import { productPath } from './features/catalog/seo';
 
@@ -238,7 +238,8 @@ function mapCatalogProduct(p: CatalogProduct): Product {
     specifications: p.specifications,
     weightOz: p.weightOz ?? null,
     freeShipping: p.freeShipping,
-    shippingCost: '',
+    shippingCost: p.shippingCost != null && p.shippingCost > 0 ? p.shippingCost.toFixed(2) : '',
+    sku: p.sku,
     featured: p.featured,
     newArrival: p.newArrival,
     saleEnabled: p.saleEnabled,
@@ -343,6 +344,7 @@ const INIT_CATEGORIES: AdminCategory[] = [
   { id: 'c9', name: 'Jewelry', isActive: true, subs: [] },
   { id: 'c10', name: 'Watches', isActive: true, subs: [] },
   { id: 'c11', name: 'Sunglasses and Accessories', isActive: true, subs: [] },
+  { id: 'c12', name: 'Makeup and Beauty', slug: 'makeup-and-beauty', isActive: true, subs: [] },
 ];
 
 const INIT_BLOGS: BlogPost[] = [
@@ -356,7 +358,7 @@ const INIT_BLOGS: BlogPost[] = [
     images: ['/images/fashion/dresses-tops.jpg'],
     tags: ['dresses', 'women', 'guide'],
     authorId: 'luxedge-editorial',
-    authorName: 'Luxedge Editorial',
+    authorName: 'Luxedge Editorial Team',
     status: 'published',
     date: '2026-10-15',
     faq: [
@@ -373,7 +375,7 @@ const INIT_BLOGS: BlogPost[] = [
     images: ['/images/fashion/jackets-outerwear.jpg'],
     tags: ['jackets', 'outerwear', 'guide'],
     authorId: 'luxedge-editorial',
-    authorName: 'Luxedge Editorial',
+    authorName: 'Luxedge Editorial Team',
     status: 'published',
     date: '2026-10-15',
     faq: [
@@ -810,14 +812,20 @@ function Toast() {
 }
 
 export function Modal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[100] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-5 border-b">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="p-1 hover:bg-gray-100 rounded-full"><X strokeWidth={1.5} size={20} /></button>
+          <button type="button" onClick={onClose} aria-label="Close dialog" className="p-2 hover:bg-gray-100 rounded-full"><X strokeWidth={1.5} size={20} /></button>
         </div>
         <div className="p-5">{children}</div>
       </div>
@@ -911,14 +919,24 @@ function Header() {
             {mob ? <X strokeWidth={1.5} size={22} /> : <Menu01 strokeWidth={1.5} size={22} />}
           </button>
 
-          {/* Brand Logo — the wordmark and tagline drop away as the screen gets
-              narrower so the right-hand controls (sign in / wishlist / cart) can
-              never be pushed off the viewport on a phone. */}
-          <Link to="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group" aria-label="Luxedge home">
-            <img src="/luxedge-mark.png" alt="Luxedge" className="h-11 sm:h-12 w-auto object-contain shrink-0 transition-transform duration-300 group-hover:scale-105" />
-            <span className="hidden min-[375px]:flex flex-col leading-none min-w-0">
-              <span className="font-brand text-base sm:text-xl font-bold tracking-[0.16em] text-gray-900">LUXEDGE</span>
-              <span className="hidden md:block text-[7px] sm:text-[7.5px] font-bold tracking-[0.22em] text-[#1E4636] mt-0.5">FASHION • STYLE FOR EVERY DAY • LUXEDGE</span>
+          {/* Brand Logo — new v2 dark-emerald + metallic gold lockup on desktop/tablet,
+              compact diamond emblem on ultra-narrow phones so nav controls never overflow. */}
+          <Link to="/" className="flex items-center gap-2 min-w-0 group" aria-label="Luxedge home">
+            <img
+              src="/luxedge-mark.png"
+              alt="Luxedge"
+              width={44}
+              height={44}
+              className="min-[400px]:hidden h-11 w-11 rounded-xl object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
+            />
+            <span className="hidden min-[400px]:inline-flex items-center rounded-xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/35 shadow-sm px-1.5 py-0.5 shrink-0 transition-transform duration-300 group-hover:scale-[1.02]">
+              <img
+                src="/luxedge-lockup.webp"
+                alt="Luxedge — Premium USA Fashion"
+                width={120}
+                height={56}
+                className="h-10 sm:h-11 w-auto object-contain"
+              />
             </span>
           </Link>
 
@@ -1030,13 +1048,18 @@ function Header() {
                     className="relative"
                     onMouseEnter={() => item.megaKey && setMega(item.megaKey)}
                     onMouseLeave={() => setMega(null)}
+                    onFocus={() => item.megaKey && setMega(item.megaKey)}
+                    onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMega(null); }}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setMega(null); }}
                   >
                     <Link
                       to={item.to}
+                      aria-haspopup={megaItem ? 'true' : undefined}
+                      aria-expanded={megaItem ? mega === item.megaKey : undefined}
                       className="px-3 py-1.5 rounded-lg hover:text-[#1E4636] hover:bg-[#EAE3D5]/80 transition-colors flex items-center gap-1"
                     >
                       {item.label}
-                      {megaItem && <ChevronDown strokeWidth={1.5} size={12} className={`text-stone-400 transition-transform ${mega === item.megaKey ? 'rotate-180' : ''}`} />}
+                      {megaItem && <ChevronDown strokeWidth={1.5} size={12} aria-hidden="true" className={`text-stone-500 transition-transform ${mega === item.megaKey ? 'rotate-180' : ''}`} />}
                     </Link>
 
                     {/* Mega Menu Dropdown */}
@@ -1045,15 +1068,15 @@ function Header() {
                         <div className="bg-[#FAF7F2] rounded-2xl border border-[#ECE6DC] shadow-2xl p-6 animate-fade-in-up">
                           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#ECE6DC]">
                             <p className="font-bold text-xs uppercase tracking-wider text-[#1E4636]">Shop {megaItem.label}</p>
-                            <Link to={megaItem.to} className="text-xs font-bold text-[#1E4636] hover:underline">View All →</Link>
+                            <Link to={megaItem.to} onClick={() => setMega(null)} className="text-xs font-bold text-[#1E4636] hover:underline">View All →</Link>
                           </div>
                           <div className="grid grid-cols-2 gap-x-8 gap-y-4">
                             {megaItem.groups.map(g => (
                               <div key={g.title}>
-                                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-2">{g.title}</p>
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-2">{g.title}</p>
                                 <div className="space-y-1">
                                   {g.links.map(l => (
-                                    <Link key={l.label} to={l.to} className="block text-[13px] text-stone-700 hover:text-[#1E4636] hover:translate-x-0.5 transition-all">
+                                    <Link key={l.label} to={l.to} onClick={() => setMega(null)} className="block text-[13px] text-stone-700 hover:text-[#1E4636] hover:translate-x-0.5 transition-all">
                                       {l.label}
                                     </Link>
                                   ))}
@@ -1076,10 +1099,10 @@ function Header() {
 
         {/* ── Mobile Drawer / Menu ── */}
         {mob && (
-          <div className="lg:hidden border-t border-[#ECE6DC] bg-[#FAF7F2] p-4 space-y-4 animate-fade-in-up">
+          <div className="lg:hidden border-t border-[#ECE6DC] bg-[#FAF7F2] p-4 space-y-4 max-h-[calc(100dvh-5rem)] overflow-y-auto animate-fade-in-up">
             <form onSubmit={(e) => { submitSearch(e); setMob(false); }} role="search" className="flex items-center w-full bg-white border border-[#DDD6C8] rounded-full px-3.5 py-2">
-              <SearchMd strokeWidth={1.5} size={16} className="text-stone-400 mr-2" />
-              <input value={hq} onChange={e => setHq(e.target.value)} placeholder="Search products &amp; guides..." className="w-full bg-transparent text-sm focus:outline-none" />
+              <SearchMd strokeWidth={1.5} size={16} className="text-stone-500 mr-2" aria-hidden="true" />
+              <input value={hq} onChange={e => setHq(e.target.value)} aria-label="Search products and guides" placeholder="Search products &amp; guides..." className="w-full bg-transparent text-sm focus:outline-none" />
               <button type="submit" className="px-3 py-1 bg-[#1E4636] text-white rounded-full text-xs font-semibold">Search</button>
             </form>
             <div className="grid grid-cols-2 gap-2 text-sm font-medium">
@@ -1112,9 +1135,9 @@ function Header() {
 const SOCIAL_GLYPHS: Record<string, string> = { Facebook: 'f', Instagram: 'ig', Pinterest: 'p', TikTok: 'tk' };
 
 function Footer() {
-  const FL = 'block text-[13px] py-0.5 text-white/75 hover:text-white transition-colors';
+  const FL = 'block text-[13px] py-1 text-white/80 hover:text-white transition-colors';
   const ColTitle = ({ children }: { children: ReactNode }) => (
-    <h4 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C5A880] mb-2.5">{children}</h4>
+    <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C5A880] mb-2.5">{children}</h2>
   );
 
   return (
@@ -1124,14 +1147,8 @@ function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
           {/* Brand & Google Business Profile Column */}
           <div className="lg:col-span-4 space-y-3.5">
-            <Link to="/" className="flex items-center gap-3 group w-fit" aria-label="Luxedge home">
-              <div className="w-10 h-10 rounded-xl bg-white/10 p-1 flex items-center justify-center backdrop-blur-sm border border-white/15 transition-transform group-hover:scale-105">
-                <img src="/luxedge-mark.png" alt="Luxedge" className="w-full h-full object-contain" />
-              </div>
-              <span className="flex flex-col leading-none">
-                <span className="font-brand text-xl font-bold tracking-[0.16em] text-white">LUXEDGE</span>
-                <span className="text-[7px] tracking-[0.22em] text-[#C5A880] mt-1 font-bold">FASHION • STYLE FOR EVERY DAY • LUXEDGE</span>
-              </span>
+            <Link to="/" className="inline-flex items-center group w-fit rounded-xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/30 px-2 py-1 transition-transform group-hover:scale-[1.02]" aria-label="Luxedge home">
+              <img src="/luxedge-lockup.webp" alt="Luxedge — Premium USA Fashion" width={145} height={68} loading="lazy" decoding="async" className="h-12 sm:h-14 w-auto object-contain" />
             </Link>
             <p className="text-xs leading-relaxed text-white/75 max-w-sm">
               Quality fashion, clear sizing, and honest product information for every wardrobe.
@@ -1330,7 +1347,7 @@ function WishlistPage() {
     <div className="min-h-[60vh] flex items-center justify-center px-4">
       <div className="text-center">
         <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Heart strokeWidth={1.5} size={28} className="text-luxe-gold" /></div>
-        <h2 className="font-serif text-2xl font-bold text-luxe-black mb-2">Your wishlist is empty</h2>
+        <h1 className="font-serif text-2xl font-bold text-luxe-black mb-2">Your wishlist is empty</h1>
         <p className="text-luxe-gray text-sm mb-6">Tap the heart on any product to save it here for later.</p>
         <Link to="/shop" className="btn-glow inline-block px-6 py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-bold rounded-full text-sm transition-colors">Shop Now</Link>
       </div>
@@ -1655,23 +1672,41 @@ function ProductDetailPage() {
       if (!el) { el = document.createElement('link'); el.setAttribute('rel', 'canonical'); document.head.appendChild(el); }
       el.setAttribute('href', pUrl);
     };
-    setMeta('description', product.shortDesc || product.description.slice(0, 155));
+    const rawTitle = (product.seoTitle || product.name).replace(/\s*\|\s*Luxedge\s*$/, '');
+    document.title = `${rawTitle} | Luxedge`;
+    setMeta('description', product.seoDescription || product.shortDesc || product.description.slice(0, 155));
     if (product.seoKeywords?.length) setMeta('keywords', product.seoKeywords.slice(0, 10).join(', '));
     setCanonical();
+    const ogImg = document.head.querySelector('meta[property="og:image"]');
+    const twImg = document.head.querySelector('meta[name="twitter:image"]');
+    const prevOgImg = ogImg?.getAttribute('content') || 'https://luxedge.us/luxedge-mark.png';
+    const prevTwImg = twImg?.getAttribute('content') || 'https://luxedge.us/luxedge-mark.png';
     if (product.images[0]) {
-      const ogImg = document.head.querySelector('meta[property="og:image"]');
       if (ogImg) ogImg.setAttribute('content', product.images[0]);
-      const twImg = document.head.querySelector('meta[name="twitter:image"]');
       if (twImg) twImg.setAttribute('content', product.images[0]);
     }
+    const breadcrumbItems: Record<string, unknown>[] = [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
+      { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://luxedge.us/shop' },
+    ];
+    if (product.category) {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 3,
+        name: product.category,
+        item: `https://luxedge.us/category/${slugOf(product.category)}`,
+      });
+    }
+    breadcrumbItems.push({
+      '@type': 'ListItem',
+      position: breadcrumbItems.length + 1,
+      name: product.name,
+      item: pUrl,
+    });
     const jsonLd: Record<string, unknown>[] = [{
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us/' },
-        { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://luxedge.us/shop' },
-        { '@type': 'ListItem', position: 3, name: product.name, item: pUrl },
-      ],
+      itemListElement: breadcrumbItems,
     }];
     const offers: Record<string, unknown> = {
       '@type': 'Offer',
@@ -1680,7 +1715,7 @@ function ProductDetailPage() {
       url: pUrl,
       itemCondition: 'https://schema.org/NewCondition',
       // Honest availability: only claim InStock for real supplier-verified stock.
-      availability: product.stockStatus === 'in_stock' || (product.usInventory && product.stock > 0)
+      availability: product.stockStatus === 'in_stock' || product.usInventory
         ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     };
     const parsedShippingCost = Number(product.shippingCost);
@@ -1697,10 +1732,11 @@ function ProductDetailPage() {
       name: product.name,
       url: pUrl,
       image: product.images.slice(0, 8),
-      description: product.shortDesc || product.description,
+      description: product.seoDescription || product.shortDesc || product.description,
       offers,
     };
-    if (product.variants[0]?.sku) prodSchema.sku = product.variants[0].sku;
+    const productSku = (product.sku || product.variants[0]?.sku || '').trim();
+    if (productSku) prodSchema.sku = productSku;
     const brandName = (product.brand || '').trim();
     if (brandName && brandName.toLowerCase() !== 'luxedge') {
       prodSchema.brand = { '@type': 'Brand', name: brandName };
@@ -1722,13 +1758,17 @@ function ProductDetailPage() {
     script.text = JSON.stringify(jsonLd);
     document.querySelectorAll('#luxedge-ssr-jsonld, #product-jsonld').forEach((el) => el.remove());
     document.head.appendChild(script);
-    return () => { document.getElementById('product-jsonld')?.remove(); };
-  }, [product?.id]);
+    return () => {
+      document.getElementById('product-jsonld')?.remove();
+      if (ogImg) ogImg.setAttribute('content', prevOgImg);
+      if (twImg) twImg.setAttribute('content', prevTwImg);
+    };
+  }, [product?.id, product?.isPartial, product?.description, product?.images.length, product?.variants.length, product?.sku]);
 
   // Removed/archived (or unknown-slug) product pages must never be indexed:
   // noindex overrides the global 'index, follow' so Google drops stale URLs.
   useEffect(() => {
-    if (product) return;
+    if (resolving || product) return;
     const setMeta = (name: string, content: string) => {
       let el = document.head.querySelector(`meta[name="${name}"]`);
       if (!el) { el = document.createElement('meta'); el.setAttribute('name', name); document.head.appendChild(el); }
@@ -1739,7 +1779,7 @@ function ProductDetailPage() {
       const el = document.head.querySelector('meta[name="robots"]');
       if (el && el.getAttribute('content') === 'noindex, nofollow') el.remove();
     };
-  }, [product]);
+  }, [resolving, product]);
 
   // Scroll to top on product change
   useEffect(() => { window.scrollTo(0, 0); setSelImg(0); setSelVariant(null); setQty(1); setTab('desc'); if (product) { trackEvent('view_item', { currency: 'USD', value: product.price, items: [{ item_id: product.id, item_name: product.name, price: product.price }], ...utmParams() }); } }, [id, product?.id]);
@@ -1788,7 +1828,7 @@ function ProductDetailPage() {
           <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4">
             <SearchMd strokeWidth={1.5} size={24} className="text-luxe-gold" />
           </div>
-          <h2 className="text-2xl font-bold mb-2">Product Not Found</h2>
+          <h1 className="text-2xl font-bold mb-2">Product Not Found</h1>
           <p className="text-gray-500 mb-6">This product may have been removed.</p>
           <Link to="/shop" className="px-6 py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-bold rounded-full transition-colors">Back to Shop</Link>
         </div>
@@ -1868,7 +1908,7 @@ function ProductDetailPage() {
           {reviews.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <div className="flex gap-0.5" aria-hidden="true">{[...Array(5)].map((_, i) => <Star01 strokeWidth={1.5} key={i} size={14} fill={i < Math.round(avgRating) ? 'currentColor' : 'none'} className={i < Math.round(avgRating) ? 'text-star' : 'text-gray-200'} />)}</div>
-              <span className="text-xs font-semibold text-luxe-gold hover:underline cursor-pointer" onClick={() => setTab('reviews')}>{avgRating.toFixed(1)} ({reviews.length} verified review{reviews.length !== 1 ? 's' : ''})</span>
+              <button type="button" className="text-xs font-semibold text-luxe-gold hover:underline cursor-pointer" onClick={() => setTab('reviews')}>{avgRating.toFixed(1)} ({reviews.length} verified review{reviews.length !== 1 ? 's' : ''})</button>
             </div>
           ) : (
             <p className="text-xs text-luxe-gray mb-4">No verified reviews yet.</p>
@@ -1913,11 +1953,11 @@ function ProductDetailPage() {
           {/* Color */}
           {uniqueColors.length > 0 && (
             <div className="mb-4">
-              <span className="block text-xs font-semibold text-gray-700 mb-2">Color: <span className="text-gray-400 font-normal">{selColor}</span></span>
-              <div className="flex gap-2">
+              <span className="block text-xs font-semibold text-gray-700 mb-2">Color: <span className="text-gray-600 font-normal">{selColor}</span></span>
+              <div className="flex flex-wrap gap-2">
                 {uniqueColors.map(c => (
-                  <button key={c} onClick={() => setSelColor(c)} title={c}
-                    className={`w-8 h-8 rounded-full border-2 transition-all ${selColor === c ? 'border-luxe-gold ring-2 ring-luxe-light' : 'border-gray-200 hover:border-gray-400'}`}
+                  <button key={c} type="button" onClick={() => setSelColor(c)} title={c} aria-label={`Select color ${c}`} aria-pressed={selColor === c}
+                    className={`w-9 h-9 rounded-full border-2 transition-all ${selColor === c ? 'border-luxe-gold ring-2 ring-luxe-light' : 'border-gray-200 hover:border-gray-400'}`}
                     style={{ backgroundColor: ({ Black: '#000', White: '#fff', Blue: '#3b82f6', Red: '#ef4444', Silver: '#9ca3af', Brown: '#92400e', Green: '#16a34a', Gold: '#d97706', Pink: '#ec4899' })[c] || '#ccc' }} />
                 ))}
               </div>
@@ -1926,10 +1966,10 @@ function ProductDetailPage() {
           {/* Size */}
           {uniqueSizes.length > 0 && uniqueSizes[0] !== 'One Size' && (
             <div className="mb-5">
-              <span className="block text-xs font-semibold text-gray-700 mb-2">Size: <span className="text-gray-400 font-normal">{selSize}</span></span>
+              <span className="block text-xs font-semibold text-gray-700 mb-2">Size: <span className="text-gray-600 font-normal">{selSize}</span></span>
               <div className="flex gap-2 flex-wrap">
                 {uniqueSizes.map(s => (
-                  <button key={s} onClick={() => setSelSize(s)}
+                  <button key={s} type="button" onClick={() => setSelSize(s)} aria-pressed={selSize === s}
                     className={`px-4 py-2 text-xs font-semibold border-2 rounded-lg transition-all ${selSize === s ? 'border-luxe-gold bg-luxe-light text-luxe-black' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}>{s}</button>
                 ))}
               </div>
@@ -1976,7 +2016,7 @@ function ProductDetailPage() {
                 <Building01 strokeWidth={1.5} size={20} className="text-luxe-gold-dark" />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Sold by</p>
+                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Sold by</p>
                 {/* The seller is always the store — a product's brand is not its
                     seller, so this must not fall back to (or show) the brand. */}
                 <p className="text-sm font-bold text-luxe-black">Luxedge</p>
@@ -2006,9 +2046,9 @@ function ProductDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-6 mt-8 mb-5 border-b border-gray-100 overflow-x-auto">
+      <div role="tablist" aria-label="Product information" className="flex gap-6 mt-8 mb-5 border-b border-gray-100 overflow-x-auto">
         {([['desc', 'Description'], ['specs', 'Specifications'], ['reviews', `Reviews (${reviews.length})`]] as const).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)}
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
             className={`pb-3 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${tab === key ? 'border-luxe-gold text-luxe-black' : 'border-transparent text-luxe-gray hover:text-luxe-black'}`}>
             {label}
           </button>
@@ -2054,7 +2094,11 @@ function ProductDetailPage() {
 
           {product.tags.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-100">
-              {product.tags.map(t => <span key={t} className="text-xs text-luxe-gold hover:underline cursor-pointer">#{t}</span>)}
+              {product.tags.map(t => (
+                <Link key={t} to={`/shop?q=${encodeURIComponent(t)}`} className="text-xs text-luxe-gold hover:underline">
+                  #{t}
+                </Link>
+              ))}
             </div>
           )}
         </div>
@@ -2125,12 +2169,12 @@ function ProductDetailPage() {
 
           {showRevForm && (
             <form onSubmit={submitReview} className="bg-luxe-cream rounded-xl p-4 mb-5 space-y-3 border border-luxe-silver/70">
-              <div className="flex gap-1">{[1, 2, 3, 4, 5].map(s => (
-                <button key={s} type="button" onClick={() => setRevForm({ ...revForm, rating: s })}>
-                  <Star01 strokeWidth={1.5} size={18} fill={s <= revForm.rating ? 'currentColor' : 'none'} className={s <= revForm.rating ? 'text-star' : 'text-gray-300'} />
+              <div className="flex gap-1" role="group" aria-label="Star rating">{[1, 2, 3, 4, 5].map(s => (
+                <button key={s} type="button" aria-label={`Rate ${s} out of 5 stars`} aria-pressed={s <= revForm.rating} onClick={() => setRevForm({ ...revForm, rating: s })} className="p-1.5 rounded-lg hover:bg-white">
+                  <Star01 strokeWidth={1.5} size={20} fill={s <= revForm.rating ? 'currentColor' : 'none'} className={s <= revForm.rating ? 'text-star' : 'text-gray-300'} />
                 </button>
               ))}</div>
-              <textarea required rows={3} value={revForm.comment} onChange={e => setRevForm({ ...revForm, comment: e.target.value })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-luxe-gold resize-none" placeholder="Write your review..." />
+              <textarea required rows={3} aria-label="Write your review" value={revForm.comment} onChange={e => setRevForm({ ...revForm, comment: e.target.value })} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-luxe-gold resize-none" placeholder="Write your review..." />
               <button type="submit" className="px-4 py-2 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold rounded-lg transition-colors">Submit Review</button>
             </form>
           )}
@@ -2140,14 +2184,19 @@ function ProductDetailPage() {
               <div key={r.id} className="border-b border-gray-100 pb-4 last:border-0">
                 <div className="flex items-center gap-2 mb-1.5">
                   <span className="text-xs font-bold text-gray-800">{r.userName}</span>
-                  <div className="flex gap-0.5">{[...Array(5)].map((_, i) => <Star01 strokeWidth={1.5} key={i} size={11} fill={i < r.rating ? 'currentColor' : 'none'} className={i < r.rating ? 'text-star' : 'text-gray-200'} />)}</div>
-                  <span className="text-[11px] text-gray-400">- {new Date(r.date).toLocaleDateString()}</span>
+                  <div className="flex gap-0.5" aria-label={`${r.rating} out of 5 stars`}>{[...Array(5)].map((_, i) => <Star01 strokeWidth={1.5} key={i} size={11} fill={i < r.rating ? 'currentColor' : 'none'} className={i < r.rating ? 'text-star' : 'text-gray-200'} />)}</div>
+                  <span className="text-[11px] text-gray-500">- {new Date(r.date).toLocaleDateString()}</span>
                 </div>
                 <p className="text-sm text-gray-600">{r.comment}</p>
               </div>
-            )) : <p className="text-sm text-gray-400">No reviews yet.</p>}
+            )) : <p className="text-sm text-gray-500">No reviews yet.</p>}
           </div>
         </div>
+      )}
+
+      {/* Dedicated reserved sponsored slot below product details (never above CTAs or checkout) */}
+      {!resolving && !product.isSample && (
+        <SponsoredAdZone zone="product_below_details" includeAdSense={false} />
       )}
 
       {/* Related */}
@@ -2271,8 +2320,9 @@ function HomePage() {
   // different copy, so after hydration the title and description a visitor (and
   // a JS-rendering crawler) saw were no longer the ones served in the HTML.
 
-  // GA4: fire view_item_list for homepage
+  // GA4: fire view_item_list for homepage once products have loaded
   useEffect(() => {
+    if (products.length === 0) return;
     trackEvent('view_item_list', {
       item_list_id: 'homepage-bestsellers',
       items: products.slice(0, 5).map(p => ({ item_id: p.id, item_name: p.name, price: p.price })),
@@ -2319,7 +2369,7 @@ function HomePage() {
       .then((d: { ok?: boolean; leadSaved?: boolean }) => {
         setNlSaved(!!(d && d.ok && d.leadSaved));
       })
-      .catch(() => setNlSaved(true))
+      .catch(() => setNlSaved(false))
       .finally(() => setNlDone(true));
   };
 
@@ -2368,7 +2418,7 @@ function HomePage() {
               </div>
 
               {/* Truthful Trust Points Row */}
-              <div className="pt-4 border-t border-gray-200/80 grid grid-cols-3 gap-2 text-left">
+              <div className="pt-4 border-t border-gray-200/80 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-2 text-left">
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-full bg-amber-50 text-amber-800 flex items-center justify-center shrink-0">
                     <Stars01 size={15} />
@@ -2413,7 +2463,7 @@ function HomePage() {
                 />
                 
                 {/* Floating Brand Mission Badge */}
-                <div className="absolute bottom-3 right-3 max-w-xs bg-black/85 backdrop-blur-md text-white p-3 rounded-xl shadow-xl border border-amber-400/30 flex items-center gap-2.5">
+                <div className="absolute bottom-3 left-3 sm:left-auto right-3 max-w-xs bg-black/85 backdrop-blur-md text-white p-3 rounded-xl shadow-xl border border-amber-400/30 flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-black flex items-center justify-center shrink-0 font-bold shadow">
                     <Stars01 size={15} className="text-black" />
                   </div>
@@ -2588,7 +2638,7 @@ function HomePage() {
       {/* ── Search & Style Discovery Strip (Replaces Buyer Guidance) ── */}
       <section id="instant-catalog-search" className="bg-[#FAF8F5] py-8 sm:py-10 border-b border-gray-150">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <span className="text-[10px] sm:text-xs font-bold tracking-[0.25em] text-[#C5A880] uppercase">Instant Catalog Search</span>
+          <span className="text-[10px] sm:text-xs font-bold tracking-[0.25em] text-[#7A5B2E] uppercase">Instant Catalog Search</span>
           <h2 className="font-serif text-xl sm:text-2xl font-bold text-gray-950 mt-1 mb-4">Find Your Signature Piece</h2>
           <form
             onSubmit={handleHomeSearch}
@@ -2614,7 +2664,7 @@ function HomePage() {
             </button>
           </form>
           <div className="flex flex-wrap items-center justify-center gap-2 mt-4 text-xs text-gray-500">
-            <span className="font-semibold text-gray-400">Popular:</span>
+            <span className="font-semibold text-gray-600">Popular:</span>
             {[
               { label: 'Silk Slip Dresses', q: 'silk dress' },
               { label: 'Trench Coats', q: 'coat' },
@@ -2640,6 +2690,7 @@ function HomePage() {
       ══════════════════════════════════════════════════════════ */}
       <section className="bg-[#FAF8F5] py-6 sm:py-7 border-b border-gray-150">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="sr-only">Our Store Guarantees</h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-center sm:text-left">
             
             <div className="flex items-center gap-3 justify-center sm:justify-start">
@@ -2647,7 +2698,7 @@ function HomePage() {
                 <Truck01 strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Tracked Delivery</h4>
+                <h3 className="text-xs sm:text-sm font-bold text-gray-900">Tracked Delivery</h3>
                 <p className="text-[10px] sm:text-[11px] text-gray-500">Timing confirmed before checkout</p>
               </div>
             </div>
@@ -2657,7 +2708,7 @@ function HomePage() {
                 <ShieldTick strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Encrypted Payments</h4>
+                <h3 className="text-xs sm:text-sm font-bold text-gray-900">Encrypted Payments</h3>
                 <p className="text-[10px] sm:text-[11px] text-gray-500">Secure card &amp; wallet checkout</p>
               </div>
             </div>
@@ -2667,7 +2718,7 @@ function HomePage() {
                 <Package strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Verified Listings</h4>
+                <h3 className="text-xs sm:text-sm font-bold text-gray-900">Verified Listings</h3>
                 <p className="text-[10px] sm:text-[11px] text-gray-500">Clear materials &amp; supplier specs</p>
               </div>
             </div>
@@ -2677,7 +2728,7 @@ function HomePage() {
                 <Headphones01 strokeWidth={1.5} size={18} />
               </div>
               <div>
-                <h4 className="text-xs sm:text-sm font-bold text-gray-900">Customer Support</h4>
+                <h3 className="text-xs sm:text-sm font-bold text-gray-900">Customer Support</h3>
                 <p className="text-[10px] sm:text-[11px] text-gray-500">Email &amp; phone help Mon–Fri</p>
               </div>
             </div>
@@ -2734,6 +2785,7 @@ function HomePage() {
                       src={pImage}
                       alt={item.name}
                       loading="lazy"
+                      decoding="async"
                       onError={onImageError}
                       className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
                     />
@@ -2761,10 +2813,8 @@ function HomePage() {
 
                     {/* Add to Cart Button */}
                     <button
-                      onClick={() => {
-                        addToCart(targetProduct as any);
-                        notify(`Added ${item.name.slice(0, 25)}... to cart`);
-                      }}
+                      type="button"
+                      onClick={() => addToCart(targetProduct)}
                       className="mt-3 w-full py-2.5 bg-neutral-900 hover:bg-black text-amber-200 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm hover:shadow"
                     >
                       <ShoppingBag01 size={14} /> Add to Cart
@@ -2774,6 +2824,9 @@ function HomePage() {
               );
             })}
           </div>
+
+          {/* Dedicated reserved native in-feed ad slot in homepage product-grid area */}
+          <SponsoredAdZone zone="home_in_feed" />
 
         </div>
       </section>
@@ -2836,6 +2889,8 @@ function HomePage() {
                       src={pImg}
                       alt={item.name}
                       loading="lazy"
+                      decoding="async"
+                      onError={onImageError}
                       className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                     />
                   </Link>
@@ -2852,7 +2907,7 @@ function HomePage() {
                           ${item.price.toFixed(2)}
                         </span>
                         {item.originalPrice > item.price && (
-                          <span className="text-xs text-neutral-500 line-through">
+                          <span className="text-xs text-neutral-400 line-through">
                             ${item.originalPrice.toFixed(2)}
                           </span>
                         )}
@@ -2860,10 +2915,8 @@ function HomePage() {
                     </div>
 
                     <button
-                      onClick={() => {
-                        addToCart(item);
-                        notify(`Added ${item.name.slice(0, 25)}... to cart`);
-                      }}
+                      type="button"
+                      onClick={() => addToCart(item)}
                       className="mt-3 w-full py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-neutral-950 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 shadow-md shadow-amber-950/40"
                     >
                       <ShoppingBag01 size={14} /> Add to Cart
@@ -2873,6 +2926,9 @@ function HomePage() {
               );
             })}
           </div>
+
+          {/* Dedicated reserved native in-feed ad slot in homepage product-grid area */}
+          <SponsoredAdZone zone="home_in_feed" />
 
         </div>
       </section>
@@ -2892,6 +2948,9 @@ function HomePage() {
                 <img
                   src="/images/fashion/dresses-tops.jpg"
                   alt="Evening Silk Gown & Lingerie"
+                  loading="lazy"
+                  decoding="async"
+                  onError={onImageError}
                   className="w-full h-full object-cover object-[center_20%] transition-transform duration-500 hover:scale-105"
                 />
               </div>
@@ -2922,6 +2981,9 @@ function HomePage() {
                 <img
                   src="/images/fashion/jeans-pants.jpg"
                   alt="Luxury Fashion Styling"
+                  loading="lazy"
+                  decoding="async"
+                  onError={onImageError}
                   className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105"
                 />
               </div>
@@ -2952,6 +3014,9 @@ function HomePage() {
                 <img
                   src="/images/fashion/watches.jpg"
                   alt="Fine Jewelry & Accessories"
+                  loading="lazy"
+                  decoding="async"
+                  onError={onImageError}
                   className="w-full h-full object-cover object-[center_60%] transition-transform duration-500 hover:scale-105"
                 />
               </div>
@@ -2980,11 +3045,6 @@ function HomePage() {
 
         </div>
       </section>
-
-      {/* ══════════════════════════════════════════════════════════
-          7. EDUCATIONAL MEDIA HUB SPOTLIGHT
-      ══════════════════════════════════════════════════════════ */}
-      <MediaLatestSection />
 
       {/* Shared site copy (src/content/sitePages.ts) — the worker pre-renders
           these same strings, so the crawler and the visitor see one page. */}
@@ -3103,9 +3163,7 @@ function ShopPage() {
       if (p.collectionSlugs?.includes(slugOf(cat))) return true;
       if (cat === 'Lingerie and Intimates' || cat === 'Lingerie & Intimates' || slugOf(cat) === 'lingerie-and-intimates') {
         const name = (p.name || '').toLowerCase();
-        let tags: string[] = [];
-        try { tags = typeof p.tags === 'string' ? JSON.parse(p.tags) : (p.tags || []); } catch { tags = []; }
-        tags = tags.map(t => String(t).toLowerCase());
+        const tags = parseTagList(p.tags).map(t => t.toLowerCase());
         if (p.category === 'Lingerie and Intimates' || p.category === 'Lingerie & Intimates') return true;
         const lingerieKeywords = ['lingerie', 'intimates', 'bralette', 'corset', 'bodysuit', 'panty', 'panties', 'teddy', 'slips', 'sleepwear', 'shapewear', 'babydoll', 'chemise'];
         if (tags.some(t => lingerieKeywords.some(k => t.includes(k)) || t === 'bra' || t === 'bras')) return true;
@@ -3183,7 +3241,7 @@ function ShopPage() {
       </div>
       <div>
         <h3 className="text-xs font-bold text-luxe-black uppercase tracking-wider mb-3">Price</h3>
-        <select value={maxPrice} onChange={e => setMaxPrice(+e.target.value)}
+        <select value={maxPrice} onChange={e => setMaxPrice(+e.target.value)} aria-label="Filter by maximum price"
           className="w-full text-[13px] px-3 py-2.5 border border-gray-200 rounded-lg bg-white focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20">
           <option value={0}>Any price</option>
           <option value={25}>Under $25</option>
@@ -3230,23 +3288,14 @@ function ShopPage() {
                 </ul>
               </nav>
             )}
-          </div>
-        ) : (
-          <div className="max-w-[1440px] mx-auto px-4 py-4 sm:py-5">
-            <div className="max-w-xl">
-              <p className="eyebrow mb-2">{isDeals ? 'Savings' : 'Our Collection'}</p>
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-luxe-black tracking-tight leading-[1.05]">{pageTitle}</h1>
-              <div className="h-1 w-14 bg-luxe-gold rounded-full mt-3" aria-hidden="true" />
-              <p className="text-luxe-gray text-xs sm:text-sm mt-3">{pageDesc}</p>
-            </div>
             {catContent && catContent.considerations.length > 0 && (
-              <div className="mt-6 max-w-3xl">
+              <div className="mt-5 bg-white/80 rounded-2xl border border-luxe-silver/70 p-5 max-w-4xl">
                 <h2 className="font-serif text-lg font-bold text-luxe-black">What to look for in {cat.toLowerCase()}</h2>
-                <ul className="mt-3 space-y-2 list-disc pl-5 text-xs sm:text-sm text-luxe-gray leading-relaxed">
+                <ul className="mt-2.5 space-y-1.5 list-disc pl-5 text-xs sm:text-sm text-gray-600 leading-relaxed">
                   {catContent.considerations.map((c) => (<li key={c}>{c}</li>))}
                 </ul>
                 {catContent.guides.length > 0 && (
-                  <p className="mt-4 text-xs sm:text-sm text-luxe-gray">
+                  <p className="mt-3.5 text-xs sm:text-sm text-gray-600">
                     Related guides:{' '}
                     {catContent.guides.map((g, i) => (
                       <Fragment key={g.href}>
@@ -3259,11 +3308,20 @@ function ShopPage() {
               </div>
             )}
           </div>
+        ) : (
+          <div className="max-w-[1440px] mx-auto px-4 py-4 sm:py-5">
+            <div className="max-w-xl">
+              <p className="eyebrow mb-2">{isDeals ? 'Savings' : 'Our Collection'}</p>
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-extrabold text-luxe-black tracking-tight leading-[1.05]">{pageTitle}</h1>
+              <div className="h-1 w-14 bg-luxe-gold rounded-full mt-3" aria-hidden="true" />
+              <p className="text-luxe-gray text-xs sm:text-sm mt-3">{pageDesc}</p>
+            </div>
+          </div>
         )}
       </section>
 
       {/* Toolbar: mobile Filter button + search + sort — sticks below the header */}
-      <div className="bg-white/90 backdrop-blur-md border-b border-luxe-silver/70 sticky top-16 lg:top-[7.1rem] z-30 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
+      <div className="bg-white/90 backdrop-blur-md border-b border-luxe-silver/70 sticky top-20 lg:top-[7.75rem] z-30 shadow-[0_1px_2px_rgba(15,23,42,0.05)]">
         <div className="max-w-[1440px] mx-auto px-3 py-2.5 flex items-center gap-2">
           <button onClick={() => setDrawerOpen(true)}
             className="lg:hidden shrink-0 flex items-center gap-1.5 text-[12px] font-semibold px-3.5 py-2 border border-luxe-silver rounded-lg text-luxe-charcoal hover:border-luxe-gold/60 hover:text-luxe-gold transition-colors">
@@ -3274,7 +3332,7 @@ function ShopPage() {
             <input placeholder="Search products..." value={q} onChange={e => setQ(e.target.value)} aria-label="Search products"
               className="w-full pl-9 pr-3 py-2 border border-luxe-silver rounded-lg text-[13px] focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 bg-luxe-cream/60" />
           </div>
-          <select value={sort} onChange={e => setSort(e.target.value)}
+          <select value={sort} onChange={e => setSort(e.target.value)} aria-label="Sort products"
             className="shrink-0 text-[12px] bg-transparent border-0 focus:outline-none text-luxe-gray font-medium">
             <option value="recommended">Recommended</option>
             <option value="featured">Featured</option>
@@ -3287,17 +3345,17 @@ function ShopPage() {
 
       {/* Mobile filter drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div role="dialog" aria-modal="true" aria-label="Product filters" onKeyDown={(e) => { if (e.key === 'Escape') setDrawerOpen(false); }} className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-luxe-black/50" onClick={() => setDrawerOpen(false)} />
           <div className="absolute left-0 top-0 bottom-0 w-[290px] max-w-[85vw] bg-white shadow-2xl overflow-y-auto">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-luxe-silver/70">
               <h2 className="font-serif text-base font-bold text-luxe-black">Filters</h2>
-              <button onClick={() => setDrawerOpen(false)} aria-label="Close filters"
-                className="p-1.5 rounded-lg text-luxe-gray hover:bg-luxe-cream"><X strokeWidth={1.5} size={16} /></button>
+              <button type="button" onClick={() => setDrawerOpen(false)} aria-label="Close filters"
+                className="p-2 rounded-lg text-luxe-gray hover:bg-luxe-cream"><X strokeWidth={1.5} size={16} /></button>
             </div>
             <div className="p-4">
               <FilterBlock />
-              <button onClick={() => setDrawerOpen(false)}
+              <button type="button" onClick={() => setDrawerOpen(false)}
                 className="mt-6 w-full py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-sm font-bold rounded-xl transition-colors">
                 Show {f.length} products
               </button>
@@ -3310,7 +3368,7 @@ function ShopPage() {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 py-4 sm:py-6">
         <div className="flex gap-6">
           {/* Desktop sidebar */}
-          <aside className="hidden lg:block w-56 shrink-0 bg-white border border-luxe-silver/70 rounded-2xl p-5 h-fit sticky top-16 shadow-sm">
+          <aside className="hidden lg:block w-56 shrink-0 bg-white border border-luxe-silver/70 rounded-2xl p-5 h-fit sticky top-[11.5rem] shadow-sm">
             <FilterBlock />
           </aside>
 
@@ -3319,9 +3377,26 @@ function ShopPage() {
 
             {f.length > 0 ? (
               <>
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {paginatedF.map(p => <PCard key={p.id} product={p} />)}
-                </div>
+                {(() => {
+                  const splitAt = paginatedF.length > 8 ? 8 : 4;
+                  const firstBatch = paginatedF.length >= 4 ? paginatedF.slice(0, splitAt) : paginatedF;
+                  const restBatch = paginatedF.length >= 4 ? paginatedF.slice(splitAt) : [];
+                  return (
+                    <>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                        {firstBatch.map(p => <PCard key={p.id} product={p} />)}
+                      </div>
+                      {paginatedF.length >= 4 && (
+                        <SponsoredAdZone zone="shop_between_rows" />
+                      )}
+                      {restBatch.length > 0 && (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
+                          {restBatch.map(p => <PCard key={p.id} product={p} />)}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
                 {(f.length > paginatedF.length || serverHasMore) && (
                   <div className="mt-8 text-center">
                     <button
@@ -3366,8 +3441,14 @@ function CartDrawer() {
   const loc = useLocation();
   const [codeInput, setCodeInput] = useState('');
 
-  // Close the drawer whenever the route changes (e.g. Proceed to Checkout).
+  // Close the drawer whenever the route changes or Escape is pressed.
   useEffect(() => { closeCart(); }, [loc.pathname, closeCart]);
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') closeCart(); };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cartOpen, closeCart]);
 
   const sub = cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
   const sh = freeShippingEnabled && sub >= freeShippingThreshold ? 0 : 4.99;
@@ -3396,6 +3477,7 @@ function CartDrawer() {
       {/* Drawer */}
       <aside
         role="dialog"
+        aria-modal="true"
         aria-label="Shopping cart"
         aria-hidden={!cartOpen}
         inert={!cartOpen}
@@ -3467,22 +3549,22 @@ function CartDrawer() {
                   const pr = typeof item.product.price === 'number' && Number.isFinite(item.product.price) ? item.product.price : 0;
                   return (
                   <div key={item.product.id} className="flex gap-3 p-3 bg-luxe-cream rounded-xl border border-luxe-silver/50">
-                    <img src={img} alt={nm} onError={onImageError} className="w-20 h-20 object-cover rounded-lg shrink-0" />
+                    <img src={img} alt={nm} width={80} height={80} loading="lazy" decoding="async" onError={onImageError} className="w-20 h-20 object-cover rounded-lg shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold text-luxe-black truncate">{nm}</h4>
-                      <p className="text-[11px] text-gray-400 truncate">{cat}</p>
+                      <h3 className="text-sm font-semibold text-luxe-black truncate">{nm}</h3>
+                      <p className="text-[11px] text-gray-500 truncate">{cat}</p>
                       <p className="text-sm font-bold text-luxe-gold mt-0.5">${pr.toFixed(2)}</p>
                       <div className="flex items-center justify-between mt-2">
-                        <div className="flex items-center gap-1 bg-white rounded-lg border border-gray-200">
-                          <button onClick={() => updateQty(item.product.id, item.quantity - 1)} aria-label="Decrease quantity" className="p-1.5 hover:text-luxe-gold transition-colors"><Minus strokeWidth={1.5} size={12} /></button>
+                        <div className="flex items-center gap-0.5 bg-white rounded-lg border border-gray-200">
+                          <button type="button" onClick={() => updateQty(item.product.id, item.quantity - 1)} aria-label="Decrease quantity" className="p-2.5 hover:text-luxe-gold transition-colors"><Minus strokeWidth={1.5} size={13} /></button>
                           <input type="text" inputMode="numeric" defaultValue={item.quantity} key={item.quantity}
                             onBlur={(e) => { const v = parseInt(e.target.value, 10); if (Number.isNaN(v)) { e.target.value = String(item.quantity); return; } const max = Math.max(1, item.product.stock || 99); updateQty(item.product.id, Math.min(max, Math.max(1, v))); }}
                             onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                             aria-label="Quantity — type a number"
-                            className="w-8 text-center text-xs font-semibold bg-transparent border-x border-gray-200 py-1 focus:outline-none focus:ring-1 focus:ring-luxe-gold/40" />
-                          <button onClick={() => updateQty(item.product.id, item.quantity + 1)} aria-label="Increase quantity" className="p-1.5 hover:text-luxe-gold transition-colors"><Plus strokeWidth={1.5} size={12} /></button>
+                            className="w-8 text-center text-xs font-semibold bg-transparent border-x border-gray-200 py-1.5 focus:outline-none focus:ring-1 focus:ring-luxe-gold/40" />
+                          <button type="button" onClick={() => updateQty(item.product.id, item.quantity + 1)} aria-label="Increase quantity" className="p-2.5 hover:text-luxe-gold transition-colors"><Plus strokeWidth={1.5} size={13} /></button>
                         </div>
-                        <button onClick={() => removeFromCart(item.product.id)} aria-label="Remove item" className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"><Trash01 strokeWidth={1.5} size={14} /></button>
+                        <button type="button" onClick={() => removeFromCart(item.product.id)} aria-label="Remove item" className="p-2.5 text-gray-500 hover:text-red-500 transition-colors"><Trash01 strokeWidth={1.5} size={15} /></button>
                       </div>
                     </div>
                     <p className="text-sm font-bold text-luxe-black shrink-0">${(pr * item.quantity).toFixed(2)}</p>
@@ -3549,16 +3631,16 @@ function CartPage() {
                   <Link to={productPath(i.product)} className="font-semibold text-luxe-black hover:text-luxe-gold-dark transition-colors line-clamp-1">{i.product.name}</Link>
                   <p className="text-luxe-gray text-xs mt-0.5">{i.product.category}</p>
                   <div className="flex items-center gap-3 mt-3">
-                    <div className="flex items-center gap-1 bg-luxe-cream border border-luxe-silver rounded-lg">
-                      <button onClick={() => updateQty(i.product.id, i.quantity - 1)} aria-label="Decrease quantity" className="p-1.5 hover:text-luxe-gold transition-colors"><Minus strokeWidth={1.5} size={13} /></button>
+                    <div className="flex items-center gap-0.5 bg-luxe-cream border border-luxe-silver rounded-lg">
+                      <button type="button" onClick={() => updateQty(i.product.id, i.quantity - 1)} aria-label="Decrease quantity" className="p-2.5 hover:text-luxe-gold transition-colors"><Minus strokeWidth={1.5} size={14} /></button>
                       <input type="text" inputMode="numeric" defaultValue={i.quantity} key={i.quantity}
                         onBlur={(e) => { const v = parseInt(e.target.value, 10); if (Number.isNaN(v)) { e.target.value = String(i.quantity); return; } const max = Math.max(1, i.product.stock || 99); updateQty(i.product.id, Math.min(max, Math.max(1, v))); }}
                         onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
                         aria-label="Quantity — type a number"
-                        className="w-9 text-center text-xs font-semibold bg-transparent border-x border-luxe-silver py-1.5 focus:outline-none focus:ring-1 focus:ring-luxe-gold/40" />
-                      <button onClick={() => updateQty(i.product.id, i.quantity + 1)} aria-label="Increase quantity" className="p-1.5 hover:text-luxe-gold transition-colors"><Plus strokeWidth={1.5} size={13} /></button>
+                        className="w-9 text-center text-xs font-semibold bg-transparent border-x border-luxe-silver py-2 focus:outline-none focus:ring-1 focus:ring-luxe-gold/40" />
+                      <button type="button" onClick={() => updateQty(i.product.id, i.quantity + 1)} aria-label="Increase quantity" className="p-2.5 hover:text-luxe-gold transition-colors"><Plus strokeWidth={1.5} size={14} /></button>
                     </div>
-                    <button onClick={() => removeFromCart(i.product.id)} aria-label="Remove item" className="p-1.5 text-luxe-gray hover:text-luxe-red transition-colors"><Trash01 strokeWidth={1.5} size={15} /></button>
+                    <button type="button" onClick={() => removeFromCart(i.product.id)} aria-label="Remove item" className="p-2.5 text-luxe-gray hover:text-luxe-red transition-colors"><Trash01 strokeWidth={1.5} size={16} /></button>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
@@ -3571,7 +3653,7 @@ function CartPage() {
           </div>
 
           {/* Summary */}
-          <div className="h-fit lg:sticky lg:top-20 bg-white rounded-2xl border border-luxe-silver/70 shadow-sm p-6">
+          <div className="h-fit lg:sticky lg:top-[8.5rem] bg-white rounded-2xl border border-luxe-silver/70 shadow-sm p-6">
             <h2 className="font-serif text-lg font-bold text-luxe-black mb-5">Order Summary</h2>
             {freeShippingEnabled && sub < freeShippingThreshold && (
               <div className="rounded-xl bg-luxe-gold-soft/70 border border-luxe-gold/20 px-4 py-3 mb-5">
@@ -3761,7 +3843,7 @@ function OrdersPage() {
       .finally(() => setLoaded(true));
   }, [user]);
 
-  const empty = <div className="min-h-[60vh] flex items-center justify-center px-4"><div className="text-center"><div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Package strokeWidth={1.5} size={28} className="text-luxe-gold" /></div><h2 className="font-serif text-2xl font-bold text-luxe-black mb-2">No Orders Yet</h2><p className="text-sm text-luxe-gray mb-6">When you place an order, it will appear here.</p><Link to="/shop" className="inline-block px-6 py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-bold rounded-full text-sm transition-colors">Shop Now</Link></div></div>;
+  const empty = <div className="min-h-[60vh] flex items-center justify-center px-4"><div className="text-center"><div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Package strokeWidth={1.5} size={28} className="text-luxe-gold" /></div><h1 className="font-serif text-2xl font-bold text-luxe-black mb-2">No Orders Yet</h1><p className="text-sm text-luxe-gray mb-6">When you place an order, it will appear here.</p><Link to="/shop" className="inline-block px-6 py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-bold rounded-full text-sm transition-colors">Shop Now</Link></div></div>;
   if (!user) return null;
   if (user.role !== 'admin') return empty;
   if (!loaded) return <div className="min-h-[60vh] flex items-center justify-center text-sm text-luxe-gray">Loading orders…</div>;
@@ -3827,8 +3909,8 @@ function LoginPage() {
   const asGuest = () => { guestLogin(); nav(cart.length ? '/checkout' : '/'); };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4 py-12 overflow-hidden bg-gradient-to-br from-luxe-light via-white to-white">
-      {/* Ambient glows — soft blue, light theme */}
+    <main id="main-content" className="min-h-screen relative flex items-center justify-center px-4 py-12 overflow-hidden bg-gradient-to-br from-luxe-light via-white to-white">
+      {/* Ambient glows — soft emerald, light theme */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-luxe-gold/10 blur-[120px]" />
       <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-luxe-gold/10 blur-[140px]" />
       <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #1E4636 1px, transparent 0)', backgroundSize: '30px 30px' }} />
@@ -3836,12 +3918,8 @@ function LoginPage() {
       <div className="relative w-full max-w-md animate-fade-in-up">
         {/* Logo — perfectly centered above card */}
         <div className="flex justify-center mb-7">
-          <Link to="/" className="inline-flex items-center gap-3 group" aria-label="Luxedge home">
-            <img src="/luxedge-mark.png" alt="Luxedge" className="h-12 sm:h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105" />
-            <span className="flex flex-col leading-none text-left">
-              <span className="font-brand text-2xl font-bold tracking-[0.16em] text-gray-900">LUXEDGE</span>
-              <span className="text-[8px] font-bold tracking-[0.22em] text-[#1E4636] mt-1">FASHION • STYLE FOR EVERY DAY • LUXEDGE</span>
-            </span>
+          <Link to="/" className="inline-flex items-center rounded-2xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/35 shadow-md px-3 py-1.5 group transition-transform duration-300 hover:scale-[1.02]" aria-label="Luxedge home">
+            <img src="/luxedge-lockup.webp" alt="Luxedge — Premium USA Fashion" width={171} height={80} className="h-16 sm:h-[72px] w-auto object-contain" />
           </Link>
         </div>
 
@@ -3860,15 +3938,15 @@ function LoginPage() {
 
           <form onSubmit={sub} className="space-y-5">
             <div className="relative">
-              <Mail01 strokeWidth={1.5} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="email" required value={e} onChange={ev => setE(ev.target.value)} placeholder="Email address"
-                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-400 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
+              <Mail01 strokeWidth={1.5} size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input type="email" required aria-label="Email address" autoComplete="email" value={e} onChange={ev => setE(ev.target.value)} placeholder="Email address"
+                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-500 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
             </div>
             <div className="relative">
-              <Lock01 strokeWidth={1.5} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type={showPw ? 'text' : 'password'} required value={p} onChange={ev => setP(ev.target.value)} placeholder="Password"
-                className="w-full pl-12 pr-12 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-400 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
-              <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-luxe-gold transition-colors">
+              <Lock01 strokeWidth={1.5} size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input type={showPw ? 'text' : 'password'} required aria-label="Password" autoComplete="current-password" value={p} onChange={ev => setP(ev.target.value)} placeholder="Password"
+                className="w-full pl-12 pr-12 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-500 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
+              <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-500 hover:text-luxe-gold transition-colors">
                 {showPw ? <EyeOff strokeWidth={1.5} size={18} /> : <Eye strokeWidth={1.5} size={18} />}
               </button>
             </div>
@@ -3918,7 +3996,7 @@ function LoginPage() {
         </div>
 
         {/* Trust line */}
-        <div className="mt-8 flex items-center justify-center gap-6 text-[11px] text-gray-500">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-gray-500">
           <span className="flex items-center gap-1.5"><ShieldTick strokeWidth={1.5} size={13} className="text-luxe-gold" /> Clear checkout terms</span>
           <span className="flex items-center gap-1.5"><Truck01 strokeWidth={1.5} size={13} className="text-luxe-gold" /> Shipping shown at checkout</span>
           <Link to={NAV_PATHS.returns} className="flex items-center gap-1.5 hover:text-luxe-gold transition-colors"><RefreshCcw01 strokeWidth={1.5} size={13} className="text-luxe-gold" /> Easy returns — see our return policy</Link>
@@ -3929,7 +4007,7 @@ function LoginPage() {
           Admin? <Link to="/admin/login" className="text-luxe-gold/80 hover:text-luxe-gold transition-colors">Go to Admin Login</Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -3953,8 +4031,8 @@ function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center px-4 py-12 overflow-hidden bg-gradient-to-br from-luxe-light via-white to-white">
-      {/* Ambient glows — soft blue, light theme */}
+    <main id="main-content" className="min-h-screen relative flex items-center justify-center px-4 py-12 overflow-hidden bg-gradient-to-br from-luxe-light via-white to-white">
+      {/* Ambient glows — soft emerald, light theme */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-luxe-gold/10 blur-[120px]" />
       <div className="absolute -bottom-40 -right-24 w-[28rem] h-[28rem] rounded-full bg-luxe-gold/10 blur-[140px]" />
       <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #1E4636 1px, transparent 0)', backgroundSize: '30px 30px' }} />
@@ -3962,12 +4040,8 @@ function SignupPage() {
       <div className="relative w-full max-w-md animate-fade-in-up">
         {/* Logo — perfectly centered above card */}
         <div className="flex justify-center mb-7">
-          <Link to="/" className="inline-flex items-center gap-3 group" aria-label="Luxedge home">
-            <img src="/luxedge-mark.png" alt="Luxedge" className="h-12 sm:h-14 w-auto object-contain transition-transform duration-300 group-hover:scale-105" />
-            <span className="flex flex-col leading-none text-left">
-              <span className="font-brand text-2xl font-bold tracking-[0.16em] text-gray-900">LUXEDGE</span>
-              <span className="text-[8px] font-bold tracking-[0.22em] text-[#1E4636] mt-1">FASHION • STYLE FOR EVERY DAY • LUXEDGE</span>
-            </span>
+          <Link to="/" className="inline-flex items-center rounded-2xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/35 shadow-md px-3 py-1.5 group transition-transform duration-300 hover:scale-[1.02]" aria-label="Luxedge home">
+            <img src="/luxedge-lockup.webp" alt="Luxedge — Premium USA Fashion" width={171} height={80} className="h-16 sm:h-[72px] w-auto object-contain" />
           </Link>
         </div>
 
@@ -3985,20 +4059,20 @@ function SignupPage() {
 
           <form onSubmit={sub} className="space-y-5">
             <div className="relative">
-              <UserIcon strokeWidth={1.5} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="text" required value={n} onChange={ev => setN(ev.target.value)} placeholder="Full Name"
-                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-400 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
+              <UserIcon strokeWidth={1.5} size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input type="text" required aria-label="Full Name" autoComplete="name" value={n} onChange={ev => setN(ev.target.value)} placeholder="Full Name"
+                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-500 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
             </div>
             <div className="relative">
-              <Mail01 strokeWidth={1.5} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type="email" required value={e} onChange={ev => setE(ev.target.value)} placeholder="Email address"
-                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-400 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
+              <Mail01 strokeWidth={1.5} size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input type="email" required aria-label="Email address" autoComplete="email" value={e} onChange={ev => setE(ev.target.value)} placeholder="Email address"
+                className="w-full pl-12 pr-4 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-500 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
             </div>
             <div className="relative">
-              <Lock01 strokeWidth={1.5} size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input type={showPw ? 'text' : 'password'} required value={p} onChange={ev => setP(ev.target.value)} placeholder="Password (6+ characters)" minLength={6}
-                className="w-full pl-12 pr-12 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-400 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
-              <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-luxe-gold transition-colors">
+              <Lock01 strokeWidth={1.5} size={18} aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
+              <input type={showPw ? 'text' : 'password'} required aria-label="Password (at least 10 characters)" autoComplete="new-password" value={p} onChange={ev => setP(ev.target.value)} placeholder="Password (10+ characters)" minLength={10}
+                className="w-full pl-12 pr-12 py-3.5 bg-white border border-luxe-silver rounded-xl text-sm text-luxe-black placeholder-gray-500 focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20 transition-all" />
+              <button type="button" aria-label={showPw ? 'Hide password' : 'Show password'} onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-500 hover:text-luxe-gold transition-colors">
                 {showPw ? <EyeOff strokeWidth={1.5} size={18} /> : <Eye strokeWidth={1.5} size={18} />}
               </button>
             </div>
@@ -4023,13 +4097,13 @@ function SignupPage() {
         </div>
 
         {/* Trust line */}
-        <div className="mt-8 flex items-center justify-center gap-6 text-[11px] text-gray-500">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-gray-500">
           <span className="flex items-center gap-1.5"><ShieldTick strokeWidth={1.5} size={13} className="text-luxe-gold" /> Clear checkout terms</span>
           <span className="flex items-center gap-1.5"><Truck01 strokeWidth={1.5} size={13} className="text-luxe-gold" /> Shipping shown at checkout</span>
           <Link to={NAV_PATHS.returns} className="flex items-center gap-1.5 hover:text-luxe-gold transition-colors"><RefreshCcw01 strokeWidth={1.5} size={13} className="text-luxe-gold" /> Easy returns — see our return policy</Link>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -4101,20 +4175,16 @@ function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0F231B] flex items-center justify-center p-4">
+    <main id="main-content" className="min-h-screen bg-[#0F231B] flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 border border-[#1E4636]/10">
         <div className="flex flex-col items-center justify-center mb-6 text-center">
-          <Link to="/" className="flex items-center gap-2.5 mb-4 group" aria-label="Luxedge home">
-            <img src="/luxedge-mark.png" alt="Luxedge" className="h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105" />
-            <span className="flex flex-col leading-none text-left">
-              <span className="font-brand text-xl font-bold tracking-[0.16em] text-gray-900">LUXEDGE</span>
-              <span className="text-[7.5px] font-bold tracking-[0.22em] text-[#1E4636] mt-0.5">FASHION • STYLE FOR EVERY DAY • LUXEDGE</span>
-            </span>
+          <Link to="/" className="inline-flex items-center mb-4 rounded-2xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/35 px-2.5 py-1 group transition-transform duration-300 hover:scale-[1.02]" aria-label="Luxedge home">
+            <img src="/luxedge-lockup.webp" alt="Luxedge — Premium USA Fashion" width={150} height={70} className="h-14 w-auto object-contain" />
           </Link>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EBF3EE] text-[#1E4636] text-xs font-semibold mb-1">
+          <h1 className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EBF3EE] text-[#1E4636] text-xs font-semibold mb-1 font-sans">
             <ShieldTick strokeWidth={1.5} size={15} />
             <span>Admin Console</span>
-          </div>
+          </h1>
           <p className="text-xs text-gray-500 mt-1">Authorized store management access</p>
         </div>
 
@@ -4134,14 +4204,11 @@ function AdminLoginPage() {
         {mode === 'forgot' ? (
           <form onSubmit={handleForgot} className="space-y-4">
             <div className="p-3 bg-[#EBF3EE] border border-[#1E4636]/10 rounded-xl text-[#1E4636] text-xs leading-relaxed">
-              Enter the admin email and we will issue a fresh one-time code. It is emailed to the store owner&apos;s verified inbox
-              (<span className="font-semibold">8002salman@gmail.com</span>) because Cloudflare can only deliver to a verified
-              address — then enter it on the next screen with a new password. Requests are rate limited, and the code works once
-              and expires after 14 days.
+              Enter the admin email and we will issue a fresh one-time code to the store owner&apos;s verified recovery inbox — then enter it on the next screen with a new password. Requests are rate limited, and the code works once and expires after 14 days.
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
-              <input type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-forgot-email" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
+              <input id="admin-forgot-email" type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <button type="submit" disabled={loading} className="w-full py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-gold disabled:opacity-70">
               {loading ? <Loading01 strokeWidth={1.5} size={16} className="animate-spin" /> : <Mail01 strokeWidth={1.5} size={16} />} {loading ? 'Requesting…' : 'Send me a one-time code'}
@@ -4156,16 +4223,16 @@ function AdminLoginPage() {
               Enter the one-time recovery code issued for this account, then choose a new password. The code works once and expires after 14 days. If you have not requested one yet, go back and use <span className="font-semibold">Send me a one-time code</span>.
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
-              <input type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-act-email" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
+              <input id="admin-act-email" type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Activation code</label>
-              <input type="text" placeholder="XXXX-XXXX-XX" value={code} onChange={ev => setCode(ev.target.value)} autoComplete="one-time-code" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm uppercase tracking-widest focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-act-code" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Activation code</label>
+              <input id="admin-act-code" type="text" placeholder="XXXX-XXXX-XX" value={code} onChange={ev => setCode(ev.target.value)} autoComplete="one-time-code" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm uppercase tracking-widest focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">New password</label>
-              <input type="password" placeholder="At least 10 characters" value={newPass} onChange={ev => setNewPass(ev.target.value)} minLength={10} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-act-pass" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">New password</label>
+              <input id="admin-act-pass" type="password" placeholder="At least 10 characters" value={newPass} onChange={ev => setNewPass(ev.target.value)} minLength={10} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <button type="submit" disabled={loading} className="w-full py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-gold disabled:opacity-70">
               {loading ? <Loading01 strokeWidth={1.5} size={16} className="animate-spin" /> : <Lock01 strokeWidth={1.5} size={16} />} {loading ? 'Activating…' : 'Activate & sign in'}
@@ -4177,12 +4244,12 @@ function AdminLoginPage() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
-              <input type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-login-email" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
+              <input id="admin-login-email" type="email" placeholder="Enter admin email" value={e} onChange={ev => setE(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
-              <input type="password" placeholder="Enter password" value={p} onChange={ev => setP(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
+              <label htmlFor="admin-login-pass" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
+              <input id="admin-login-pass" type="password" placeholder="Enter password" value={p} onChange={ev => setP(ev.target.value)} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold focus:ring-2 focus:ring-luxe-gold/20" required />
             </div>
             <button type="submit" disabled={loading} className="w-full py-3 bg-luxe-gold hover:bg-luxe-gold-dark text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 shadow-gold disabled:opacity-70">
               {loading ? <Loading01 strokeWidth={1.5} size={16} className="animate-spin" /> : <Lock01 strokeWidth={1.5} size={16} />} {loading ? 'Signing in…' : 'Access Dashboard'}
@@ -4198,13 +4265,13 @@ function AdminLoginPage() {
           </form>
         )}
 
-        <div className="mt-6 flex items-center gap-2 text-xs text-gray-400 justify-center">
+        <div className="mt-6 flex items-center gap-2 text-xs text-gray-500 justify-center">
           <ShieldTick strokeWidth={1.5} size={12} /> Protected admin area
         </div>
 
         <Link to="/" className="block text-center text-sm text-gray-500 mt-4 hover:text-gray-700">← Back to Store</Link>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -4544,13 +4611,13 @@ function ContactPage() {
               {/* Honeypot — hidden from humans; bots that fill it get a fake success and no email is sent. */}
               <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
               <div className="grid sm:grid-cols-2 gap-4">
-                <div><label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Name *</label><input name="name" required placeholder="Your full name" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold" /></div>
-                <div><label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email *</label><input name="email" required type="email" placeholder="you@example.com" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold" /></div>
+                <div><label htmlFor="contact-name" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Name *</label><input id="contact-name" name="name" required placeholder="Your full name" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold" /></div>
+                <div><label htmlFor="contact-email" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Email *</label><input id="contact-email" name="email" required type="email" placeholder="you@example.com" className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold" /></div>
               </div>
-              <div><label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Subject *</label>
-                <select name="topic" required className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold"><option value="">Select a topic</option><option>Order Question</option><option>Shipping & Tracking</option><option>Returns & Refunds</option><option>Product Inquiry</option><option>Technical Support</option><option>Other</option></select>
+              <div><label htmlFor="contact-topic" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Subject *</label>
+                <select id="contact-topic" name="topic" required className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold"><option value="">Select a topic</option><option>Order Question</option><option>Shipping & Tracking</option><option>Returns & Refunds</option><option>Product Inquiry</option><option>Technical Support</option><option>Other</option></select>
               </div>
-              <div><label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Message *</label><textarea name="message" required placeholder="Tell us how we can help..." rows={5} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold resize-none" /></div>
+              <div><label htmlFor="contact-message" className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Message *</label><textarea id="contact-message" name="message" required placeholder="Tell us how we can help..." rows={5} className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-luxe-gold resize-none" /></div>
               <button type="submit" disabled={status === 'sending'} className="w-full py-3.5 bg-luxe-gold hover:bg-luxe-gold-dark disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold rounded-xl flex items-center justify-center gap-2 text-sm transition-colors shadow-gold"><Send01 strokeWidth={1.5} size={16} />{status === 'sending' ? 'Sending…' : 'Send message'}</button>
               <p className="text-xs text-gray-500 text-center">Messages are sent to hello@luxedge.us — we typically reply within 24 hours.</p>
             </form>
@@ -4681,7 +4748,7 @@ function NotFoundPage() {
   }, []);
 
   return (
-    <main className="min-h-[50vh] flex items-center justify-center px-4 py-16 text-center">
+    <div className="min-h-[50vh] flex items-center justify-center px-4 py-16 text-center">
       <div>
         <p className="text-sm font-bold uppercase tracking-[0.2em] text-luxe-gold-dark">404</p>
         <h1 className="mt-3 font-serif text-3xl font-bold text-luxe-black">Page not found</h1>
@@ -4690,7 +4757,7 @@ function NotFoundPage() {
           Return home
         </Link>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -4720,11 +4787,11 @@ function AuthorPage() {
   if (!author) return <NotFoundPage />;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-14">
+    <div className="mx-auto max-w-3xl px-4 py-14">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-luxe-gold-dark">Author</p>
       <h1 className="mt-3 font-serif text-3xl font-bold text-luxe-black">{author.name}</h1>
       {author.photo && (
-        <img src={author.photo} alt={author.name} width={160} height={160} className="mt-5 rounded-xl object-cover" />
+        <img src={author.photo} alt={author.name} width={160} height={160} loading="lazy" decoding="async" onError={onImageError} className="mt-5 rounded-xl object-cover" />
       )}
       <p className="mt-5 text-sm leading-relaxed text-luxe-black/70">{author.bio}</p>
       {author.links && author.links.length > 0 && (
@@ -4737,8 +4804,39 @@ function AuthorPage() {
       <Link to="/blog" className="mt-8 inline-flex rounded-full bg-luxe-black px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-luxe-gold-dark">
         Read the guides
       </Link>
-    </main>
+    </div>
   );
+}
+
+class StorefrontErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  constructor(props: { children: ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <main className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-6 text-center">
+          <div className="max-w-md bg-white border border-gray-200 rounded-2xl p-8 shadow-lg">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1E4636] mb-2">Luxedge</p>
+            <h1 className="font-serif text-2xl font-bold text-gray-900 mb-2">Something went wrong</h1>
+            <p className="text-sm text-gray-600 mb-6">A display error occurred. Reload the page to continue shopping.</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-6 py-3 bg-[#1E4636] hover:bg-[#143023] text-white font-semibold rounded-full text-sm transition-colors"
+            >
+              Reload Page
+            </button>
+          </div>
+        </main>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 // APP WITH ROUTES
@@ -4749,12 +4847,13 @@ export default function App() {
       <BrowserRouter>
         <MarketingManager />
         <RouteTitle />
+        <StorefrontErrorBoundary>
         <Routes>
           {/* Store */}
           <Route path="/" element={<SLayout><HomePage /></SLayout>} />
           <Route path="/shop" element={<SLayout><ShopPage /></SLayout>} />
           <Route path="/free-pet-gift" element={<Navigate to="/shop" replace />} />
-          <Route path="/campaigns/:slug" element={<SLayout><CampaignLanding /></SLayout>} />
+          <Route path="/campaigns/:slug" element={<SLayout><Suspense fallback={<PageFallback />}><CampaignLanding /></Suspense></SLayout>} />
                     {/* Category Aliases & Redirects */}
           <Route path="/category/dog" element={<Navigate to="/shop" replace />} />
           <Route path="/category/cat" element={<Navigate to="/shop" replace />} />
@@ -4806,6 +4905,7 @@ export default function App() {
           {/* Fallback */}
           <Route path="*" element={<SLayout><NotFoundPage /></SLayout>} />
         </Routes>
+        </StorefrontErrorBoundary>
         <Toast />
       </BrowserRouter>
     </AppProvider>

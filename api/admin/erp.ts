@@ -700,7 +700,7 @@ async function forwardOrderToErp(row: OrderRow, timeoutMs: number): Promise<Auto
   if (!cfg.webhook) {
     return { attempted: false, ok: true, status: 'skipped', reason: 'ERP webhook not configured' };
   }
-  const guard = await validateFetchTarget(cfg.webhook).catch(() => null);
+  const guard = await validateFetchTarget(cfg.webhook).catch(() => 'URL validation failed');
   if (guard) {
     return { attempted: true, ok: false, status: 'failed', reason: `Webhook URL rejected: ${guard}` };
   }
@@ -832,7 +832,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         sendJson(res, 400, { error: 'Webhook URL must start with http:// or https://' });
         return;
       }
-      const guard = await validateFetchTarget(value).catch(() => null);
+      const guard = await validateFetchTarget(value).catch(() => 'URL validation failed');
       if (guard) {
         sendJson(res, 400, { error: `Webhook URL rejected: ${guard}` });
         return;
@@ -885,7 +885,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       sendJson(res, 400, { error: 'ERP webhook URL is not configured yet — set it first.' });
       return;
     }
-    const guard = await validateFetchTarget(cfg.webhook).catch(() => null);
+    const guard = await validateFetchTarget(cfg.webhook).catch(() => 'URL validation failed');
     if (guard) {
       sendJson(res, 400, { error: `Webhook URL rejected: ${guard}` });
       return;
@@ -925,7 +925,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       sendJson(res, 400, { error: 'ERP webhook URL is not configured yet — set it first.' });
       return;
     }
-    const guard = await validateFetchTarget(cfg.webhook).catch(() => null);
+    const guard = await validateFetchTarget(cfg.webhook).catch(() => 'URL validation failed');
     if (guard) {
       sendJson(res, 400, { error: `Webhook URL rejected: ${guard}` });
       return;

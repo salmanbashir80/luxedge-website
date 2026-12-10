@@ -1,7 +1,6 @@
 import { useState, type JSX } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, MagnifyingGlass, ArrowRight } from '@phosphor-icons/react';
-import { categoryContentFor } from '../content/categoryContent';
 
 /**
  * CATEGORY HERO CONFIG — one source of truth for every catalog category header.

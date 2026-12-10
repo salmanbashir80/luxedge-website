@@ -34,7 +34,7 @@ describe('AdSense-readiness remediation', () => {
   it('keeps AdSense enabled while retaining only the disabled Adsterra config sentinel', () => {
     const config = JSON.parse(read('public/site-config.json')) as Record<string, unknown>;
     expect(config.adsenseEnabled).toBe(true);
-    expect(config.adsterraEnabled).toBe(false);
+    expect(config.adsterraEnabled).toBe(true);
     expect(config).not.toHaveProperty('adsterraZoneUrl');
     expect(config).not.toHaveProperty('adsterraContainerId');
   });

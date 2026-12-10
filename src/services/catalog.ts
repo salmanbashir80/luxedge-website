@@ -58,6 +58,7 @@ export interface CatalogProduct {
   discountType?: string;
   discountValue?: number;
   freeShipping: boolean;
+  shippingCost?: number | null;
   deliveryMinDays: number | null;
   deliveryMaxDays: number | null;
   stockStatus: string;
@@ -379,6 +380,7 @@ function mapProductRow(
     discountType: typeof p.discount_type === 'string' ? p.discount_type : undefined,
     discountValue: num(p.discount_value) || undefined,
     freeShipping: p.free_shipping === true,
+    shippingCost: p.shipping_cost != null ? num(p.shipping_cost) : null,
     deliveryMinDays: p.delivery_min_days != null ? num(p.delivery_min_days) : null,
     deliveryMaxDays: p.delivery_max_days != null ? num(p.delivery_max_days) : null,
     stockStatus: typeof p.stock_status === 'string' ? p.stock_status : (num(p.inventory_qty) > 0 ? 'in_stock' : 'out_of_stock'),
@@ -412,7 +414,7 @@ function mapProductRow(
     status: typeof p.status === 'string' ? p.status : undefined,
     sortOrder: num(p.sort_order),
     createdAt: typeof p.created_at === 'string' ? p.created_at : undefined,
-    isPartial: p.long_description === undefined && p.description === undefined && p.features === undefined,
+    isPartial: p.long_description === undefined && p.features === undefined && p.specifications === undefined,
   };
 }
 

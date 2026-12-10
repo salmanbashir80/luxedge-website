@@ -61,7 +61,7 @@ import {
 // ADMIN PANEL - FULL WORKING SYSTEM
 // ============================================================================
 function AdminLayout({ children }: { children: ReactNode }) {
-  const { user, isAdmin, ready, signOut } = useAuthStore();
+  const { user, isAdmin, ready, signOutEverywhere } = useAuthStore();
   const nav = useNavigate();
   const loc = useLocation();
   const [mobSide, setMobSide] = useState(false);
@@ -196,7 +196,7 @@ function AdminLayout({ children }: { children: ReactNode }) {
         <Link to="/" className="flex items-center gap-2 text-[11px] text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
           <span className="w-[26px] h-[26px] rounded-md bg-white/5 flex items-center justify-center"><ArrowLeft size={12} /></span>Store
         </Link>
-        <button onClick={() => { void signOut().then(() => nav('/admin/login')); }}
+        <button onClick={() => { void signOutEverywhere().then(() => nav('/admin/login')); }}
           className="flex items-center gap-2 text-[11px] text-red-400 hover:text-red-300 px-2.5 py-1.5 rounded-lg hover:bg-red-500/10 w-full transition-colors">
           <span className="w-[26px] h-[26px] rounded-md bg-red-500/10 flex items-center justify-center"><SignOut size={12} /></span>Logout
         </button>
@@ -1042,30 +1042,31 @@ export function AOrders() {
 
   // ── Invoice download — opens a clean printable invoice in a new tab (Save as PDF). ──
   const downloadInvoice = (o: StripeOrderRow) => {
+    const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
     const t = totalsOf(o);
     const addr = (o as { shipping_address?: { name?: string; line1?: string; city?: string; state?: string; zip?: string } | null }).shipping_address;
     const items = fmtItems(o.items);
     const rows = items.map(it => `<tr>
-      <td>${String(it.name).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c] as string))}</td>
+      <td>${escHtml(it.name)}</td>
       <td style="text-align:center">${it.qty}</td>
       <td style="text-align:right">$${it.price.toFixed(2)}</td>
       <td style="text-align:right">$${(it.qty * it.price).toFixed(2)}</td></tr>`).join('\n');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${o.order_number}</title>
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${escHtml(o.order_number)}</title>
       <style>
         body{font-family:Arial,Helvetica,sans-serif;color:#111;max-width:720px;margin:32px auto;padding:0 24px}
         h1{font-size:20px;margin:0}.muted{color:#666;font-size:12px}
-        .head{display:flex;justify-content:space-between;border-bottom:2px solid #1e3a8a;padding-bottom:14px;margin-bottom:18px}
+        .head{display:flex;justify-content:space-between;border-bottom:2px solid #1E4636;padding-bottom:14px;margin-bottom:18px}
         table{width:100%;border-collapse:collapse;font-size:13px}
         th{background:#f1f5f9;text-align:left;padding:8px;font-size:11px;text-transform:uppercase;color:#475569}
         td{padding:8px;border-bottom:1px solid #e2e8f0}
         .totals{margin-top:16px;margin-left:auto;width:260px;font-size:13px}
         .totals div{display:flex;justify-content:space-between;padding:3px 0}
-        .grand{font-weight:bold;border-top:2px solid #1e3a8a;margin-top:4px;padding-top:8px;font-size:15px}
+        .grand{font-weight:bold;border-top:2px solid #1E4636;margin-top:4px;padding-top:8px;font-size:15px}
         .foot{margin-top:26px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:10px}
       </style></head><body>
       <div class="head"><div><h1>LUXEDGE — INVOICE</h1><p class="muted">Luxedge.us · Denver, CO · hello@luxedge.us</p></div>
-      <div style="text-align:right"><p><strong>${o.order_number}</strong></p><p class="muted">${new Date(o.created_at).toLocaleDateString()}</p><p class="muted">Status: ${String(o.status || 'unknown')}</p></div></div>
-      <div class="muted" style="margin-bottom:14px"><strong style="color:#111">Bill To:</strong> ${String(o.customer_email || '—')}<br>${addr ? `${String(addr.line1 || '')}, ${String(addr.city || '')} ${String(addr.state || '')} ${String(addr.zip || '')}` : 'Address not recorded'}</div>
+      <div style="text-align:right"><p><strong>${escHtml(o.order_number)}</strong></p><p class="muted">${escHtml(new Date(o.created_at).toLocaleDateString())}</p><p class="muted">Status: ${escHtml(o.status || 'unknown')}</p></div></div>
+      <div class="muted" style="margin-bottom:14px"><strong style="color:#111">Bill To:</strong> ${escHtml(o.customer_email || '—')}<br>${addr ? `${escHtml(addr.line1 || '')}, ${escHtml(addr.city || '')} ${escHtml(addr.state || '')} ${escHtml(addr.zip || '')}` : 'Address not recorded'}</div>
       <table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Unit</th><th style="text-align:right">Line Total</th></tr></thead><tbody>${rows || '<tr><td colspan="4" class="muted">No line items recorded.</td></tr>'}</tbody></table>
       <div class="totals">
         <div><span>Subtotal</span><span>$${t.subtotal.toFixed(2)}</span></div>

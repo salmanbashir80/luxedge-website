@@ -102,6 +102,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 
   const schema = TABLE_SCHEMA[table];
+  const SAFE_SQL_IDENT = /^[a-z_][a-z0-9_]*$/;
 
   try {
     if (method === 'POST') {
@@ -112,6 +113,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       for (const [k, v] of Object.entries(body)) {
         // `undefined` is not bindable — leave the column to its default.
         if (v === undefined) continue;
+        if (!SAFE_SQL_IDENT.test(k)) {
+          sendJson(res, 400, { error: `Invalid column name: ${k}` });
+          return;
+        }
         cols.push(`"${k}"`);
         placeholders.push('?');
         values.push(d1BindValue(schema, k, v));
@@ -142,6 +147,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
         sendJson(res, 400, { error: 'Missing eq. filter for PATCH/DELETE' });
         return;
       }
+      if (!SAFE_SQL_IDENT.test(filterCol)) {
+        sendJson(res, 400, { error: `Invalid filter column: ${filterCol}` });
+        return;
+      }
 
       if (method === 'DELETE') {
         const sql = `DELETE FROM "${table}" WHERE "${filterCol}" = ?`;
@@ -157,6 +166,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       for (const [k, v] of Object.entries(body)) {
         // A field the caller did not provide (undefined) must not be written.
         if (v === undefined) continue;
+        if (!SAFE_SQL_IDENT.test(k)) {
+          sendJson(res, 400, { error: `Invalid column name: ${k}` });
+          return;
+        }
         sets.push(`"${k}" = ?`);
         values.push(d1BindValue(schema, k, v));
       }

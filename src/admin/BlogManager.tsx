@@ -808,10 +808,16 @@ export default function BlogManager() {
   );
 }
 
-/** Minimal markdown-ish render for the live preview (headings + inline links). */
+/** Minimal markdown-ish render for the live preview (headings + inline links). Escapes HTML and blocks unsafe URL schemes. */
 export function renderMarkdown(content: string): string {
+  const escHtml = (s: string) =>
+    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
   const inline = (text: string) =>
-    text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="text-luxe-gold-dark underline">$1</a>');
+    escHtml(text).replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label: string, href: string) => {
+      const cleanHref = href.trim();
+      if (!/^(?:\/(?!\/)|https?:\/\/)/i.test(cleanHref)) return label;
+      return `<a href="${cleanHref}" class="text-luxe-gold-dark underline">${label}</a>`;
+    });
   return content
     .split('\n')
     .map((line) => {

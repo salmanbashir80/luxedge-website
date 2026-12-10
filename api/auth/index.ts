@@ -165,7 +165,8 @@ async function deliverRecoveryCode(
     'If you did not expect this request, ignore it — the account password is',
     'unchanged until the code is redeemed.',
   ].join('\n');
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;color:#111"><p><strong>Luxedge — one-time account recovery code</strong></p><p>Account: <code>${input.accountEmail}</code><br/>Code: <strong style="font-size:20px;letter-spacing:2px">${code}</strong><br/>Expires: ${input.expiresAt}</p><p>The account holder enters this code on the sign-in page together with a new password (minimum 10 characters). The code works once and expires.</p><p style="color:#666">If you did not expect this request, ignore it — the account password is unchanged until the code is redeemed.</p></div>`;
+  const escEmail = String(input.accountEmail || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;color:#111"><p><strong>Luxedge — one-time account recovery code</strong></p><p>Account: <code>${escEmail}</code><br/>Code: <strong style="font-size:20px;letter-spacing:2px">${code}</strong><br/>Expires: ${input.expiresAt}</p><p>The account holder enters this code on the sign-in page together with a new password (minimum 10 characters). The code works once and expires.</p><p style="color:#666">If you did not expect this request, ignore it — the account password is unchanged until the code is redeemed.</p></div>`;
 
   try {
     await binding.send({

@@ -154,7 +154,9 @@ async function resolveWeightLines(raw: { productId: string; quantity: number; we
   const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (base && key) {
     try {
-      const q = raw.map((i) => `"${i.productId}"`).join(',');
+      const safeIds = raw.map((i) => i.productId).filter((id) => /^[0-9a-f-]{8,}$/i.test(id));
+      if (safeIds.length === 0) return [];
+      const q = safeIds.map((id) => `"${id}"`).join(',');
       const res = await fetch(`${base}/rest/v1/products?id=in.(${q})&select=id,weight_oz`, {
         headers: { apikey: key, Authorization: `Bearer ${key}` },
         signal: AbortSignal.timeout(8_000),

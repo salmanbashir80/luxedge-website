@@ -43,7 +43,7 @@ import {
 import { SEO_PRODUCTS_SELECT, SEO_CATEGORIES_SELECT, SEO_BLOG_POSTS_SELECT, SEO_MEDIA_SELECT } from './selects';
 import { buildSitemapGroups, renderHtmlSitemapBody } from './sitemap';
 import { merchantOfferExtras } from '../src/features/catalog/seo';
-import { CATEGORY_CONTENT, categoryContentFor, FASHION_CATEGORY_SLUGS } from '../src/content/categoryContent';
+import { CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY_SLUGS } from '../src/content/categoryContent';
 import { authorFor } from '../src/content/authors';
 import { SSR_FOOTER_NAV } from '../src/content/navigation';
 import { productContentFor } from '../src/content/productContent';
@@ -419,7 +419,7 @@ function mapCmsToMediaEntry(r: MediaCmsRow): MediaEntry | null {
 async function getMediaRegistry(): Promise<MediaEntry[] | null> {
   const base = supabaseBase();
   const key = supabaseAnon();
-  if (!base || !key) return null;
+  if (!isD1Backend() && (!base || !key)) return null;
   return cachedFetch<MediaEntry[]>('seo:media', 60_000, async () => {
     const rows = await fetchJson<MediaCmsRow[]>(
       base,
@@ -682,11 +682,20 @@ function blogJsonLd(b: BlogEntry, canonical: string): Record<string, unknown>[] 
   };
   if (b.date) post.datePublished = b.date;
   if (b.dateModified || b.date) post.dateModified = b.dateModified || b.date;
-  // Truthful organic attribution (BlogPosting is a Person schema): default to
-  // the editorial team when no individual author is recorded in the CMS.
-  post.author = { '@type': 'Person', name: b.authorName || 'Luxedge Editorial Team' };
+  const authorName = b.authorName || 'Luxedge Editorial Team';
+  const isTeam = authorName.toLowerCase().includes('editorial') || authorName.toLowerCase() === 'luxedge';
+  post.author = { '@type': isTeam ? 'Organization' : 'Person', name: authorName };
   if (b.image) post.image = b.image;
-  const blocks: Record<string, unknown>[] = [post];
+  const breadcrumb: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://luxedge.us/blog' },
+      { '@type': 'ListItem', position: 3, name: b.title, item: canonical },
+    ],
+  };
+  const blocks: Record<string, unknown>[] = [breadcrumb, post];
   if (b.faq && b.faq.length) {
     blocks.push({
       '@context': 'https://schema.org',
@@ -851,10 +860,16 @@ function inject(html: string, meta: RouteMeta): string {
   }
   out = out.replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(meta.title)}" />`);
   out = out.replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(meta.description)}" />`);
+  // Only preload the homepage hero image on the homepage itself so non-home
+  // routes do not waste bandwidth or trigger unused-preload browser warnings.
+  const isHomeCanonical = /^https?:\/\/[^/]+\/?$/.test(meta.canonical);
+  if (!isHomeCanonical) {
+    out = out.replace(/\s*<link rel="preload" as="image" href="\/images\/fashion\/women-clothing\.jpg"[^>]*\/>/, '');
+  }
   if (meta.jsonLd) {
     const blocks = Array.isArray(meta.jsonLd) ? meta.jsonLd : [meta.jsonLd];
     const script = blocks
-      .map((b) => `<script id="luxedge-ssr-jsonld" type="application/ld+json">${JSON.stringify(b)}</script>`)
+      .map((b) => `<script id="luxedge-ssr-jsonld" type="application/ld+json">${JSON.stringify(b).replace(/</g, '\\u003c')}</script>`)
       .join('\n');
     out = out.replace('</head>', `${script}\n</head>`);
   }
@@ -867,13 +882,14 @@ function inject(html: string, meta: RouteMeta): string {
 
 /** Escape for text and attribute contexts (same rules as esc()). */
 function inlineMarkup(text: string): string {
-  // Mirrors the client renderer: [label](/path) -> <a>, **bold** -> <strong>.
-  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
+  // Mirrors the client renderer: [label](/path) -> <a>, **bold** -> <strong>, `code` -> <code>.
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
   return parts
     .map((part) => {
       const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (m) {
-        const path = m[2];
+        const path = m[2].trim();
+        if (!/^(?:\/(?!\/)|https?:\/\/)/i.test(path)) return esc(m[1]);
         if (isRetiredPublicPath(path)) return esc(m[1]);
         const productSlug = path.match(/^\/product\/([^/?#]+)/)?.[1];
         if (productSlug && isHeldProduct(productSlug)) return esc(m[1]);
@@ -881,6 +897,9 @@ function inlineMarkup(text: string): string {
       }
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return `<strong>${esc(part.slice(2, -2))}</strong>`;
+      }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return `<code>${esc(part.slice(1, -1))}</code>`;
       }
       return esc(part);
     })
@@ -916,7 +935,7 @@ function renderArticleBody(content: string): string {
     }
     if (t.startsWith('# ')) {
       closeList();
-      out.push(`<h1>${inlineMarkup(t.slice(2))}</h1>`);
+      out.push(`<h2>${inlineMarkup(t.slice(2))}</h2>`);
       continue;
     }
     const olMatch = t.match(/^\d+\.\s+(.*)$/);
@@ -960,7 +979,12 @@ function injectArticleBody(html: string, post: BlogEntry): string {
     ? '<p><em>Buying guides are prepared by the Luxedge editorial team for general product information. Always follow the product label and instructions.</em></p>'
     : '';
   const body = renderArticleBody(post.content || post.excerpt || '');
-  const article = `<article><h1>${esc(post.title)}</h1>${byline}${editorialNote}${image}${body}</article>`;
+  const contentLower = (post.content || '').toLowerCase();
+  const visibleFaq = (post.faq || []).filter((f) => f.q && f.a && !contentLower.includes(f.q.toLowerCase()));
+  const faqHtml = visibleFaq.length
+    ? `<section><h2>Frequently Asked Questions</h2>${visibleFaq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</section>`
+    : '';
+  const article = `<article><h1>${esc(post.title)}</h1>${byline}${editorialNote}${image}${body}${faqHtml}</article>`;
   return html.replace('<div id="ssr-body"></div>', `${article}`);
 }
 
@@ -1065,7 +1089,7 @@ export function injectProductBody(html: string, p: ProductRow): string {
   }
   const links: string[] = [];
   if (p.categories && p.categories.name) {
-    const catSlug = (p.categories.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+    const catSlug = categorySlugFor(p.categories.name);
     links.push(`<a href="/category/${esc(catSlug)}">More in ${esc(p.categories.name)}</a>`);
   }
   links.push('<a href="/shop">Shop all fashion</a>');
@@ -1096,8 +1120,9 @@ const CAT_HERO_IMAGES: Record<string, string> = {
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
   const inCategory = products.filter((p) => {
     if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
-    const catName = p.categories?.name?.toLowerCase();
-    return catName === cat.name.toLowerCase();
+    const prodCatName = p.categories?.name || '';
+    if (!prodCatName) return false;
+    return categorySlugFor(prodCatName) === cat.slug || prodCatName.toLowerCase() === cat.name.toLowerCase();
   });
   // Mirror the client category header exactly (CAT_META in src/App.tsx or the
   // client's `Browse our {category} collection` fallback) so the pre-render and
@@ -1149,6 +1174,33 @@ function categoryBreadcrumbJsonLd(name: string, canonical: string): Record<strin
       { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://luxedge.us/shop' },
       { '@type': 'ListItem', position: 3, name, item: canonical },
     ],
+  };
+}
+
+function productBreadcrumbJsonLd(p: ProductRow, canonical: string): Record<string, unknown> {
+  const items: Record<string, unknown>[] = [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
+    { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://luxedge.us/shop' },
+  ];
+  if (p.categories?.name) {
+    const catSlug = categorySlugFor(p.categories.name);
+    items.push({
+      '@type': 'ListItem',
+      position: 3,
+      name: p.categories.name,
+      item: `https://luxedge.us/category/${catSlug}`,
+    });
+  }
+  items.push({
+    '@type': 'ListItem',
+    position: items.length + 1,
+    name: p.name,
+    item: canonical,
+  });
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items,
   };
 }
 
@@ -1696,7 +1748,7 @@ export async function maybeInjectSeo(
       description: cleanText(p.seo_description || p.short_description || p.description || '', 158),
       canonical,
       ogImage,
-      jsonLd: [productJsonLd(p, canonical), categoryBreadcrumbJsonLd(p.name, canonical)],
+      jsonLd: [productJsonLd(p, canonical), productBreadcrumbJsonLd(p, canonical)],
     });
     // Pre-render the real product facts into #root (same content the client
     // renders after hydration) so crawlers see page-specific substance.
@@ -1804,7 +1856,9 @@ export async function maybeInjectSeo(
         ? null
         : prods.filter((p) => {
             if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
-            return p.categories?.name?.toLowerCase() === fashionCat.name.toLowerCase();
+            const prodCatName = p.categories?.name || '';
+            if (!prodCatName) return false;
+            return categorySlugFor(prodCatName) === slug || prodCatName.toLowerCase() === fashionCat.name.toLowerCase();
           });
       const isEmpty = inCategory !== null && inCategory.length === 0;
       const collectionLd = {
@@ -1856,7 +1910,9 @@ export async function maybeInjectSeo(
       ? null
       : products.filter((p) => {
           if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
-          return p.categories?.name?.toLowerCase() === cat.name.toLowerCase();
+          const prodCatName = p.categories?.name || '';
+          if (!prodCatName) return false;
+          return categorySlugFor(prodCatName) === slug || prodCatName.toLowerCase() === cat.name.toLowerCase();
         });
     const isEmpty = inCategory !== null && inCategory.length === 0;
     let out = inject(html, {
@@ -1885,13 +1941,17 @@ export async function maybeInjectSeo(
   // Unknown route: the SPA fallback would otherwise serve an indexable copy of
   // the homepage under a URL that does not exist (stale WordPress-era slugs,
   // typos, probes). Serve a real 404 with noindex so the index self-cleans.
+  const notFoundHtml = inject(html, {
+    title: 'Page Not Found | Luxedge',
+    description: 'This page does not exist. Browse curated fashion, buying guides, or return to the Luxedge homepage.',
+    canonical: `${root}/404`,
+    noindex: true,
+  }).replace(
+    '<div id="ssr-body"></div>',
+    '<article><h1>Page Not Found</h1><p>The page you requested does not exist or may have moved.</p><p><a href="/">Return Home</a> · <a href="/shop">Shop All Fashion</a> · <a href="/blog">Read Buying Guides</a></p></article>',
+  );
   return {
-    html: inject(html, {
-      title: 'Page Not Found | Luxedge',
-      description: 'This page does not exist.',
-      canonical: `${root}/404`,
-      noindex: true,
-    }),
+    html: notFoundHtml,
     status: 404,
   };
 }

@@ -19,7 +19,7 @@
     },
     {
       "src": "/luxedge-mark.png",
-      "sizes": "194x190",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }

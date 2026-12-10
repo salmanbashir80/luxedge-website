@@ -199,7 +199,13 @@ export default async function blogAutomationHandler(req: IncomingMessage, res: S
   }
   const provided = String(req.headers['x-automation-secret'] || req.headers.authorization || '')
     .replace(/^Bearer\s+/i, '').trim();
-  if (!provided || provided !== secret) {
+  const safeEqual = (a: string, b: string) => {
+    const len = Math.max(a.length, b.length);
+    let diff = a.length ^ b.length;
+    for (let i = 0; i < len; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+    return diff === 0;
+  };
+  if (!provided || !safeEqual(provided, secret)) {
     sendJson(res, 401, { error: 'Unauthorized — invalid automation secret.' });
     return;
   }
@@ -382,10 +388,17 @@ export default async function blogAutomationHandler(req: IncomingMessage, res: S
       if (row.automation_locked === true) {
         return sendJson(res, 409, { error: 'automation_locked — Salman manually owns this post.' });
       }
+      const PATCHABLE_FIELDS = new Set<string>([
+        'title', 'slug', 'excerpt', 'content', 'hero_image_url', 'hero_image_alt',
+        'tags', 'seo_title', 'meta_description', 'date_label', 'faq',
+      ]);
       const allowed: Record<string, unknown> = {};
-      const keys: (keyof BlogAutomationPayload)[] = Object.keys(body) as (keyof BlogAutomationPayload)[];
-      for (const k of keys) allowed[k] = body[k];
-      delete allowed.automation_locked;
+      for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+        if (PATCHABLE_FIELDS.has(k)) allowed[k] = v;
+      }
+      if (Object.keys(allowed).length === 0) {
+        return sendJson(res, 400, { error: 'No permitted fields to update.' });
+      }
       const upd = await pgFetch(sb.url, sb.key, `blog_posts?id=eq.${encodeURIComponent(patchId)}`, { method: 'PATCH', body: JSON.stringify(allowed) });
       const updated = Array.isArray(upd.data) ? (upd.data as Record<string, unknown>[])[0] : null;
       await recordRevision(sb.url, sb.key, patchId, 'automation_update', row, updated);

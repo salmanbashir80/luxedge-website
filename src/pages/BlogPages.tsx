@@ -12,6 +12,7 @@ import { useApp } from '../App';
 import { loadPublishedBlogBySlug } from '../services/blog';
 import { isHeldBlog, isHeldProduct, isLinkablePublicPath } from '../content/reviewHolds';
 import AdSenseAd from '../components/AdSenseAd';
+import SponsoredAdZone from '../components/SponsoredAdZone';
 import { BookOpen01, PencilLine, Calendar, ArrowRight, Send01, Eye, ChevronRight, ArrowLeft, Upload01, Tag01 } from '@untitledui/icons';
 
 const blogSlug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -22,7 +23,7 @@ export function BlogImage({ src, alt, className, imgClassName }: { src: string; 
   return (
     <div className={`${className || ''} bg-gradient-to-br from-luxe-gold-soft to-luxe-cream flex items-center justify-center`}>
       {show ? (
-        <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={imgClassName || 'w-full h-full object-cover'} />
+        <img src={src} alt={alt} loading="lazy" decoding="async" onError={() => setFailed(true)} className={imgClassName || 'w-full h-full object-cover'} />
       ) : (
         <BookOpen01 strokeWidth={1.5} size={32} className="text-luxe-gold/40" />
       )}
@@ -63,14 +64,14 @@ export function BlogListPage() {
                   </div>
                   <div className="p-5">
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="flex items-center gap-1.5 text-xs text-gray-400"><Calendar strokeWidth={1.5} size={12} />{new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
-                      <span className="text-gray-200">·</span>
-                      <span className="text-xs text-gray-400">{post.authorName}</span>
+                      <div className="flex items-center gap-1.5 text-xs text-gray-500"><Calendar strokeWidth={1.5} size={12} />{new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
+                      <span className="text-gray-300" aria-hidden="true">·</span>
+                      <span className="text-xs text-gray-500">{post.authorName}</span>
                     </div>
                     <h2 className="font-bold text-gray-900 mb-2 group-hover:text-luxe-gold transition-colors leading-tight">{post.title}</h2>
-                    <p className="text-sm text-gray-500 line-clamp-2 mb-4">{post.excerpt}</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex gap-1.5">{post.tags.slice(0, 3).map(t => <span key={t} className="px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full text-[10px] font-medium">#{t}</span>)}</div>
+                    <p className="text-sm text-gray-600 line-clamp-2 mb-4">{post.excerpt}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">{post.tags.slice(0, 3).map(t => <span key={t} className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-[10px] font-medium">#{t}</span>)}</div>
                       <span className="text-luxe-gold text-sm font-semibold group-hover:underline flex items-center gap-1">Read More <ArrowRight strokeWidth={1.5} size={14} /></span>
                     </div>
                   </div>
@@ -97,6 +98,7 @@ export function BlogDetailPage() {
   const { blogs: allBlogs } = useApp();
   const listPost = allBlogs.find(b => b.slug === slug && b.status === 'published' && !isHeldBlog(b.slug));
   const [cmsPost, setCmsPost] = useState<BlogPost | null>(null);
+  const [resolving, setResolving] = useState<boolean>(() => !listPost && !!slug);
   const post = cmsPost || listPost;
   const relatedPosts = allBlogs.filter(b => b.slug !== slug && b.status === 'published' && !isHeldBlog(b.slug)).slice(0, 3);
   const articleWordCount = post ? post.content.trim().split(/\s+/).filter(Boolean).length : 0;
@@ -106,13 +108,19 @@ export function BlogDetailPage() {
   useEffect(() => {
     let cancelled = false;
     setCmsPost(null);
-    if (!slug) return () => { cancelled = true; };
-    void loadPublishedBlogBySlug(slug).then((row) => { if (!cancelled && row) setCmsPost(row); });
+    if (!slug) { setResolving(false); return () => { cancelled = true; }; }
+    setResolving(!listPost);
+    void loadPublishedBlogBySlug(slug).then((row) => {
+      if (cancelled) return;
+      if (row) setCmsPost(row);
+      setResolving(false);
+    }).catch(() => { if (!cancelled) setResolving(false); });
     return () => { cancelled = true; };
   }, [slug]);
 
   // SEO: canonical + meta description + BlogPosting & BreadcrumbList JSON-LD
   useEffect(() => {
+    if (resolving) return;
     if (!post) {
       let robots = document.head.querySelector('meta[name="robots"]');
       if (!robots) { robots = document.createElement('meta'); robots.setAttribute('name', 'robots'); document.head.appendChild(robots); }
@@ -132,12 +140,14 @@ export function BlogDetailPage() {
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.setAttribute('rel', 'canonical'); document.head.appendChild(canonical); }
     canonical.setAttribute('href', `https://luxedge.us/blog/${post.slug}`);
+    const authorName = post.authorName || 'Luxedge Editorial Team';
+    const isTeamAuthor = authorName.toLowerCase().includes('editorial') || authorName.toLowerCase() === 'luxedge';
     const jsonLd = [
       {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us/' },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://luxedge.us' },
           { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://luxedge.us/blog' },
           { '@type': 'ListItem', position: 3, name: post.title, item: `https://luxedge.us/blog/${post.slug}` },
         ],
@@ -150,7 +160,7 @@ export function BlogDetailPage() {
         image: post.image || undefined,
         datePublished: post.date,
         dateModified: post.dateModified || post.date,
-        author: { '@type': 'Person', name: post.authorName || 'Luxedge Editorial Team' },
+        author: { '@type': isTeamAuthor ? 'Organization' : 'Person', name: authorName },
         publisher: {
           '@type': 'Organization',
           name: 'Luxedge',
@@ -177,18 +187,24 @@ export function BlogDetailPage() {
     document.querySelectorAll('#luxedge-ssr-jsonld, #blog-jsonld').forEach((el) => el.remove());
     document.head.appendChild(script);
     return () => { document.getElementById('blog-jsonld')?.remove(); };
-  }, [post?.id, post?.slug]);
+  }, [resolving, post?.id, post?.slug, post?.metaDescription, post?.content, post?.faq?.length]);
 
-  if (!post) return (
+  if (resolving && !post) return (
     <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="text-center"><BookOpen01 strokeWidth={1.5} size={48} className="mx-auto text-gray-300 mb-4" /><h2 className="text-2xl font-bold mb-2">Post Not Found</h2><Link to="/blog" className="px-6 py-3 bg-luxe-gold text-white font-semibold rounded-lg inline-block">Back to Blog</Link></div>
+      <div className="text-center text-gray-500 text-sm animate-pulse">Loading article…</div>
     </div>
   );
 
-  // Markdown rendering for ### / ## / # headings, lists, **bold**, and
+  if (!post) return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="text-center"><BookOpen01 strokeWidth={1.5} size={48} className="mx-auto text-gray-300 mb-4" /><h1 className="text-2xl font-bold mb-2">Post Not Found</h1><Link to="/blog" className="px-6 py-3 bg-luxe-gold text-white font-semibold rounded-lg inline-block">Back to Blog</Link></div>
+    </div>
+  );
+
+  // Markdown rendering for ### / ## / # headings, lists, **bold**, `code`, and
   // [label](/path) internal links (used by buyer guides to link products).
   const renderInline = (text: string, keyBase: number) => {
-    const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
+    const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
     return parts.map((part, j) => {
       const m = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
       if (m) {
@@ -203,22 +219,27 @@ export function BlogDetailPage() {
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         return <strong key={`${keyBase}-${j}`} className="font-semibold text-gray-900">{part.slice(2, -2)}</strong>;
       }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return <code key={`${keyBase}-${j}`} className="px-1.5 py-0.5 bg-gray-100 text-gray-800 rounded text-[0.9em] font-mono">{part.slice(1, -1)}</code>;
+      }
       return <span key={`${keyBase}-${j}`}>{part}</span>;
     });
   };
-  const renderContent = (text: string) => {
+  const renderContent = (text: string, withInContentAds: boolean) => {
     const lines = text.split('\n');
-    const nodes: React.ReactNode[] = [];
+    const blocks: { kind: 'heading' | 'body'; node: React.ReactNode }[] = [];
     let listItems: { key: number; content: React.ReactNode }[] = [];
     let listType: 'ul' | 'ol' | null = null;
     const flushList = (keySuffix: number) => {
       if (!listType || !listItems.length) return;
       const items = listItems.map((it) => <li key={it.key} className="leading-relaxed">{it.content}</li>);
-      nodes.push(
-        listType === 'ol'
-          ? <ol key={`ol-${keySuffix}`} className="list-decimal pl-5 space-y-1.5 text-gray-600 my-3">{items}</ol>
-          : <ul key={`ul-${keySuffix}`} className="list-disc pl-5 space-y-1.5 text-gray-600 my-3">{items}</ul>,
-      );
+      blocks.push({
+        kind: 'body',
+        node:
+          listType === 'ol'
+            ? <ol key={`ol-${keySuffix}`} className="list-decimal pl-5 space-y-1.5 text-gray-600 my-3">{items}</ol>
+            : <ul key={`ul-${keySuffix}`} className="list-disc pl-5 space-y-1.5 text-gray-600 my-3">{items}</ul>,
+      });
       listItems = [];
       listType = null;
     };
@@ -227,17 +248,17 @@ export function BlogDetailPage() {
       if (!trimmed) { flushList(i); return; }
       if (trimmed.startsWith('### ')) {
         flushList(i);
-        nodes.push(<h3 key={i} className="text-lg font-bold text-gray-900 mt-6 mb-2">{renderInline(trimmed.slice(4), i)}</h3>);
+        blocks.push({ kind: 'heading', node: <h3 key={i} className="text-lg font-bold text-gray-900 mt-6 mb-2">{renderInline(trimmed.slice(4), i)}</h3> });
         return;
       }
       if (trimmed.startsWith('## ')) {
         flushList(i);
-        nodes.push(<h2 key={i} className="text-xl font-bold text-gray-900 mt-8 mb-3">{renderInline(trimmed.slice(3), i)}</h2>);
+        blocks.push({ kind: 'heading', node: <h2 key={i} className="text-xl font-bold text-gray-900 mt-8 mb-3">{renderInline(trimmed.slice(3), i)}</h2> });
         return;
       }
       if (trimmed.startsWith('# ')) {
         flushList(i);
-        nodes.push(<h1 key={i} className="text-2xl font-bold text-gray-900 mt-8 mb-4">{renderInline(trimmed.slice(2), i)}</h1>);
+        blocks.push({ kind: 'heading', node: <h2 key={i} className="text-2xl font-bold text-gray-900 mt-8 mb-4">{renderInline(trimmed.slice(2), i)}</h2> });
         return;
       }
       const olMatch = trimmed.match(/^\d+\.\s+(.*)$/);
@@ -254,9 +275,43 @@ export function BlogDetailPage() {
         return;
       }
       flushList(i);
-      nodes.push(<p key={i} className="text-gray-600 leading-relaxed mb-3">{renderInline(trimmed, i)}</p>);
+      blocks.push({ kind: 'body', node: <p key={i} className="text-gray-600 leading-relaxed mb-3">{renderInline(trimmed, i)}</p> });
     });
     flushList(lines.length);
+
+    // Inject reserved in-content ad zones at natural editorial breaks:
+    //   1) After the intro (before the first heading or after block 2)
+    //   2) Mid-article (~55% through, snapped to a body block so we never
+    //      orphan a section heading from its first paragraph)
+    if (!withInContentAds || blocks.length < 4) {
+      return blocks.map((b) => b.node);
+    }
+
+    const firstHeadingIdx = blocks.findIndex((b, idx) => idx > 0 && b.kind === 'heading');
+    const afterIntroIdx = firstHeadingIdx > 0 && firstHeadingIdx <= 3 ? firstHeadingIdx : 2;
+
+    let midIdx = -1;
+    if (blocks.length >= 6) {
+      const target = Math.max(afterIntroIdx + 2, Math.floor(blocks.length * 0.55));
+      for (let idx = target; idx < blocks.length - 1; idx++) {
+        if (blocks[idx - 1]?.kind === 'body') {
+          midIdx = idx;
+          break;
+        }
+      }
+      if (midIdx === -1 && target < blocks.length - 1) midIdx = target;
+    }
+
+    const nodes: React.ReactNode[] = [];
+    blocks.forEach((b, idx) => {
+      if (idx === afterIntroIdx) {
+        nodes.push(<SponsoredAdZone key="ad-blog-after-intro" zone="blog_after_intro" includeAdSense={false} />);
+      }
+      if (idx === midIdx) {
+        nodes.push(<SponsoredAdZone key="ad-blog-mid-article" zone="blog_mid_article" includeAdSense={true} />);
+      }
+      nodes.push(b.node);
+    });
     return nodes;
   };
 
@@ -272,14 +327,14 @@ export function BlogDetailPage() {
         {/* Post Header */}
         <div className="bg-white rounded-2xl shadow-xl border p-6 sm:p-10 mb-8">
           {/* Breadcrumb */}
-          <nav className="flex items-center gap-2 text-xs text-gray-400 mb-4">
-            <Link to="/" className="hover:text-luxe-gold">Home</Link><ChevronRight strokeWidth={1.5} size={12} />
-            <Link to="/blog" className="hover:text-luxe-gold">Blog</Link><ChevronRight strokeWidth={1.5} size={12} />
-            <span className="text-gray-600 truncate max-w-[200px]">{post.title}</span>
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-gray-500 mb-4">
+            <Link to="/" className="hover:text-luxe-gold">Home</Link><ChevronRight strokeWidth={1.5} size={12} aria-hidden="true" />
+            <Link to="/blog" className="hover:text-luxe-gold">Blog</Link><ChevronRight strokeWidth={1.5} size={12} aria-hidden="true" />
+            <span className="text-gray-700 truncate max-w-[240px]" aria-current="page">{post.title}</span>
           </nav>
 
           {/* Tags */}
-          <div className="flex gap-2 mb-4">{post.tags.map(t => <span key={t} className="px-3 py-1 bg-luxe-gold-soft text-luxe-gold-dark rounded-full text-xs font-medium">#{t}</span>)}</div>
+          <div className="flex flex-wrap gap-2 mb-4">{post.tags.map(t => <span key={t} className="px-3 py-1 bg-luxe-gold-soft text-luxe-gold-dark rounded-full text-xs font-medium">#{t}</span>)}</div>
 
           {/* Title */}
           <h1 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-luxe-black leading-tight mb-4">{post.title}</h1>
@@ -287,12 +342,12 @@ export function BlogDetailPage() {
           {/* Meta — truthful attribution: individual author when the CMS records
               one, otherwise the Luxedge editorial team. No invented personas. */}
           <div className="flex items-center gap-4 pb-6 border-b mb-8">
-            <div className="w-10 h-10 bg-luxe-gold-soft rounded-full flex items-center justify-center"><span className="font-bold text-luxe-gold-dark text-sm">{(post.authorName || 'Luxedge Editorial Team').charAt(0)}</span></div>
+            <div className="w-10 h-10 bg-luxe-gold-soft rounded-full flex items-center justify-center shrink-0"><span className="font-bold text-luxe-gold-dark text-sm">{(post.authorName || 'Luxedge Editorial Team').charAt(0)}</span></div>
             <div>
               <p className="font-semibold text-sm text-gray-900">Written by {post.authorName || 'Luxedge Editorial Team'}</p>
-              <p className="text-xs text-gray-400 flex items-center gap-1"><Calendar strokeWidth={1.5} size={11} />{new Date(post.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+              <p className="text-xs text-gray-500 flex items-center gap-1"><Calendar strokeWidth={1.5} size={11} aria-hidden="true" />{new Date(post.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
               {(post.authorName || 'Luxedge Editorial Team') === 'Luxedge Editorial Team' && (
-                <p className="text-[11px] text-gray-400 mt-1">Buying guides are prepared by the Luxedge editorial team for general product information. Always follow the product label and instructions.</p>
+                <p className="text-xs text-gray-500 mt-1">Buying guides are prepared by the Luxedge editorial team for general product information. Always follow the product label and instructions.</p>
               )}
             </div>
           </div>
@@ -300,19 +355,36 @@ export function BlogDetailPage() {
           {/* Ad: Top of Article */}
           {showArticleAds && <AdSenseAd placement="blog_in_article" />}
 
-          {/* Content with mid-article ad */}
+          {/* Content with after-intro and mid-article reserved ad zones */}
           <article className="prose-custom">
-            {renderContent(post.content)}
+            {renderContent(post.content, showArticleAds)}
           </article>
 
-          {/* Inline images — these are article content, not decoration, so an
-              empty alt would hide them from a screen reader and leave the post
-              with no image description at all. Same wording pattern as
-              altTextFor() in features/catalog/seo.ts. */}
-          {post.images.length > 0 && (
-            <div className="grid grid-cols-2 gap-4 mt-8">
+          {/* Visible FAQ section when FAQPage JSON-LD is present and not already rendered in markdown */}
+          {(() => {
+            const contentLower = (post.content || '').toLowerCase();
+            const visibleFaq = (post.faq || []).filter((f) => f.q && f.a && !contentLower.includes(f.q.toLowerCase()));
+            if (!visibleFaq.length) return null;
+            return (
+              <section className="mt-8 pt-6 border-t border-gray-100" aria-label="Frequently Asked Questions">
+                <h2 className="text-xl font-bold text-gray-900 mb-4">Frequently Asked Questions</h2>
+                <div className="space-y-4">
+                  {visibleFaq.map((f, idx) => (
+                    <div key={idx} className="bg-luxe-cream/60 border border-gray-100 rounded-xl p-4">
+                      <h3 className="font-semibold text-gray-900 text-sm mb-1.5">{f.q}</h3>
+                      <p className="text-sm text-gray-600 leading-relaxed">{f.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
+
+          {/* Inline images — skip rendering when only the hero cover is present */}
+          {post.images.some((img) => img && img !== post.image) && (
+            <div className="grid sm:grid-cols-2 gap-4 mt-8">
               {post.images.map((img, i) => (
-                <img key={i} src={img} alt={`${post.title} — image ${i + 1}`} loading="lazy" decoding="async" className="rounded-xl w-full object-cover" />
+                <img key={i} src={img} alt={`${post.title} — image ${i + 1}`} loading="lazy" decoding="async" className={`rounded-xl w-full aspect-[4/3] object-cover${img === post.image ? ' hidden' : ''}`} />
               ))}
             </div>
           )}
@@ -323,14 +395,14 @@ export function BlogDetailPage() {
           {/* Related Posts */}
           {relatedPosts.length > 0 && (
             <div className="mt-10 pt-8 border-t">
-              <h3 className="font-bold text-lg text-gray-900 mb-4">You May Also Like</h3>
+              <h2 className="font-bold text-lg text-gray-900 mb-4">You May Also Like</h2>
               <div className="grid sm:grid-cols-3 gap-4">
                 {relatedPosts.map(r => (
                   <Link key={r.id} to={`/blog/${r.slug}`} className="group flex gap-3 p-3 bg-gray-50 rounded-xl hover:bg-luxe-gold-soft transition-colors">
                     <BlogImage src={r.image} alt={r.title} className="w-16 h-16 rounded-lg shrink-0 overflow-hidden" imgClassName="w-full h-full object-cover" />
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-gray-900 group-hover:text-luxe-gold line-clamp-2 leading-tight">{r.title}</p>
-                      <p className="text-[10px] text-gray-400 mt-1">{new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                      <p className="text-xs text-gray-500 mt-1">{new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
                     </div>
                   </Link>
                 ))}

@@ -22,6 +22,15 @@ export default function AIAssistant() {
   }, [open]);
 
   useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
     bodyRef.current?.scrollTo({ top: bodyRef.current.scrollHeight, behavior: 'smooth' });
   }, [msgs, busy, open]);
 
@@ -65,17 +74,17 @@ export default function AIAssistant() {
       {!open && (
         <button onClick={() => setOpen(true)} aria-label="Open AI assistant"
           className="fixed bottom-5 right-5 z-[125] w-14 h-14 rounded-full bg-gradient-to-br from-[#1E4636] to-[#143023] hover:from-[#285A46] hover:to-[#1E4636] text-white shadow-xl shadow-emerald-950/30 flex items-center justify-center transition-all hover:scale-110 group">
-          <img src="/luxedge-mark.png" alt="Luxedge" className="w-9 h-9 rounded-full bg-white object-contain p-1" />
+          <img src="/luxedge-mark.png" alt="Luxedge" width={36} height={36} className="w-9 h-9 rounded-full bg-white object-contain p-1" />
           <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-white" />
         </button>
       )}
 
       {open && (
-        <div className="fixed bottom-5 right-5 z-[125] w-[360px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-gray-100">
+        <div role="dialog" aria-label="Luxie Style Concierge" className="fixed bottom-5 right-5 z-[125] w-[360px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-gray-100">
           {/* Header */}
           <div className="px-4 py-3 bg-gradient-to-r from-[#143023] via-[#1E4636] to-[#285A46] flex items-center gap-2.5 shrink-0">
             <div className="w-8 h-8 rounded-full bg-white border border-white/40 flex items-center justify-center overflow-hidden">
-              <img src="/luxedge-mark.png" alt="Luxedge" className="w-full h-full object-contain p-1" />
+              <img src="/luxedge-mark.png" alt="Luxedge" width={32} height={32} className="w-full h-full object-contain p-1" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white text-[13px] font-bold leading-tight">Luxie — Style Concierge</p>
@@ -111,6 +120,7 @@ export default function AIAssistant() {
           {/* Input */}
           <div className="p-3 border-t border-gray-100 bg-white shrink-0 flex items-center gap-2">
             <input
+              aria-label="Ask Luxie a question"
               value={input} onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') void send(); }}
               placeholder="Ask about fashion, lingerie, sizing, styling…"

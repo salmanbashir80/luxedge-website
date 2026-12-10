@@ -140,7 +140,7 @@ export const CONTACT_SECTIONS: SiteSection[] = [
       'The product name exactly as it appears on the listing, so we can identify the right item straight away.',
       'What went wrong, and what outcome you are asking for — a replacement, a missing part, or guidance on using the item.',
       'Photos of the item and its packaging for anything that arrived damaged, defective or incorrect.',
-      'For a return: confirmation that the product is unused, unopened and in its original packaging.',
+      'For a return: confirmation that the product is in its original packaging (items opened solely for reasonable inspection remain eligible if damaged or defective).',
     ],
     paragraphs: [
       'If you have already emailed about the same issue, reply on that thread rather than starting a new one — the history stays in one place and we do not ask you to explain it twice.',

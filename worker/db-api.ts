@@ -55,7 +55,7 @@ export const PUBLIC_TABLE_COLUMNS: Record<string, readonly string[]> = {
   product_variants: ['id', 'product_id', 'attributes', 'sku', 'price', 'compare_at_price', 'inventory_qty'],
   coupons: [
     'id', 'code', 'description', 'discount_type', 'discount_value', 'min_cart_value',
-    'eligible_product_ids', 'eligible_category_ids', 'end_at', 'usage_limit', 'used_count',
+    'eligible_product_ids', 'eligible_category_ids', 'end_at', 'usage_limit', 'used_count', 'is_active',
   ],
   store_settings: ['key', 'value'],
   store_offers: ['id', 'name', 'offer_type', 'value', 'product_ids', 'category_ids', 'is_active', 'start_at', 'end_at', 'created_at', 'updated_at'],
@@ -143,7 +143,20 @@ export async function handleDbApi(request: Request, url: URL, ctx?: { waitUntil:
       if (!requested.length) return problem(400, 'select must name at least one column');
       for (const col of requested) {
         if (col === '*') return problem(400, 'select=* is not allowed');
-        if (!isPublicColumn(table, col.replace(/^.*\(|\).*$/g, ''))) {
+        const embedMatch = col.match(/^([a-z_][a-z0-9_]*)\(([^)]+)\)$/);
+        if (embedMatch) {
+          const [, relTable, relCols] = embedMatch;
+          if (!PUBLIC_TABLES.includes(relTable)) {
+            return problem(400, `Embedded relation not public: ${relTable}`);
+          }
+          for (const rc of relCols.split(',').map((s) => s.trim()).filter(Boolean)) {
+            if (!isPublicColumn(relTable, rc)) {
+              return problem(400, `Column not public on ${relTable}: ${rc}`);
+            }
+          }
+          continue;
+        }
+        if (!isPublicColumn(table, col)) {
           return problem(400, `Column not public on ${table}: ${col}`);
         }
       }
@@ -164,7 +177,19 @@ export async function handleDbApi(request: Request, url: URL, ctx?: { waitUntil:
     }
   }
 
-  const rows = await readPostgrestPath<Record<string, unknown>>(`${table}${url.search}`);
+  // Server-enforced public visibility predicates (mirrors Supabase anon RLS so
+  // unauthenticated callers cannot enumerate draft/archived products, posts,
+  // media videos, or inactive coupons via /api/db/*).
+  const queryParams = new URLSearchParams(url.searchParams);
+  if (table === 'products') {
+    queryParams.set('status', 'in.(active,published)');
+  } else if (table === 'blog_posts' || table === 'media_videos') {
+    queryParams.set('status', 'eq.published');
+  } else if (table === 'coupons') {
+    queryParams.set('is_active', 'eq.1');
+  }
+
+  const rows = await readPostgrestPath<Record<string, unknown>>(`${table}?${queryParams.toString()}`);
   if (rows === null) {
     // null means "could not answer truthfully" (see worker/d1/read.ts) — never
     // report that as an empty result.

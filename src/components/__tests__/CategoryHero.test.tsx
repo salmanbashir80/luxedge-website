@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import CategoryHero, { categoryHeroConfig, categoryImageVariant } from '../CategoryHero';
-import { categoryContentFor } from '../../content/categoryContent';
 
 const categories = ["Women's Clothing", "Men's Clothing", 'Dresses and Tops', 'Jeans and Pants', 'Jackets and Outerwear', 'Sneakers and Shoes', 'Handbags and Wallets', 'Jewelry', 'Watches', 'Sunglasses and Accessories'];
 const slugs = ['womens-clothing', 'mens-clothing', 'dresses-and-tops', 'jeans-and-pants', 'jackets-and-outerwear', 'sneakers-and-shoes', 'handbags-and-wallets', 'jewelry', 'watches', 'sunglasses-and-accessories'];

@@ -5,7 +5,7 @@
   "publisherId": "pub-5473713135927706",
   "autoAdsEnabled": false,
   "manualAdsEnabled": false,
-  "adsterraEnabled": false,
+  "adsterraEnabled": true,
   "density": "balanced",
   "showAdsOnMobile": true,
   "mobileDensity": "balanced",

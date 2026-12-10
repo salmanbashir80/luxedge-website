@@ -18,6 +18,18 @@ export default function WelcomePopup() {
     setOpen(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        try { localStorage.setItem(STORE_KEY, '1'); } catch { /* storage is optional */ }
+        setOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   const dismiss = () => {
     try { localStorage.setItem(STORE_KEY, '1'); } catch { /* storage is optional */ }
     setOpen(false);
@@ -114,8 +126,9 @@ export default function WelcomePopup() {
             </div>
           ) : (
             <>
-              <label className="block text-[12px] font-semibold text-gray-700 mb-1.5">Enter your email for the 10% code</label>
+              <label htmlFor="welcome-popup-email" className="block text-[12px] font-semibold text-gray-700 mb-1.5">Enter your email for the 10% code</label>
               <input
+                id="welcome-popup-email"
                 type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com"
                 onKeyDown={(e) => { if (e.key === 'Enter') void claim(); }}
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-200 focus:border-[#1E4636] transition-all"
@@ -133,7 +146,7 @@ export default function WelcomePopup() {
                 <input type="checkbox" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} className="mt-0.5 accent-[#1E4636]" />
                 <span>I would like to receive Luxedge product updates and offers. You can unsubscribe anytime.</span>
               </label>
-              <p className="text-[11px] text-gray-400 mt-2 text-center flex items-center justify-center gap-1">
+              <p className="text-[11px] text-gray-500 mt-2 text-center flex items-center justify-center gap-1">
                 <ShieldCheck size={12} className="text-emerald-500" /> Your coupon is available whether or not you subscribe.
               </p>
             </>

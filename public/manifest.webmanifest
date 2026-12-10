@@ -1,14 +1,14 @@
 {
-  "name": "Luxedge — Premium Pet Essentials",
+  "name": "Luxedge — Premium USA Fashion Store",
   "short_name": "Luxedge",
   "id": "/",
-  "description": "Shop practical pet, horse and livestock essentials at Luxedge.",
+  "description": "Shop curated women's and men's fashion, dresses, jackets, handbags, jewelry, watches, and sunglasses at Luxedge.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#FAF8F5",
+  "theme_color": "#1E4636",
   "categories": ["shopping", "lifestyle"],
   "icons": [
     {
@@ -19,7 +19,7 @@
     },
     {
       "src": "/luxedge-mark.png",
-      "sizes": "194x190",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }

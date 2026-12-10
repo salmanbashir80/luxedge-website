@@ -323,7 +323,7 @@ export function rowToProduct(row: ProductRow, categories: CategoryRow[], images:
     .map((i): CatalogImage => ({
       id: i.id,
       productId: i.product_id,
-      url: i.url || i.public_url || '',
+      url: String(i.url || i.public_url || ''),
       altText: i.alt_text || '',
       kind: (i.kind as CatalogImage['kind']) || 'product',
       isPrimary: !!i.is_primary,
@@ -1013,7 +1013,7 @@ export async function saveProductImages(productId: string, images: CatalogImageI
   const primary = images.find((i) => i.isPrimary) || images[0];
   if (primary?.url) {
     try {
-      await db.update('products', productId, { image_url: primary.url, updated_at: new Date().toISOString() });
+      await db.update<{ id: string } & Record<string, unknown>>('products', productId, { image_url: primary.url, updated_at: new Date().toISOString() });
     } catch {
       /* ignore if update fails or table differs */
     }

@@ -215,8 +215,9 @@ async function navStrategy(req) {
     } catch (_) {}
   }
 
-  // If network answered, return it! Never let cache errors block network responses.
-  if (res && (res.ok || res.type === 'opaqueredirect' || res.status < 400)) {
+  // If network answered (including genuine 4xx like 404), return it!
+  // Never substitute the cached homepage for a real 404 response.
+  if (res && (res.ok || res.type === 'opaqueredirect' || res.status < 500)) {
     if (res.ok && cache) {
       try {
         const ct = res.headers.get('content-type') || '';

@@ -12,13 +12,14 @@ import { lookup } from 'node:dns/promises';
 
 const PRIVATE_RANGES: { name: string; test: (ip: string) => boolean }[] = [
   { name: 'loopback', test: (ip) => ip === '127.0.0.1' || ip === '::1' || ip.startsWith('127.') },
-  { name: 'link-local (incl. cloud metadata)', test: (ip) => /^169\.254\./.test(ip) || /^fe80:/i.test(ip) },
+  { name: 'link-local (incl. cloud metadata)', test: (ip) => /^169\.254\./.test(ip) || /^fe[89ab][0-9a-f]:/i.test(ip) },
   { name: 'RFC1918 10/8', test: (ip) => /^10\./.test(ip) },
   { name: 'RFC1918 172.16/12', test: (ip) => { const m = ip.match(/^172\.(\d+)\./); return !!m && Number(m[1]) >= 16 && Number(m[1]) <= 31; } },
   { name: 'RFC1918 192.168/16', test: (ip) => /^192\.168\./.test(ip) },
   { name: 'CGNAT 100.64/10', test: (ip) => { const m = ip.match(/^100\.(\d+)\./); return !!m && Number(m[1]) >= 64 && Number(m[1]) <= 127; } },
   { name: 'benchmark 198.18/15', test: (ip) => { const m = ip.match(/^198\.(\d+)\./); return !!m && (Number(m[1]) === 18 || Number(m[1]) === 19); } },
-  { name: 'reserved 0.0.0.0', test: (ip) => ip === '0.0.0.0' },
+  { name: 'reserved 0/8 or ::', test: (ip) => ip === '::' || ip === '0:0:0:0:0:0:0:0' || /^0\./.test(ip) },
+  { name: 'multicast/reserved 224+', test: (ip) => { const m = ip.match(/^(\d+)\./); return !!m && Number(m[1]) >= 224; } },
   { name: 'ULA fc00::/7', test: (ip) => /^fc[0-9a-f]{2}:/i.test(ip) || /^fd[0-9a-f]{2}:/i.test(ip) },
 ];
 
@@ -29,7 +30,13 @@ const BLOCKED_HOSTS = new Set([
 
 /** True when the given IP literal must never be fetched by the server. */
 export function isBlockedIp(ip: string): boolean {
-  const clean = ip.trim().toLowerCase();
+  let clean = ip.trim().toLowerCase();
+  // Unwrap IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1 or ::ffff:169.254.169.254)
+  if (clean.startsWith('::ffff:')) {
+    const mapped = clean.slice('::ffff:'.length);
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(mapped)) clean = mapped;
+    else return true;
+  }
   return PRIVATE_RANGES.some((r) => r.test(clean));
 }
 

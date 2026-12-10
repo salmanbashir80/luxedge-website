@@ -1,0 +1,293 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { getConsent, type ConsentChoice } from '../lib/consent';
+import { getCachedEffectiveConfig, isExcludedPath, type PlacementKey } from '../lib/marketing';
+import AdSenseAd from './AdSenseAd';
+
+// ============================================================================
+// LUXEDGE — DEDICATED RESERVED SPONSORED AD ZONES (Zero-CLS, Lazy-Loaded)
+//
+// Design & safety guarantees:
+//   1. Fixed responsive min-height + CSS `contain: layout style` + `isolation:
+//      isolate` so surrounding content never jumps (0 CLS) and ad creatives can
+//      never escape z-index stacking to cover buttons, nav, or checkout.
+//   2. Strictly lazy-loaded via IntersectionObserver (rootMargin: 250px) so
+//      below-the-fold ad scripts never compete with LCP / FCP.
+//   3. Consent-gated: honors `src/lib/consent.ts` and listens for the
+//      `luxedge-consent` event; zero third-party ad requests fire before
+//      consent is accepted, and declined visitors see no ad slots at all.
+//   4. Route-gated: never mounts on /cart, /checkout, /login, /signup, /admin,
+//      /orders, or /blog/write.
+//   5. Popunder-free: uses ONLY the Adsterra Native Banner container unit
+//      (`pl25509212` / `container-11967f6c35e05352ed496c96f6d8ddf4`) and keeps
+//      existing `<AdSenseAd />` slots working alongside it.
+// ============================================================================
+
+export type AdZoneId =
+  | 'home_in_feed'
+  | 'shop_between_rows'
+  | 'product_below_details'
+  | 'blog_after_intro'
+  | 'blog_mid_article';
+
+export interface AdZoneSpec {
+  id: AdZoneId;
+  /** Accessible landmark label. */
+  ariaLabel: string;
+  /** Responsive min-height classes for the inner ad canvas (prevents CLS). */
+  canvasMinHeightClass: string;
+  /** Responsive outer wrapper spacing/width classes. */
+  wrapperClass: string;
+  /** Existing AdSense manual placement key that shares this reserved zone. */
+  adsensePlacement: PlacementKey;
+  /** Whether this zone claims the primary Adsterra Native Banner container. */
+  primaryNative: boolean;
+}
+
+export const AD_ZONE_SPECS: Record<AdZoneId, AdZoneSpec> = {
+  home_in_feed: {
+    id: 'home_in_feed',
+    ariaLabel: 'Sponsored in-feed recommendations',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[206px] lg:min-h-[196px]',
+    wrapperClass: 'mt-8 sm:mt-10',
+    adsensePlacement: 'home_between_sections',
+    primaryNative: true,
+  },
+  shop_between_rows: {
+    id: 'shop_between_rows',
+    ariaLabel: 'Sponsored collection spotlight',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[196px] lg:min-h-[176px]',
+    wrapperClass: 'my-6 sm:my-8',
+    adsensePlacement: 'shop_after_row',
+    primaryNative: true,
+  },
+  product_below_details: {
+    id: 'product_below_details',
+    ariaLabel: 'Sponsored partner showcase',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[206px] lg:min-h-[196px]',
+    wrapperClass: 'mt-8 sm:mt-10',
+    adsensePlacement: 'product_below_info',
+    primaryNative: true,
+  },
+  blog_after_intro: {
+    id: 'blog_after_intro',
+    ariaLabel: 'Sponsored editorial placement',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[206px]',
+    wrapperClass: 'my-6 sm:my-7',
+    adsensePlacement: 'blog_in_article',
+    primaryNative: true,
+  },
+  blog_mid_article: {
+    id: 'blog_mid_article',
+    ariaLabel: 'Sponsored mid-article placement',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[206px]',
+    wrapperClass: 'my-7 sm:my-8',
+    adsensePlacement: 'blog_in_article',
+    primaryNative: false,
+  },
+};
+
+// Existing Adsterra Native Banner integration (from AdminSection.tsx:2635-2636).
+// Popunder / Social Bar (pl25509888) is intentionally NOT used and is actively blocked.
+const PRIMARY_NATIVE_SCRIPT =
+  'https://pl25509212.profitableratecpmnetwork.com/11967f6c35e05352ed496c96f6d8ddf4/invoke.js';
+const PRIMARY_NATIVE_CONTAINER_ID = 'container-11967f6c35e05352ed496c96f6d8ddf4';
+
+// Optional secondary native banner zone for multi-slot pages (e.g. blog_mid_article)
+// so two slots on the same article never create duplicate DOM IDs.
+const SECONDARY_NATIVE_SCRIPT = (import.meta.env.VITE_ADSTERRA_MID_SCRIPT || '').trim();
+const SECONDARY_NATIVE_CONTAINER_ID = (import.meta.env.VITE_ADSTERRA_MID_CONTAINER || '').trim();
+
+const BLOCKED_POPUNDER_SNIPPET = '1e609a1772f1c8ac6a824ff2534ed894';
+
+/** Tracks mounted Adsterra container IDs so two slots never duplicate an HTML id. */
+const activeContainerIds = new Set<string>();
+
+/** Hard route guard in addition to marketing.ts isExcludedPath(). */
+function isStrictlyBlockedPath(pathname: string): boolean {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/cart') ||
+    pathname.startsWith('/checkout') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/signup') ||
+    pathname.startsWith('/orders') ||
+    pathname === '/blog/write'
+  ) {
+    return true;
+  }
+  return isExcludedPath(pathname, getCachedEffectiveConfig());
+}
+
+/** Ensure popunder / social-bar scripts are never active on the page. */
+function purgePopunderScripts(): void {
+  if (typeof document === 'undefined') return;
+  document.getElementById('adsterra-social-pop')?.remove();
+  document.querySelectorAll(`script[src*="${BLOCKED_POPUNDER_SNIPPET}"]`).forEach((el) => el.remove());
+}
+
+interface SponsoredAdZoneProps {
+  zone: AdZoneId;
+  className?: string;
+  /** Set false when the page already mounts the paired <AdSenseAd /> elsewhere. */
+  includeAdSense?: boolean;
+}
+
+export default function SponsoredAdZone({
+  zone,
+  className = '',
+  includeAdSense = true,
+}: SponsoredAdZoneProps) {
+  const spec = AD_ZONE_SPECS[zone];
+  const { pathname } = useLocation();
+  const rootRef = useRef<HTMLElement>(null);
+  const nativeMountRef = useRef<HTMLDivElement>(null);
+
+  const [consent, setConsentState] = useState<ConsentChoice>(() =>
+    typeof window !== 'undefined' ? getConsent() : null,
+  );
+  const [inView, setInView] = useState(false);
+  const [ownsNativeId, setOwnsNativeId] = useState<string | null>(null);
+
+  const blocked = isStrictlyBlockedPath(pathname);
+
+  // Sync with the existing CookieConsent banner (`luxedge-consent` custom event).
+  useEffect(() => {
+    const sync = () => setConsentState(getConsent());
+    sync();
+    window.addEventListener('luxedge-consent', sync);
+    return () => window.removeEventListener('luxedge-consent', sync);
+  }, []);
+
+  // Claim a unique native container ID for this mounted zone (prevents duplicate DOM IDs).
+  useEffect(() => {
+    if (blocked || consent === 'declined') {
+      setOwnsNativeId(null);
+      return;
+    }
+    const candidateId = spec.primaryNative
+      ? PRIMARY_NATIVE_CONTAINER_ID
+      : SECONDARY_NATIVE_CONTAINER_ID && SECONDARY_NATIVE_SCRIPT
+        ? SECONDARY_NATIVE_CONTAINER_ID
+        : null;
+
+    if (!candidateId || activeContainerIds.has(candidateId)) {
+      setOwnsNativeId(null);
+      return;
+    }
+
+    activeContainerIds.add(candidateId);
+    setOwnsNativeId(candidateId);
+    return () => {
+      activeContainerIds.delete(candidateId);
+    };
+  }, [blocked, consent, spec.primaryNative, pathname]);
+
+  // Lazy-load trigger: wait until the reserved slot is within 250px of the viewport.
+  useEffect(() => {
+    if (blocked || consent === 'declined') return;
+    const el = rootRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px', threshold: 0.01 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [blocked, consent, pathname]);
+
+  // Inject the Adsterra Native Banner invoke.js ONLY when:
+  //   - route is eligible (never checkout/cart/admin/auth)
+  //   - visitor has accepted consent
+  //   - slot has scrolled within 250px of the viewport (below-the-fold lazy load)
+  //   - this slot uniquely owns the native container ID
+  useEffect(() => {
+    purgePopunderScripts();
+    if (blocked || consent !== 'accepted' || !inView || !ownsNativeId) return;
+    const mount = nativeMountRef.current;
+    if (!mount) return;
+
+    const scriptSrc =
+      ownsNativeId === PRIMARY_NATIVE_CONTAINER_ID ? PRIMARY_NATIVE_SCRIPT : SECONDARY_NATIVE_SCRIPT;
+    if (!scriptSrc) return;
+
+    if (mount.querySelector('script[data-luxedge-native-ad]')) return;
+
+    const s = document.createElement('script');
+    s.async = true;
+    s.setAttribute('data-cfasync', 'false');
+    s.setAttribute('data-luxedge-native-ad', zone);
+    s.src = scriptSrc;
+    mount.appendChild(s);
+
+    return () => {
+      s.remove();
+    };
+  }, [blocked, consent, inView, ownsNativeId, zone]);
+
+  // Never render on excluded routes or when the visitor explicitly declined cookies/ads.
+  if (blocked || consent === 'declined') return null;
+
+  return (
+    <aside
+      ref={rootRef}
+      aria-label={spec.ariaLabel}
+      data-ad-zone={zone}
+      className={`sponsored-ad-zone ${spec.wrapperClass} ${className}`}
+    >
+      {/* Top gold editorial hairline */}
+      <div
+        aria-hidden="true"
+        className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#C5A880]/75 to-transparent"
+      />
+
+      {/* Dark emerald header strip with tasteful 'Sponsored' label */}
+      <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[#143023] border-b border-[#C5A880]/20">
+        <span className="inline-flex items-center gap-2 text-[10px] font-brand font-bold uppercase tracking-[0.22em] text-[#C5A880]">
+          <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#C5A880] inline-block" />
+          Sponsored
+        </span>
+        <span className="text-[10px] tracking-[0.14em] uppercase text-white/60">
+          Luxedge Partner Picks
+        </span>
+      </div>
+
+      {/* Fixed-height reserved canvas (prevents layout shift before & after ad render) */}
+      <div
+        className={`sponsored-ad-zone__canvas relative w-full flex flex-col items-center justify-center px-3 py-4 sm:px-5 sm:py-5 bg-gradient-to-b from-[#FAF8F5] to-white ${spec.canvasMinHeightClass}`}
+      >
+        {/* Subtle emerald-gold editorial inner frame (no overlapping text that could clash with transparent creatives) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2.5 sm:inset-3 rounded-xl border border-[#1E4636]/10 bg-[radial-gradient(circle_at_50%_0%,rgba(197,168,128,0.08),transparent_65%)]"
+        />
+
+        {/* Native Banner mount (unique container ID, lazy-loaded below the fold) */}
+        <div ref={nativeMountRef} className="relative z-10 w-full max-w-5xl flex items-center justify-center">
+          {ownsNativeId ? (
+            <div
+              id={ownsNativeId}
+              className="w-full min-h-[160px] flex items-center justify-center overflow-hidden"
+            />
+          ) : null}
+        </div>
+
+        {/* Preserve existing AdSense manual placement support inside the same reserved frame */}
+        {includeAdSense && (
+          <div className="relative z-10 w-full max-w-5xl">
+            <AdSenseAd placement={spec.adsensePlacement} className="!my-0" />
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

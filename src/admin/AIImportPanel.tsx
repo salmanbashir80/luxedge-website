@@ -110,10 +110,12 @@ export function AIImportPanel() {
   const addLog = (msg: string, ok=true) => setProgress(p => [...p, {msg, ok}]);
 
   const startTimer = () => {
+    clearInterval(timerRef.current);
     const t0 = Date.now();
     timerRef.current = setInterval(() => setElapsed(Math.floor((Date.now()-t0)/1000)), 200);
   };
   const stopTimer = () => { clearInterval(timerRef.current); };
+  useEffect(() => () => { clearInterval(timerRef.current); }, []);
 
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const text = e.clipboardData.getData('text');
