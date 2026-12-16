@@ -677,8 +677,11 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
       }
       return assetRes;
     }
-    const indexRes = await env.ASSETS.fetch(new Request(url.origin + '/', request));
-    if (request.method === 'GET' && indexRes.ok) {
+    const isPageMethod = request.method === 'GET' || request.method === 'HEAD';
+    const indexRes = await env.ASSETS.fetch(
+      new Request(url.origin + '/', isPageMethod ? { method: 'GET', headers: request.headers } : request),
+    );
+    if (isPageMethod && indexRes.ok) {
       // Read the shell once and ALWAYS return a fresh Response — the original
       // response body is consumed by text(), so returning it would 500.
       const html = await indexRes.text();
@@ -694,7 +697,7 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
         if ('redirect' in injected) {
           return Response.redirect(new URL(injected.redirect + url.search, url.origin).toString(), 301);
         }
-        return new Response(injected.html, {
+        return new Response(request.method === 'HEAD' ? null : injected.html, {
           status: injected.status,
           headers: {
             'content-type': 'text/html; charset=utf-8',
@@ -702,7 +705,7 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
           },
         });
       }
-      return new Response(html, {
+      return new Response(request.method === 'HEAD' ? null : html, {
         status: indexRes.status,
         headers: {
           'content-type': 'text/html; charset=utf-8',

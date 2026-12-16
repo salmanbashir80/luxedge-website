@@ -17,7 +17,7 @@
 export const NAV_PATHS = {
   home: '/',
   shop: '/shop',
-  deals: '/shop?q=deal',
+  deals: '/shop?max=40',
   blog: '/blog',
   about: '/about',
   contact: '/contact',
@@ -73,60 +73,53 @@ export const STRIP_NAV: { all: NavLink; items: (NavLink & { megaKey?: string })[
   items: [
     { label: 'Women', to: NAV_PATHS.womensClothing, megaKey: 'Women' },
     { label: 'Men', to: NAV_PATHS.mensClothing, megaKey: 'Men' },
+    { label: 'Dresses & Tops', to: NAV_PATHS.dressesTops },
     { label: 'Outerwear', to: NAV_PATHS.outerwear },
-    { label: 'Shoes', to: NAV_PATHS.footwear },
-    { label: 'Handbags', to: NAV_PATHS.handbags },
-    { label: 'Jewelry', to: NAV_PATHS.jewelry },
-    { label: 'Accessories', to: NAV_PATHS.accessories },
-    { label: 'Blog', to: NAV_PATHS.blog },
+    { label: 'Blog & Guides', to: NAV_PATHS.blog },
     { label: 'About', to: NAV_PATHS.about },
+    { label: 'Contact', to: NAV_PATHS.contact },
   ],
-  deals: { label: 'Deals', to: NAV_PATHS.deals },
+  deals: { label: 'Under $40', to: NAV_PATHS.deals },
 };
 
 /**
  * Panels open from the strip. Paired labels that opened one category were
  * merged into a single label, so no two links in a panel lead to the same page.
+ * Only active, stocked collections and real style guides are linked in primary
+ * navigation so visitors and reviewers never hit empty 0-product pages.
  */
 export const MEGA_MENU: MegaPanel[] = [
   {
     label: 'Women', to: NAV_PATHS.womensClothing,
     groups: [
-      { title: 'Clothing', links: [{ label: "Women's Clothing", to: NAV_PATHS.womensClothing }, { label: 'Dresses and Tops', to: NAV_PATHS.dressesTops }, { label: 'Jeans and Pants', to: NAV_PATHS.jeansPants }, { label: 'Lingerie & Intimates', to: NAV_PATHS.lingerieIntimates }] },
+      { title: 'Shop Women', links: [{ label: "Women's Clothing", to: NAV_PATHS.womensClothing }, { label: 'Dresses and Tops', to: NAV_PATHS.dressesTops }] },
       { title: 'Outerwear', links: [{ label: 'Jackets and Outerwear', to: NAV_PATHS.outerwear }] },
-      { title: 'Shoes & Bags', links: [{ label: 'Sneakers and Shoes', to: NAV_PATHS.footwear }, { label: 'Handbags and Wallets', to: NAV_PATHS.handbags }] },
-      { title: 'Jewelry & Beauty', links: [{ label: 'Jewelry', to: NAV_PATHS.jewelry }, { label: 'Watches', to: NAV_PATHS.watches }, { label: 'Makeup & Beauty', to: NAV_PATHS.makeupBeauty }] },
+      { title: 'Style & Care', links: [{ label: 'Buying & Styling Guides', to: NAV_PATHS.blog }, { label: 'Under $40 Finds', to: NAV_PATHS.deals }] },
     ],
   },
   {
     label: 'Men', to: NAV_PATHS.mensClothing,
     groups: [
-      { title: 'Clothing', links: [{ label: "Men's Clothing", to: NAV_PATHS.mensClothing }, { label: 'Jeans and Pants', to: NAV_PATHS.jeansPants }] },
-      { title: 'Outerwear', links: [{ label: 'Jackets and Outerwear', to: NAV_PATHS.outerwear }] },
-      { title: 'Shoes & Bags', links: [{ label: 'Sneakers and Shoes', to: NAV_PATHS.footwear }, { label: 'Handbags and Wallets', to: NAV_PATHS.handbags }] },
-      { title: 'Watches & Accessories', links: [{ label: 'Watches', to: NAV_PATHS.watches }, { label: 'Sunglasses and Accessories', to: NAV_PATHS.accessories }] },
+      { title: 'Shop Men', links: [{ label: "Men's Clothing", to: NAV_PATHS.mensClothing }, { label: 'Jackets and Outerwear', to: NAV_PATHS.outerwear }] },
+      { title: 'Explore', links: [{ label: 'All Fashion', to: NAV_PATHS.shop }, { label: 'Wardrobe & Care Guides', to: NAV_PATHS.blog }] },
     ],
   },
 ];
 
-/** Mobile drawer: category tiles, then the general links. */
+/** Mobile drawer: active category tiles, then the general links. */
 export const DRAWER_NAV: { tiles: NavLink[]; links: (NavLink & { highlight?: boolean })[] } = {
   tiles: [
-    { label: "👗 Women's Clothing", to: NAV_PATHS.womensClothing },
-    { label: "👔 Men's Clothing", to: NAV_PATHS.mensClothing },
-    { label: '💍 Fine Jewelry', to: NAV_PATHS.jewelry },
-    { label: '💋 Lingerie & Intimates', to: NAV_PATHS.lingerieIntimates },
-    { label: '🧥 Outerwear', to: NAV_PATHS.outerwear },
-    { label: '👟 Sneakers & Shoes', to: NAV_PATHS.footwear },
-    { label: '👜 Handbags & Wallets', to: NAV_PATHS.handbags },
-    { label: '🕶️ Sunglasses & Accessories', to: NAV_PATHS.accessories },
+    { label: "Women's Clothing", to: NAV_PATHS.womensClothing },
+    { label: "Men's Clothing", to: NAV_PATHS.mensClothing },
+    { label: 'Dresses & Tops', to: NAV_PATHS.dressesTops },
+    { label: 'Jackets & Outerwear', to: NAV_PATHS.outerwear },
   ],
   links: [
     { label: 'Shop All Products', to: NAV_PATHS.shop },
     { label: 'Style Guides & Blog', to: NAV_PATHS.blog },
     { label: 'About Us', to: NAV_PATHS.about },
     { label: 'Contact & Help', to: NAV_PATHS.contact },
-    { label: '🔥 Special Deals', to: NAV_PATHS.deals, highlight: true },
+    { label: 'Under $40 Finds', to: NAV_PATHS.deals, highlight: true },
   ],
 };
 
@@ -139,15 +132,8 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[]; paymentsNote?: b
       { label: "Women's Clothing", to: NAV_PATHS.womensClothing },
       { label: "Men's Clothing", to: NAV_PATHS.mensClothing },
       { label: 'Dresses and Tops', to: NAV_PATHS.dressesTops },
-      { label: 'Jeans and Pants', to: NAV_PATHS.jeansPants },
       { label: 'Jackets and Outerwear', to: NAV_PATHS.outerwear },
-      { label: 'Sneakers and Shoes', to: NAV_PATHS.footwear },
-      { label: 'Handbags and Wallets', to: NAV_PATHS.handbags },
-      { label: 'Jewelry', to: NAV_PATHS.jewelry },
-      { label: 'Watches', to: NAV_PATHS.watches },
-      { label: 'Sunglasses and Accessories', to: NAV_PATHS.accessories },
-      { label: 'Lingerie and Intimates', to: NAV_PATHS.lingerieIntimates },
-      { label: 'Makeup and Beauty', to: NAV_PATHS.makeupBeauty },
+      { label: 'Under $40 Finds', to: NAV_PATHS.deals },
     ],
   },
   {

@@ -63,9 +63,8 @@ export const HOME_SECTIONS: SiteSection[] = [
     links: [
       { label: "Women's Clothing", href: '/category/womens-clothing' },
       { label: "Men's Clothing", href: '/category/mens-clothing' },
+      { label: 'Dresses and Tops', href: '/category/dresses-and-tops' },
       { label: 'Jackets and Outerwear', href: '/category/jackets-and-outerwear' },
-      { label: 'Sneakers and Shoes', href: '/category/sneakers-and-shoes' },
-      { label: 'Sunglasses and Accessories', href: '/category/sunglasses-and-accessories' },
     ],
   },
   {

@@ -17,8 +17,18 @@ import { readFileSync } from 'node:fs';
 import { PRODUCT_CONTENT, NEEDS_OWNER_EVIDENCE, productContentFor } from '../productContent';
 import { isLinkablePublicPath, setBlogPublicForTesting } from '../reviewHolds';
 
-/** The eight guides live in the CMS as of this change. */
+/** Live guides in the CMS (fashion editorial corpus + legacy entries). */
 const LIVE_BLOG_SLUGS = new Set([
+  'womens-outfit-styling-guide-everyday-elevated',
+  'lingerie-sizing-and-fit-guide',
+  'evening-dresses-and-occasion-styling-guide',
+  'mens-capsule-wardrobe-essentials',
+  'handbag-selection-wardrobe-matching-guide',
+  'jewelry-layering-and-accessories-styling',
+  'essential-makeup-and-beauty-routine-guide',
+  'delicate-fabric-care-satin-lace-silk',
+  'how-to-choose-a-midi-dress',
+  'how-to-care-for-a-leather-jacket',
   'best-bird-feeder-buyers-guide',
   'horse-fly-mask-buyers-guide',
   'horse-grooming-kit-buyers-guide',

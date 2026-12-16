@@ -866,6 +866,12 @@ function inject(html: string, meta: RouteMeta): string {
   if (!isHomeCanonical) {
     out = out.replace(/\s*<link rel="preload" as="image" href="\/images\/fashion\/women-clothing\.jpg"[^>]*\/>/, '');
   }
+  // Keep AdSense ad-delivery script off noindex / 404 / utility / empty pages
+  // (Google Publisher Policies prohibit ad code on error or non-content screens),
+  // while keeping <meta name="google-adsense-account"> for site ownership.
+  if (meta.noindex) {
+    out = out.replace(/\s*<script[^>]*id="adsbygoogle-script"[\s\S]*?<\/script>/i, '');
+  }
   if (meta.jsonLd) {
     const blocks = Array.isArray(meta.jsonLd) ? meta.jsonLd : [meta.jsonLd];
     const script = blocks
@@ -1145,7 +1151,7 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
     `<h1>${esc(cat.name)}</h1>`,
     `<p>${esc(desc)}</p>`,
     `<h2>Choosing ${esc(cat.name.toLowerCase())}</h2>`,
-    `<p>Start with the task you need to complete, then compare the listed dimensions, materials, availability, and delivery details before choosing.</p>`,
+    `<p>Start with the fit and occasion you are dressing for, then compare the listed dimensions, materials, availability, and delivery details before choosing.</p>`,
   );
   if (content && content.considerations.length) {
     parts.push(`<h2>What to look for in ${esc(cat.name.toLowerCase())}</h2>`);
@@ -1161,6 +1167,19 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
       .map((p) => `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a></li>`)
       .join('');
     parts.push(`<ul>${items}</ul>`);
+  } else {
+    parts.push(
+      `<h2>Explore stocked collections</h2>`,
+      `<p>New ${esc(cat.name.toLowerCase())} pieces are currently being curated. In the meantime, browse our available collections:</p>`,
+      `<ul>` +
+        `<li><a href="/shop">Shop all fashion</a></li>` +
+        `<li><a href="/category/womens-clothing">Women’s Clothing</a></li>` +
+        `<li><a href="/category/mens-clothing">Men’s Clothing</a></li>` +
+        `<li><a href="/category/dresses-and-tops">Dresses and Tops</a></li>` +
+        `<li><a href="/category/jackets-and-outerwear">Jackets and Outerwear</a></li>` +
+        `<li><a href="/blog">Style &amp; Care Guides</a></li>` +
+      `</ul>`,
+    );
   }
   return html.replace('<div id="ssr-body"></div>', `<article>${parts.join('\n')}</article>`);
 }
@@ -1264,24 +1283,19 @@ export function injectHomeBody(html: string, products?: ProductRow[] | null): st
     `<p>Shop by category</p>`,
     `<h2>Shop by department</h2>`,
     `<ul>` +
-      `<li><a href="/category/womens-clothing">Women</a></li>` +
-      `<li><a href="/category/mens-clothing">Men</a></li>` +
-      `<li><a href="/category/sneakers-and-shoes">Shoes</a></li>` +
-      `<li><a href="/category/jewelry">Jewelry</a></li>` +
-      `<li><a href="/category/watches">Watches</a></li>` +
+      `<li><a href="/category/womens-clothing">Women’s Clothing</a></li>` +
+      `<li><a href="/category/mens-clothing">Men’s Clothing</a></li>` +
+      `<li><a href="/category/dresses-and-tops">Dresses &amp; Tops</a></li>` +
+      `<li><a href="/category/jackets-and-outerwear">Jackets &amp; Outerwear</a></li>` +
       `</ul>`,
     `<p>Browse</p>`,
-    `<h2>Popular Categories</h2>`,
+    `<h2>Popular Destinations</h2>`,
     `<ul>` +
       `<li><a href="/shop">Shop all products</a></li>` +
-      `<li><a href="/category/dresses-and-tops">Dresses &amp; tops</a></li>` +
-      `<li><a href="/category/jeans-and-pants">Jeans &amp; pants</a></li>` +
-      `<li><a href="/category/jackets-and-outerwear">Jackets &amp; outerwear</a></li>` +
-      `<li><a href="/category/handbags-and-wallets">Handbags &amp; wallets</a></li>` +
-      `<li><a href="/category/sunglasses-and-accessories">Sunglasses &amp; accessories</a></li>` +
-      `<li><a href="/category/makeup-and-beauty">Makeup &amp; beauty</a></li>` +
-      `<li><a href="/category/womens-clothing">Women’s clothing</a></li>` +
-      `<li><a href="/category/mens-clothing">Men’s clothing</a></li>` +
+      `<li><a href="/blog">Style &amp; care guides</a></li>` +
+      `<li><a href="/about">About Luxedge</a></li>` +
+      `<li><a href="/shipping-policy">Shipping policy</a></li>` +
+      `<li><a href="/returns">Returns &amp; replacements</a></li>` +
       `</ul>`,
     ...renderSiteSections(HOME_SECTIONS),
     ...renderSiteFaq(HOME_FAQ),
@@ -1376,28 +1390,36 @@ async function injectSitemapBody(html: string): Promise<string> {
  * commerce-ready products (crawlers reach every product from the hub page
  * without depending on per-category JS rendering). Mirrors injectCategoryBody. */
 async function injectShopBody(html: string): Promise<string> {
-  const cats = [
-    ['Women’s Clothing', '/category/womens-clothing'], ['Men’s Clothing', '/category/mens-clothing'],
-    ['Dresses & Tops', '/category/dresses-and-tops'], ['Lingerie & Intimates', '/category/lingerie-and-intimates'],
-    ['Jeans & Pants', '/category/jeans-and-pants'], ['Jackets & Outerwear', '/category/jackets-and-outerwear'],
-    ['Sneakers & Shoes', '/category/sneakers-and-shoes'], ['Handbags & Wallets', '/category/handbags-and-wallets'],
-    ['Jewelry', '/category/jewelry'], ['Watches', '/category/watches'],
-    ['Sunglasses & Accessories', '/category/sunglasses-and-accessories'], ['Makeup & Beauty', '/category/makeup-and-beauty'],
+  const products = await getProducts();
+  const ready = products
+    ? products.filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p))
+    : [];
+  const populatedSlugs = new Set(
+    ready
+      .map((p) => (p.categories?.name ? categorySlugFor(p.categories.name) : null))
+      .filter((s): s is string => !!s),
+  );
+  const allCats: [string, string, string][] = [
+    ['Women’s Clothing', 'womens-clothing', '/category/womens-clothing'],
+    ['Men’s Clothing', 'mens-clothing', '/category/mens-clothing'],
+    ['Dresses & Tops', 'dresses-and-tops', '/category/dresses-and-tops'],
+    ['Jackets & Outerwear', 'jackets-and-outerwear', '/category/jackets-and-outerwear'],
   ];
-  const links = cats.map(([label, to]) => `<li><a href="${esc(to)}">${esc(label)}</a></li>`).join('');
+  const visibleCats = populatedSlugs.size > 0
+    ? allCats.filter(([, slug]) => populatedSlugs.has(slug))
+    : allCats;
+  const links = (visibleCats.length > 0 ? visibleCats : allCats)
+    .map(([label, , to]) => `<li><a href="${esc(to)}">${esc(label)}</a></li>`)
+    .join('');
   const parts: string[] = [
     `<h1>Shop All Fashion</h1>`,
-    `<p>Handpicked for quality, comfort, and value. Browse by category below.</p>`,
-    `<h2>Categories</h2>`,
+    `<p>Browse curated women’s and men’s apparel, seasonal dresses, knitwear, and genuine leather outerwear shipped to US addresses. Every listing states transparent USD pricing, current stock status, and US delivery estimates.</p>`,
+    `<h2>Active Collections</h2>`,
     `<ul>${links}</ul>`,
   ];
-  const products = await getProducts();
-  if (products) {
-    const ready = products.filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p)).slice(0, 60);
-    if (ready.length > 0) {
-      const items = ready.map((p) => `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a></li>`).join('');
-      parts.push(`<h2>All Products</h2>`, `<ul>${items}</ul>`);
-    }
+  if (ready.length > 0) {
+    const items = ready.slice(0, 60).map((p) => `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a></li>`).join('');
+    parts.push(`<h2>All Products</h2>`, `<ul>${items}</ul>`);
   }
   return html.replace('<div id="ssr-body"></div>', `<article>${parts.join('\n')}</article>`);
 }

@@ -2398,7 +2398,7 @@ function HomePage() {
               </h1>
 
               <p className="text-sm sm:text-base text-gray-700 leading-relaxed max-w-xl mx-auto lg:mx-0 font-normal">
-                Discover exquisite designer dresses, tailored outerwear, handcrafted leather goods, and statement fine jewelry crafted for discerning taste. Shipped fast and reliably across the United States.
+                Discover curated dresses, blouses, knitwear, and genuine leather outerwear selected for everyday wear and seasonal occasions. Clear pricing and tracked shipping across the United States.
               </p>
 
               {/* Action Buttons */}
@@ -2468,8 +2468,8 @@ function HomePage() {
                     <Stars01 size={15} className="text-black" />
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-amber-200 leading-tight">The Designer Atelier</p>
-                    <p className="text-[10px] text-white/90 leading-tight">Modern Tailoring, Silk Dresses &amp; Artisan Goods</p>
+                    <p className="text-xs font-bold text-amber-200 leading-tight">Curated Seasonal Edit</p>
+                    <p className="text-[10px] text-white/90 leading-tight">Dresses, Knitwear &amp; Leather Outerwear</p>
                   </div>
                 </div>
               </div>
@@ -2488,51 +2488,51 @@ function HomePage() {
           
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
             <div>
-              <span className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase">Haute Couture &amp; Fine Living</span>
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">The Runway &amp; Designer Atelier</h2>
-              <p className="text-xs sm:text-sm text-neutral-400 mt-1 max-w-xl">Curated chiffon evening gowns, wool tailored coats, pebble leather handbags, and radiant artisan jewelry.</p>
+              <span className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase">Curated Collections</span>
+              <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Featured Wardrobe Collections</h2>
+              <p className="text-xs sm:text-sm text-neutral-400 mt-1 max-w-xl">Explore stocked seasonal pieces across dresses, leather jackets, knitwear, and everyday staples.</p>
             </div>
             <Link
               to="/shop"
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-300 hover:text-amber-200 transition-colors group"
             >
-              Explore Runway Looks <ArrowRight strokeWidth={2} size={15} className="transition-transform group-hover:translate-x-1" />
+              Browse All Fashion <ArrowRight strokeWidth={2} size={15} className="transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             {[
               {
-                title: 'Chiffon & Evening Gowns',
-                tag: 'Pure Silk & Chiffon',
-                desc: 'Flowing silhouettes, pleated ruffles, and delicate botanical prints for elevated evenings.',
-                price: 'From $58.00',
+                title: 'Dresses & Blouses',
+                tag: 'Everyday & Occasion',
+                desc: 'Midi and maxi dresses, puff-sleeve blouses, and structured tops selected for effortless styling.',
+                price: 'From $10.98',
                 to: '/category/dresses-and-tops',
                 img: '/images/fashion/floral-midi-dress.jpg',
               },
               {
-                title: 'Tailored Coats & Trench',
-                tag: 'Warm Luxury Outerwear',
-                desc: 'Double-breasted tailored outerwear engineered in heavyweight wool and trench fabrics.',
-                price: 'From $84.00',
+                title: 'Leather & Winter Outerwear',
+                tag: 'Coats & Moto Jackets',
+                desc: 'Lambskin and sheepskin moto jackets, aviator bombers, and insulated winter parkas.',
+                price: 'From $21.40',
                 to: '/category/jackets-and-outerwear',
                 img: '/images/fashion/jackets-outerwear.jpg',
               },
               {
-                title: 'Handcrafted Leather Bags',
-                tag: 'Pebble Grain Leather',
-                desc: 'Spacious interior compartments, gold hardware, and architectural luxury silhouettes.',
-                price: 'From $68.00',
-                to: '/category/handbags-and-wallets',
-                img: '/images/fashion/structured-tote-bag.jpg',
+                title: "Men's Knitwear & Layers",
+                tag: 'Core Essentials',
+                desc: 'Turtleneck pullovers, corduroy overshirts, and fleece-lined zip jackets built for cooler weather.',
+                price: 'From $12.83',
+                to: '/category/mens-clothing',
+                img: '/images/fashion/men-clothing.jpg',
               },
               {
-                title: 'Fine Artisan Jewelry',
-                tag: '18K Gold & Crystals',
-                desc: 'Hypoallergenic gold-tone layered chains, brilliant tennis bracelets, and pearl adornments.',
-                price: 'From $22.00',
-                to: '/category/jewelry',
-                img: '/images/fashion/jewelry-gold-necklace.jpg',
+                title: "Women's Everyday Staples",
+                tag: 'Seasonal Wardrobe',
+                desc: 'Printed midi skirts, floral sleeveless dresses, and relaxed hoodies for daily rotation.',
+                price: 'From $32.98',
+                to: '/category/womens-clothing',
+                img: '/images/fashion/women-clothing.jpg',
               },
             ].map((card) => (
               <Link
@@ -2584,7 +2584,7 @@ function HomePage() {
             <div>
               <span className="text-xs font-bold tracking-[0.25em] text-neutral-500 uppercase">Curated Catalog</span>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold text-gray-950 mt-1">Shop by Category</h2>
-              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">From designer evening wear and tailored coats to fine jewelry and luxury leather.</p>
+              <p className="text-xs sm:text-sm text-gray-500 mt-0.5">Browse stocked clothing collections, seasonal outerwear, and original styling guides.</p>
             </div>
             <Link
               to="/shop"
@@ -2594,15 +2594,15 @@ function HomePage() {
             </Link>
           </div>
 
-          {/* 6 Category Cards Responsive Grid */}
+          {/* 6 Category Cards Responsive Grid (all active destinations) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {[
-              { name: 'Intimates & Sleepwear', to: '/category/lingerie-and-intimates', img: '/images/fashion/lingerie-red-lace-set.jpg' },
+              { name: "Women's Clothing", to: '/category/womens-clothing', img: '/images/fashion/women-clothing.jpg' },
+              { name: "Men's Clothing", to: '/category/mens-clothing', img: '/images/fashion/men-clothing.jpg' },
               { name: 'Dresses & Tops', to: '/category/dresses-and-tops', img: '/images/fashion/floral-midi-dress.jpg' },
               { name: 'Coats & Outerwear', to: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg' },
-              { name: 'Handbags & Wallets', to: '/category/handbags-and-wallets', img: '/images/fashion/structured-tote-bag.jpg' },
-              { name: 'Jewelry', to: '/category/jewelry', img: '/images/fashion/jewelry-gold-necklace.jpg' },
-              { name: 'Shoes & Heels', to: '/category/sneakers-and-shoes', img: '/images/fashion/sneakers-shoes.jpg' },
+              { name: 'Style & Care Guides', to: '/blog', img: '/images/fashion/handbags-wallets.jpg' },
+              { name: 'Under $40 Finds', to: '/shop?max=40', img: '/images/fashion/tailored-blazer-suit.jpg' },
             ].map((cat) => (
               <Link
                 key={cat.name}
@@ -2635,12 +2635,13 @@ function HomePage() {
         </div>
       </section>
 
-      {/* Dedicated reserved native in-feed ad slot anchored permanently after Shop by Category */}
-      <section id="sponsored-home-infeed" className="py-6 sm:py-8 bg-white border-b border-gray-150">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <SponsoredAdZone zone="home_in_feed" className="!mt-0" />
-        </div>
-      </section>
+      {/* Dedicated reserved native in-feed ad slot anchored after Shop by Category (renders only when an ad network is active) */}
+      <SponsoredAdZone
+        zone="home_in_feed"
+        sectionId="sponsored-home-infeed"
+        sectionClassName="py-6 sm:py-8 bg-white border-b border-gray-150"
+        className="!mt-0"
+      />
 
       {/* ── Search & Style Discovery Strip (Replaces Buyer Guidance) ── */}
       <section id="instant-catalog-search" className="bg-[#FAF8F5] py-8 sm:py-10 border-b border-gray-150">
@@ -2657,7 +2658,7 @@ function HomePage() {
             <input
               value={homeQuery}
               onChange={e => setHomeQuery(e.target.value)}
-              placeholder="Search dresses, jackets, designer bags, intimates, shoes..."
+              placeholder="Search leather jackets, dresses, blouses, sweaters, parkas..."
               aria-label="Search catalog"
               className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-gray-900 placeholder-gray-400 focus:outline-none pr-24"
             />
@@ -2673,12 +2674,12 @@ function HomePage() {
           <div className="flex flex-wrap items-center justify-center gap-2 mt-4 text-xs text-gray-500">
             <span className="font-semibold text-gray-600">Popular:</span>
             {[
-              { label: 'Silk Slip Dresses', q: 'silk dress' },
-              { label: 'Trench Coats', q: 'coat' },
-              { label: 'Tailored Blazers', q: 'blazer' },
-              { label: 'Evening Gowns', q: 'evening maxi' },
-              { label: 'Leather Handbags', q: 'tote handbag' },
-              { label: 'Fine Jewelry', q: 'jewelry' },
+              { label: 'Leather Jackets', q: 'leather' },
+              { label: 'Midi & Maxi Dresses', q: 'dress' },
+              { label: 'Puff Sleeve Blouses', q: 'blouse' },
+              { label: 'Knit Sweaters', q: 'sweater' },
+              { label: 'Winter Parkas', q: 'parka' },
+              { label: 'Corduroy Jackets', q: 'corduroy' },
             ].map(tag => (
               <Link
                 key={tag.label}
@@ -2948,7 +2949,7 @@ function HomePage() {
               <div className="aspect-[16/10] w-full overflow-hidden bg-gray-100">
                 <img
                   src="/images/fashion/dresses-tops.jpg"
-                  alt="Evening Silk Gown & Lingerie"
+                  alt="Evening Dresses & Tailored Apparel"
                   loading="lazy"
                   decoding="async"
                   onError={onImageError}
@@ -2957,12 +2958,12 @@ function HomePage() {
               </div>
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700 mb-1">Couture Tailoring</p>
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700 mb-1">Curated Selection</p>
                   <h3 className="font-serif text-lg sm:text-xl font-bold text-gray-950 mb-1.5">
-                    The Haute Couture Atelier
+                    Thoughtful Wardrobe Curation
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                    Flowing silk slip dresses, sculpted blazers, and luxury wool outerwear tailored with meticulous precision for enduring sophistication.
+                    Every listing highlights silhouettes, seasonal layering ideas, and transparent pricing so you can compare pieces with confidence.
                   </p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-gray-100">
@@ -3023,9 +3024,9 @@ function HomePage() {
               </div>
               <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700 mb-1">Privacy First</p>
+                  <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-amber-700 mb-1">Clear Delivery &amp; Support</p>
                   <h3 className="font-serif text-lg sm:text-xl font-bold text-gray-950 mb-1.5">
-                    Discreet USA Delivery
+                    Tracked USA Delivery
                   </h3>
                   <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                     Every fashion order ships with tracked US delivery and clear shipping updates from dispatch to your doorstep.

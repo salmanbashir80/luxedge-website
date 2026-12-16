@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getConsent, type ConsentChoice } from '../lib/consent';
-import { getCachedEffectiveConfig, isExcludedPath, type PlacementKey } from '../lib/marketing';
+import { getCachedEffectiveConfig, getEffectiveConfig, isExcludedPath, type MarketingConfig, type PlacementKey } from '../lib/marketing';
 import AdSenseAd from './AdSenseAd';
 
 // ============================================================================
@@ -132,12 +132,17 @@ interface SponsoredAdZoneProps {
   className?: string;
   /** Set false when the page already mounts the paired <AdSenseAd /> elsewhere. */
   includeAdSense?: boolean;
+  /** Optional outer section wrapper rendered ONLY when the zone is active. */
+  sectionId?: string;
+  sectionClassName?: string;
 }
 
 export default function SponsoredAdZone({
   zone,
   className = '',
   includeAdSense = true,
+  sectionId,
+  sectionClassName = '',
 }: SponsoredAdZoneProps) {
   const spec = AD_ZONE_SPECS[zone];
   const { pathname } = useLocation();
@@ -147,10 +152,35 @@ export default function SponsoredAdZone({
   const [consent, setConsentState] = useState<ConsentChoice>(() =>
     typeof window !== 'undefined' ? getConsent() : null,
   );
+  const [marketingCfg, setMarketingCfg] = useState<MarketingConfig>(() => getCachedEffectiveConfig());
   const [inView, setInView] = useState(false);
   const [ownsNativeId, setOwnsNativeId] = useState<string | null>(null);
 
+  // Sync effective site-config so pausing Adsterra or disabling manual AdSense
+  // immediately suppresses empty "Sponsored" boxes (required for AdSense review).
+  useEffect(() => {
+    let alive = true;
+    const syncCfg = () => {
+      getEffectiveConfig().then((cfg: MarketingConfig) => {
+        if (alive) setMarketingCfg(cfg);
+      }).catch(() => {});
+    };
+    syncCfg();
+    window.addEventListener('luxedge-marketing-config', syncCfg);
+    return () => {
+      alive = false;
+      window.removeEventListener('luxedge-marketing-config', syncCfg);
+    };
+  }, []);
+
   const blocked = isStrictlyBlockedPath(pathname);
+  const nativeEnabled = marketingCfg.adsterraEnabled === true;
+  const manualAdSenseEnabled =
+    includeAdSense &&
+    marketingCfg.adsenseEnabled === true &&
+    marketingCfg.manualAdsEnabled === true &&
+    marketingCfg.placements[spec.adsensePlacement]?.enabled === true;
+  const zoneEnabled = nativeEnabled || manualAdSenseEnabled;
 
   // Sync with the existing CookieConsent banner (`luxedge-consent` custom event).
   useEffect(() => {
@@ -162,7 +192,7 @@ export default function SponsoredAdZone({
 
   // Claim a unique native container ID for this mounted zone (prevents duplicate DOM IDs).
   useEffect(() => {
-    if (blocked || consent === 'declined') {
+    if (blocked || consent === 'declined' || !nativeEnabled) {
       setOwnsNativeId(null);
       return;
     }
@@ -182,11 +212,11 @@ export default function SponsoredAdZone({
     return () => {
       activeContainerIds.delete(candidateId);
     };
-  }, [blocked, consent, spec.primaryNative, pathname]);
+  }, [blocked, consent, nativeEnabled, spec.primaryNative, pathname]);
 
   // Lazy-load trigger: wait until the reserved slot is within 250px of the viewport.
   useEffect(() => {
-    if (blocked || consent === 'declined') return;
+    if (blocked || consent === 'declined' || !zoneEnabled) return;
     const el = rootRef.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
@@ -204,16 +234,17 @@ export default function SponsoredAdZone({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [blocked, consent, pathname]);
+  }, [blocked, consent, zoneEnabled, pathname]);
 
   // Inject the Adsterra Native Banner invoke.js ONLY when:
+  //   - adsterraEnabled is explicitly true in site-config
   //   - route is eligible (never checkout/cart/admin/auth)
   //   - visitor has accepted consent
   //   - slot has scrolled within 250px of the viewport (below-the-fold lazy load)
   //   - this slot uniquely owns the native container ID
   useEffect(() => {
     purgePopunderScripts();
-    if (blocked || consent !== 'accepted' || !inView || !ownsNativeId) return;
+    if (!nativeEnabled || blocked || consent !== 'accepted' || !inView || !ownsNativeId) return;
     const mount = nativeMountRef.current;
     if (!mount) return;
 
@@ -233,12 +264,14 @@ export default function SponsoredAdZone({
     return () => {
       s.remove();
     };
-  }, [blocked, consent, inView, ownsNativeId, zone]);
+  }, [nativeEnabled, blocked, consent, inView, ownsNativeId, zone]);
 
-  // Never render on excluded routes or when the visitor explicitly declined cookies/ads.
-  if (blocked || consent === 'declined') return null;
+  // Never render on excluded routes, when cookies/ads are declined, or when
+  // neither Adsterra nor a manual AdSense slot is active (prevents empty
+  // "Sponsored" placeholder boxes during AdSense review).
+  if (blocked || consent === 'declined' || !zoneEnabled) return null;
 
-  return (
+  const content = (
     <aside
       ref={rootRef}
       aria-label={spec.ariaLabel}
@@ -273,17 +306,19 @@ export default function SponsoredAdZone({
         />
 
         {/* Native Banner mount (unique container ID, lazy-loaded below the fold) */}
-        <div ref={nativeMountRef} className="relative z-10 w-full max-w-5xl flex items-center justify-center">
-          {ownsNativeId ? (
-            <div
-              id={ownsNativeId}
-              className="w-full min-h-[160px] flex items-center justify-center overflow-hidden"
-            />
-          ) : null}
-        </div>
+        {nativeEnabled && (
+          <div ref={nativeMountRef} className="relative z-10 w-full max-w-5xl flex items-center justify-center">
+            {ownsNativeId ? (
+              <div
+                id={ownsNativeId}
+                className="w-full min-h-[160px] flex items-center justify-center overflow-hidden"
+              />
+            ) : null}
+          </div>
+        )}
 
         {/* Preserve existing AdSense manual placement support inside the same reserved frame */}
-        {includeAdSense && (
+        {manualAdSenseEnabled && (
           <div className="relative z-10 w-full max-w-5xl">
             <AdSenseAd placement={spec.adsensePlacement} className="!my-0" />
           </div>
@@ -291,4 +326,14 @@ export default function SponsoredAdZone({
       </div>
     </aside>
   );
+
+  if (sectionId) {
+    return (
+      <section id={sectionId} className={sectionClassName}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">{content}</div>
+      </section>
+    );
+  }
+
+  return content;
 }

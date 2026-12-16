@@ -36,9 +36,13 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
       'Read the fabric content on the listing. Blends behave differently from natural fibres when washed, dried and worn through a long day.',
       'For fitted pieces, look at stretch and seam placement. A little give through the shoulders and hips usually makes a garment more comfortable to wear.',
       'Follow the care label before the first wash, and wash darker and lighter pieces separately to keep colour looking fresh.',
+      'Consider footwear and outerwear proportions early: a midi skirt or floral dress shifts seamlessly from daytime errands to evening dining when paired with the right coat or blazer.',
+      'Review the US delivery window noted on each listing ahead of seasonal events or trips, since fulfillment schedules vary between individual pieces.',
     ],
     guides: [
       { label: "Women's Outfit Styling Guide", href: '/blog/womens-outfit-styling-guide-everyday-elevated' },
+      { label: 'How to Choose a Midi Dress', href: '/blog/how-to-choose-a-midi-dress' },
+      { label: 'Delicate Fabric Care: Satin, Lace & Silk', href: '/blog/delicate-fabric-care-satin-lace-silk' },
     ],
   },
   'mens-clothing': {
@@ -50,9 +54,12 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
       'Look at the fabric content and weight. A heavier knit holds its shape better, while a lighter weave is easier to layer in warmer weather.',
       'Check how the collar, cuffs and hem are finished, since these areas show wear first and matter most for everyday use.',
       'Wash with like colours and dry flat or on a low setting to keep shape and fit consistent over time.',
+      'Build around versatile neutral colours—charcoal, navy, black, camel, and off-white—so knit pullovers, corduroy overshirts, and hoodies pair effortlessly with outerwear you already own.',
+      'Check the estimated US shipping timeframe and size availability on each listing before ordering, especially for seasonal winter layers.',
     ],
     guides: [
       { label: "Men's Capsule Wardrobe Essentials", href: '/blog/mens-capsule-wardrobe-essentials' },
+      { label: 'How to Care for a Leather Jacket', href: '/blog/how-to-care-for-a-leather-jacket' },
     ],
   },
   'dresses-and-tops': {
@@ -64,10 +71,13 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
       'Consider lining and opacity for lighter fabrics, especially for pale colours or any piece worn in bright daylight.',
       'Look at how the fabric drapes in the listing photos. Flowing materials move differently from structured cotton, so choose for the way you want it to fall.',
       'Hand wash delicate dresses and hang them to dry, which protects the seams and keeps print detail sharp after many wears.',
+      'Balance sleeve and neckline volume with your bottom half: puff-sleeve and bow blouses look crisp tucked into structured trousers or straight midi skirts.',
+      'Use a fine-mesh laundry bag for lace-trimmed tops and embroidered dresses so delicate stitching never snags on clasps or zippers.',
     ],
     guides: [
       { label: 'Evening Dresses & Occasion Styling', href: '/blog/evening-dresses-and-occasion-styling-guide' },
       { label: 'How to Choose a Midi Dress', href: '/blog/how-to-choose-a-midi-dress' },
+      { label: 'Delicate Fabric Care: Satin, Lace & Silk', href: '/blog/delicate-fabric-care-satin-lace-silk' },
     ],
   },
   'jeans-and-pants': {
@@ -91,9 +101,12 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
       'Look at the closures and linings. Zips, buttons and snaps should move smoothly, and a clean lining makes a jacket easier to layer.',
       'Think about the climate you dress for. A lighter shell suits mild days, while a heavier insulated coat suits colder, drier conditions.',
       'Follow the care label closely, as technical fabrics and coated finishes often need a gentle cycle and a cool or low-heat dry.',
+      'For genuine leather moto jackets, aviator bombers, and trench coats, store on a broad contoured wooden hanger rather than wire so the shoulders retain their structure.',
+      'Review each jacket’s specific fulfillment window and final-sale terms on the product page before ordering, as handmade leather pieces carry longer international transit times.',
     ],
     guides: [
       { label: 'How to Care for a Leather Jacket', href: '/blog/how-to-care-for-a-leather-jacket' },
+      { label: "Men's Capsule Wardrobe Essentials", href: '/blog/mens-capsule-wardrobe-essentials' },
     ],
   },
   'sneakers-and-shoes': {
