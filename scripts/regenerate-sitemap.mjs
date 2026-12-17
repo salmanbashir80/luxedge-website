@@ -131,7 +131,7 @@ if (dbUp) {
 // the live /sitemap.xml is served by the worker while this file ships in the
 // build output, and the two are expected to diff to zero.
 // src/content/__tests__/sitemap-parity.test.ts enforces that.
-const urls = ['/', '/shop', '/blog', '/about', '/contact', '/faq', '/shipping-policy', '/returns', '/copyright', '/editorial-policy', '/disclaimer', '/privacy', '/terms', '/sitemap']
+const urls = ['/', '/shop', '/blog', '/about', '/contact', '/faq', '/shipping-policy', '/returns', '/copyright', '/editorial-policy', '/disclaimer', '/privacy', '/terms', '/careers', '/sitemap']
   // While the blog is withdrawn from the index it is not published URL
   // inventory, so the static file drops it exactly as buildSitemapGroups does.
   // The literal above keeps /blog so this list stays comparable to STATIC_ROUTES.

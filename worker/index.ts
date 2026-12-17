@@ -685,6 +685,19 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
           },
         });
       }
+      // Unhashed static images (editorial heroes, brand marks, local product
+      // media) are content-stable and previously kept ASSETS' revalidate-on-
+      // every-visit default. Give them a 30-day browser cache with background
+      // revalidation so repeat page views do not re-download megabytes of art.
+      if (assetRes.ok && ['/images/', '/product-media/', '/img/'].some((p) => url.pathname.startsWith(p))) {
+        return new Response(assetRes.body, {
+          status: assetRes.status,
+          headers: {
+            ...Object.fromEntries(assetRes.headers.entries()),
+            'cache-control': 'public, max-age=2592000, stale-while-revalidate=86400',
+          },
+        });
+      }
       return assetRes;
     }
     const isPageMethod = request.method === 'GET' || request.method === 'HEAD';

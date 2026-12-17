@@ -30,6 +30,7 @@ export const NAV_PATHS = {
   disclaimer: '/disclaimer',
   privacy: '/privacy',
   terms: '/terms',
+  careers: '/careers',
   sitemap: '/sitemap',
   // USA Fashion categories — slugs match CATEGORY_CONTENT in src/content/categoryContent.ts.
   womensClothing: '/category/womens-clothing',
@@ -157,6 +158,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[]; paymentsNote?: b
       { label: 'Disclaimer', to: NAV_PATHS.disclaimer },
       { label: 'Privacy Policy', to: NAV_PATHS.privacy },
       { label: 'Terms of Service', to: NAV_PATHS.terms },
+      { label: 'Careers', to: NAV_PATHS.careers },
       { label: 'Sitemap', to: NAV_PATHS.sitemap },
     ],
   },
@@ -181,5 +183,6 @@ export const SSR_FOOTER_NAV: NavLink[] = [
   { label: 'Disclaimer', to: NAV_PATHS.disclaimer },
   { label: 'Privacy Policy', to: NAV_PATHS.privacy },
   { label: 'Terms of Service', to: NAV_PATHS.terms },
+  { label: 'Careers', to: NAV_PATHS.careers },
   { label: 'Sitemap', to: NAV_PATHS.sitemap },
 ];

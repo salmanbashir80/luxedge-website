@@ -975,7 +975,7 @@ function renderArticleBody(content: string): string {
  * #root on mount, so JS users see the identical client-rendered article — no
  * duplication, no hidden/SEO-only markup. */
 function injectArticleBody(html: string, post: BlogEntry): string {
-  const image = post.image ? `<img src="${esc(post.image)}" alt="${esc(post.title)}" />` : '';
+  const image = post.image ? `<img src="${esc(post.image)}" alt="${esc(post.title)}"${dimsAttr(post.image)} />` : '';
   const author = post.authorName || 'Luxedge Editorial Team';
   const date = post.date
     ? new Date(post.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
@@ -1034,9 +1034,12 @@ export function injectProductBody(html: string, p: ProductRow): string {
   // without JavaScript sees the item, not a text-only page. Uses the same
   // catalog image the JSON-LD and the hydrated page show; omitted when the
   // catalog has no image, so nothing is fabricated.
-  const heroImage = productImageUrls(p)[0];
-  if (heroImage) {
-    parts.push(`<p><img src="${esc(heroImage)}" alt="${esc(p.name)}" loading="lazy" width="600" height="600" /></p>`);
+  const gallery = productImageUrls(p).slice(0, 4);
+  if (gallery.length) {
+    const imgs = gallery
+      .map((src, i) => `<img src="${esc(src)}" alt="${esc(i === 0 ? p.name : `${p.name} — image ${i + 1}`)}" loading="lazy" width="600" height="600" />`)
+      .join('');
+    parts.push(`<p>${imgs}</p>`);
   }
   const price = money(p.price);
   const compare = money(p.compare_at_price);
@@ -1131,6 +1134,32 @@ const CAT_HERO_IMAGES: Record<string, string> = {
   'Makeup and Beauty': '/images/fashion/women-clothing.jpg',
 };
 
+/** Intrinsic dimensions (width x height) of the local editorial images, so the
+ * crawl HTML can reserve the right space and avoid layout shift. Only files
+ * measured from the repository are listed; unknown URLs get no dimensions
+ * rather than invented ones. */
+const IMAGE_DIMS: Record<string, [number, number]> = {
+  '/images/fashion/women-clothing.jpg': [960, 1204],
+  '/images/fashion/men-clothing.jpg': [750, 1100],
+  '/images/fashion/dresses-tops.jpg': [852, 1280],
+  '/images/fashion/jackets-outerwear.jpg': [960, 720],
+  '/images/fashion/jeans-pants.jpg': [960, 719],
+  '/images/fashion/sneakers-shoes.jpg': [960, 640],
+  '/images/fashion/handbags-wallets.jpg': [960, 1439],
+  '/images/fashion/jewelry.jpg': [960, 680],
+  '/images/fashion/watches.jpg': [1376, 768],
+  '/images/fashion/sunglasses-accessories.jpg': [1376, 768],
+  '/images/fashion/lingerie-red-lace-set.jpg': [1200, 896],
+  '/images/fashion/lingerie-bralette.jpg': [1024, 1024],
+  '/images/fashion/lingerie-robe.jpg': [1024, 1024],
+};
+
+function dimsAttr(src?: string | null): string {
+  if (!src) return '';
+  const d = IMAGE_DIMS[src];
+  return d ? ` width="${d[0]}" height="${d[1]}"` : '';
+}
+
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
   const inCategory = products.filter((p) => {
     if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
@@ -1152,7 +1181,7 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
   const desc = content?.desc || CATEGORY_DESC[cat.slug] || `Browse our ${cat.name} collection`;
   const hero = CAT_HERO_IMAGES[cat.name] || '';
   const parts: string[] = [];
-  if (hero) parts.push(`<img src="${esc(hero)}" alt="${esc(cat.name)} essentials" />`);
+  if (hero) parts.push(`<img src="${esc(hero)}" alt="${esc(cat.name)} essentials"${dimsAttr(hero)} loading="lazy" />`);
   // Mirror the client CategoryHero breadcrumb so crawlers see the same trail.
   parts.push(
     `<nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li>${esc(cat.name)}</li></ol></nav>`,
@@ -1172,7 +1201,16 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
   if (inCategory.length > 0) {
     const items = inCategory
       .slice(0, 12)
-      .map((p) => `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a></li>`)
+      .map((p) => {
+        const img = productImageUrls(p)[0];
+        const price = money(p.price);
+        return (
+          `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a>` +
+          (price ? ` — ${esc(price)}` : '') +
+          (img ? `<br /><img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" width="400" height="400" />` : '') +
+          `</li>`
+        );
+      })
       .join('');
     parts.push(`<ul>${items}</ul>`);
   } else {
@@ -1426,7 +1464,18 @@ async function injectShopBody(html: string): Promise<string> {
     `<ul>${links}</ul>`,
   ];
   if (ready.length > 0) {
-    const items = ready.slice(0, 60).map((p) => `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a></li>`).join('');
+    const items = ready.slice(0, 60).map((p) => {
+      const img = productImageUrls(p)[0];
+      const price = money(p.price);
+      const desc = (p.short_description || '').trim();
+      return (
+        `<li><a href="/product/${esc(p.slug!)}">${esc(p.name)}</a>` +
+        (price ? ` — ${esc(price)}` : '') +
+        (desc ? ` <span>${esc(desc)}</span>` : '') +
+        (img ? `<br /><img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy" width="400" height="400" />` : '') +
+        `</li>`
+      );
+    }).join('');
     parts.push(`<h2>All Products</h2>`, `<ul>${items}</ul>`);
   }
   return html.replace('<div id="ssr-body"></div>', `<article>${parts.join('\n')}</article>`);
@@ -1469,7 +1518,12 @@ async function injectBlogIndexBody(html: string, origin: string, env: SeoEnv): P
     `<p>Expert fashion styling guides from Luxedge — wardrobe essentials, fabric care, lingerie fit advice, luxury outfit coordination, and honest buying advice.</p>`,
   ];
   if (posts && posts.length > 0) {
-    const items = posts.slice(0, 15).map((p) => `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a> — ${esc(p.excerpt || '').slice(0, 100)}</li>`).join('');
+    const items = posts.slice(0, 15).map((p) => {
+      const img = p.image
+        ? `<br /><img src="${esc(p.image)}" alt="${esc(p.title)}"${dimsAttr(p.image)} loading="lazy" />`
+        : '';
+      return `<li><a href="/blog/${esc(p.slug)}">${esc(p.title)}</a> — ${esc(p.excerpt || '').slice(0, 100)}${img}</li>`;
+    }).join('');
     parts.push(`<h2>Latest articles</h2>`, `<ul>${items}</ul>`);
   }
   return html.replace('<div id="ssr-body"></div>', `<article>${parts.join('\n')}</article>`);

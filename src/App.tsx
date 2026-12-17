@@ -4416,6 +4416,7 @@ function SitemapPage() {
     { to: '/disclaimer', label: 'Disclaimer' },
     { to: '/privacy', label: 'Privacy policy' },
     { to: '/terms', label: 'Terms of service' },
+    { to: '/careers', label: 'Careers at Luxedge' },
     // Kept in step with STATIC_ROUTES in worker/sitemap.ts (which also drives
     // the XML feed). Listing this page here too is what stops the pre-rendered
     // crawl body and the hydrated page from advertising different link sets.

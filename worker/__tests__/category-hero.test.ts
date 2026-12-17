@@ -29,7 +29,7 @@ function wrap(c: CategoryRow, products: ProductRow[] = []): string {
 describe('injectCategoryBody — category fashion hero image', () => {
   it('emits the matching fashion image for a known category (Women\'s Clothing)', () => {
     const html = wrap(cat("Women's Clothing", 'womens-clothing'));
-    expect(html).toContain('<img src="/images/fashion/women-clothing.jpg" alt="Women&#39;s Clothing essentials" />');
+    expect(html).toContain('<img src="/images/fashion/women-clothing.jpg" alt="Women&#39;s Clothing essentials" width="960" height="1204" loading="lazy" />');
   });
 
   it('emits the matching fashion image for Men\'s Clothing', () => {

@@ -32,6 +32,7 @@ export const STATIC_ROUTES: SitemapLink[] = [
   { href: '/disclaimer', label: 'Disclaimer' },
   { href: '/privacy', label: 'Privacy policy' },
   { href: '/terms', label: 'Terms of service' },
+  { href: '/careers', label: 'Careers at Luxedge' },
   { href: '/sitemap', label: 'Sitemap' },
 ];
 

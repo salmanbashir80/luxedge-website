@@ -56,7 +56,7 @@ describe('sitemap.xml — dynamic vs emergency mode', () => {
     const xml = await res.text();
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
     expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    expect(locPaths(xml).length).toBe(12);
+    expect(locPaths(xml).length).toBe(13);
   });
 
   it('serves the emergency sitemap when DB fetches fail at request time', async () => {
@@ -87,7 +87,7 @@ describe('sitemap.xml — dynamic vs emergency mode', () => {
   it('emergency sitemap contains exactly the confirmed static pages (homepage, sitemap, legal set)', () => {
     const paths = locPaths(buildEmergencyStaticSitemap());
     expect([...paths].sort()).toEqual([
-      '/', '/about', '/contact', '/copyright', '/disclaimer', '/editorial-policy',
+      '/', '/about', '/careers', '/contact', '/copyright', '/disclaimer', '/editorial-policy',
       '/faq', '/privacy', '/returns', '/shipping-policy', '/sitemap', '/terms',
     ].sort());
     expect(paths).toContain('/');
