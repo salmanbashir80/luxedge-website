@@ -99,6 +99,13 @@ describe('productFacts — empty is empty', () => {
     }
   });
 
+  it('renders the product image in the crawl HTML when the catalog has one', () => {
+    const html = injectProductBody(SHELL, row({ image_url: 'https://example.com/jacket.jpg' }));
+    expect(html).toContain('<img src="https://example.com/jacket.jpg" alt="Fixture Product"');
+    // No image in the catalog → no invented image tag (baseline stays identical).
+    expect(injectProductBody(SHELL, row())).not.toContain('<img');
+  });
+
   it('empty facts render no React section either', () => {
     const facts = productFacts({});
     expect(renderToStaticMarkup(createElement(ProductFactSections, { facts }))).toBe('');

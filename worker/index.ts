@@ -311,6 +311,16 @@ const LEGACY_PATH_REDIRECTS: Record<string, string> = {
   // pages, so this is an alias into the returns policy rather than a third,
   // overlapping policy page.
   '/shipping-returns': '/returns',
+  // Common legal/company URL aliases visitors, reviewers and older links use.
+  // They resolve to the single published policy page instead of dead-ending.
+  '/privacy-policy': '/privacy',
+  '/cookie-policy': '/privacy',
+  '/terms-of-service': '/terms',
+  '/return-policy': '/returns',
+  '/returns-policy': '/returns',
+  '/refund-policy': '/returns',
+  '/about-us': '/about',
+  '/contact-us': '/contact',
   '/free-pet-gift': '/shop',
   // Supplier-feed product slugs → the clean Luxedge slug that replaced them
   // (src/content/productSlugHistory.ts). These URLs were indexed and are in

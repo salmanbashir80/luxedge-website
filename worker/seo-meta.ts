@@ -1030,6 +1030,14 @@ function money(value: number | null | undefined): string {
  * to the React rows string-for-string. */
 export function injectProductBody(html: string, p: ProductRow): string {
   const parts: string[] = [`<h1>${esc(p.name)}</h1>`];
+  // The product's own primary image in the crawl HTML: a reviewer or crawler
+  // without JavaScript sees the item, not a text-only page. Uses the same
+  // catalog image the JSON-LD and the hydrated page show; omitted when the
+  // catalog has no image, so nothing is fabricated.
+  const heroImage = productImageUrls(p)[0];
+  if (heroImage) {
+    parts.push(`<p><img src="${esc(heroImage)}" alt="${esc(p.name)}" loading="lazy" width="600" height="600" /></p>`);
+  }
   const price = money(p.price);
   const compare = money(p.compare_at_price);
   if (price) {

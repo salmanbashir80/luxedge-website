@@ -16,10 +16,10 @@ import { maybeInjectSeo } from '../../../worker/seo-meta';
  * The pipeline implemented here:
  *   shell <head> bootstrap  → sets denied defaults before any Google tag
  *   src/lib/consent.ts      → module-init defaults + decision sync
- *   src/lib/marketing.ts    → loadAdSenseScript refuses to load without
- *                             'accepted' and removes any existing tag
- *   MarketingManager        → re-syncs signals and removes the shell tag when
- *                             consent is missing/declined
+ *   src/lib/marketing.ts    → loadAdSenseScript loads the publisher tag once
+ *   MarketingManager        → re-syncs signals, keeps the tag on eligible
+ *                             content pages (site-code presence) and strips it
+ *                             on noindex/404/utility/excluded screens
  *   CookieConsent           → the single first-party consent surface
  *
  * A Google-certified CMP, once connected, must drive the SAME signals in
@@ -120,17 +120,22 @@ describe('AdSense consent pipeline (Consent Mode v2)', () => {
     expect(src).toContain("w.gtag('consent', 'default', state)");
   });
 
-  it('loadAdSenseScript refuses to load without accepted consent and cleans up', () => {
+  it('loadAdSenseScript injects the tag once and relies on Consent Mode signals', () => {
     const src = read('src/lib/marketing.ts');
     const fn = src.slice(src.indexOf('export function loadAdSenseScript'), src.indexOf('export function removeAdSenseScript'));
-    expect(fn).toContain("getConsent() !== 'accepted'");
-    expect(fn).toContain('removeAdSenseScript()');
+    expect(fn).toContain('document.getElementById(SCRIPT_ID)');
+    expect(fn).toContain("createElement('script')");
+    // Consent Mode v2, not tag removal, is the privacy control for the script.
+    expect(fn).not.toContain("getConsent() !== 'accepted'");
   });
 
-  it('MarketingManager re-syncs consent signals and removes the shell tag when unconsented', () => {
+  it('MarketingManager keeps the shell tag on eligible content pages and strips it on noindex/utility pages', () => {
     const src = read('src/components/MarketingManager.tsx');
     expect(src).toContain('syncConsentMode(getConsent())');
     expect(src).toContain('removeAdSenseScript()');
+    expect(src).toContain('const adsEligible = !pageIsNoindex && !isExcludedPath(loc.pathname, c) && c.adsenseEnabled');
+    // Auto Ads / manual placement switches must not remove the site code.
+    expect(src).not.toContain('c.autoAdsEnabled || c.manualAdsEnabled');
   });
 
   it('keeps exactly one consent surface and one decision store', () => {
