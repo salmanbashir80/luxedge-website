@@ -287,8 +287,8 @@ export default function SponsoredAdZone({
         className="h-[2px] w-full bg-gradient-to-r from-transparent via-[#C5A880]/75 to-transparent"
       />
 
-      {/* Dark emerald header strip with tasteful 'Sponsored' label */}
-      <div className="flex items-center justify-between gap-3 px-4 py-2 bg-[#143023] border-b border-[#C5A880]/20">
+      {/* Header strip with tasteful 'Sponsored' label (deep crimson during Christmas, emerald otherwise) */}
+      <div className="sponsored-ad-zone__header flex items-center justify-between gap-3 px-4 py-2 bg-[#143023] border-b border-[#C5A880]/20">
         <span className="inline-flex items-center gap-2 text-[10px] font-brand font-bold uppercase tracking-[0.22em] text-[#C5A880]">
           <span aria-hidden="true" className="w-1.5 h-1.5 rotate-45 bg-[#C5A880] inline-block" />
           Sponsored
@@ -305,7 +305,7 @@ export default function SponsoredAdZone({
         {/* Subtle emerald-gold editorial inner frame (no overlapping text that could clash with transparent creatives) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-2.5 sm:inset-3 rounded-xl border border-[#1E4636]/10 bg-[radial-gradient(circle_at_50%_0%,rgba(197,168,128,0.08),transparent_65%)]"
+          className="sponsored-ad-zone__frame pointer-events-none absolute inset-2.5 sm:inset-3 rounded-xl border border-[#1E4636]/10 bg-[radial-gradient(circle_at_50%_0%,rgba(197,168,128,0.08),transparent_65%)]"
         />
 
         {/* Native Banner mount (unique container ID, lazy-loaded below the fold) */}

@@ -2605,7 +2605,7 @@ function HomePage() {
                       src={card.img}
                       alt={card.title}
                       loading="lazy"
-                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <h3 className="font-serif text-base sm:text-lg font-bold text-white group-hover:text-amber-200 transition-colors">
@@ -2650,7 +2650,7 @@ function HomePage() {
           {/* All Non-Adult Category Cards Responsive Grid (keeps products organized inside Categories) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {[
-              { name: "Women's Clothing", to: '/category/womens-clothing', img: '/images/fashion/women-clothing.jpg' },
+              { name: "Women's Clothing", to: '/category/womens-clothing', img: christmasActive ? '/images/fashion/christmas-hero-red-suit.jpg' : '/images/fashion/women-clothing.jpg' },
               { name: "Men's Clothing", to: '/category/mens-clothing', img: '/images/fashion/men-clothing.jpg' },
               { name: 'Dresses & Tops', to: '/category/dresses-and-tops', img: '/images/fashion/floral-midi-dress.jpg' },
               { name: 'Coats & Outerwear', to: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg' },
@@ -2673,7 +2673,7 @@ function HomePage() {
                     src={cat.img}
                     alt={cat.name}
                     loading="lazy"
-                    className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
                 <div className="p-3 sm:p-3.5 flex items-center justify-between gap-2">
@@ -2955,7 +2955,7 @@ function HomePage() {
                       loading="lazy"
                       decoding="async"
                       onError={onImageError}
-                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
                     />
                   </Link>
 

@@ -1068,7 +1068,8 @@ ins.adsbygoogle[data-ad-status="unfilled"],
  * so Christmas dark-crimson sections render crisp cream headings and cream sections
  * render deep-ruby headings with bright crimson hover states. */
 .theme-christmas [data-testid="christmas-hero"] h1,
-.theme-christmas [data-testid="christmas-gift-guide-section"] h2 {
+.theme-christmas [data-testid="christmas-gift-guide-section"] h2,
+.theme-christmas #runway-atelier h2 {
   color: #FAF6EE;
 }
 
@@ -1101,4 +1102,13 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 
 .theme-christmas .sponsored-ad-zone {
   border-color: rgba(139, 30, 45, 0.22);
+}
+
+.theme-christmas .sponsored-ad-zone__header {
+  background: #5B0B14;
+  border-bottom-color: rgba(200, 164, 93, 0.35);
+}
+
+.theme-christmas .sponsored-ad-zone__frame {
+  border-color: rgba(139, 30, 45, 0.14);
 }
