@@ -1320,11 +1320,16 @@ export function injectHomeBody(html: string, products?: ProductRow[] | null): st
   // own curated React sections on top; this block gives the crawl the same
   // commercial substance the visitor sees. Same public filter as /shop and the
   // sitemap; name + price + one real image only — nothing invented.
-  const publicProducts = (products || []).filter(
-    (p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && !isAdultProduct(p),
-  );
+  const publicProducts = (products || [])
+    .filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && !isAdultProduct(p))
+    .sort((a, b) => {
+      const aXmas = /^(christmas|holiday)-/i.test(a.slug || '') ? 1 : 0;
+      const bXmas = /^(christmas|holiday)-/i.test(b.slug || '') ? 1 : 0;
+      if (aXmas !== bXmas) return bXmas - aXmas;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
   if (publicProducts.length) {
-    const cards = publicProducts.slice(0, 12).map((p) => {
+    const cards = publicProducts.slice(0, 60).map((p) => {
       const img = productImageUrls(p)[0];
       const price = money(p.price);
       return (

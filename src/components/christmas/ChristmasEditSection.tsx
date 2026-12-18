@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ShoppingBag01, Stars01 } from '@untitledui/icons';
+import { parseTagList } from '../../features/catalog/tags';
 
 export interface ChristmasProductItem {
   id: string;
@@ -10,7 +11,27 @@ export interface ChristmasProductItem {
   originalPrice: number;
   category: string;
   images: string[];
+  tags?: unknown;
   isActive: boolean;
+}
+
+export function isChristmasListing(p: ChristmasProductItem): boolean {
+  const slug = String(p.slug || '').toLowerCase();
+  const name = String(p.name || '').toLowerCase();
+  if (/^(christmas|holiday)-/.test(slug) || /\b(christmas|holiday)\b/.test(name)) {
+    return true;
+  }
+  const tags = parseTagList(p.tags).map((t) => t.toLowerCase());
+  return tags.includes('christmas') || tags.includes('holiday');
+}
+
+export function sortChristmasFirst<T extends ChristmasProductItem>(items: T[]): T[] {
+  return items.slice().sort((a, b) => {
+    const aXmas = isChristmasListing(a) ? 1 : 0;
+    const bXmas = isChristmasListing(b) ? 1 : 0;
+    if (aXmas !== bXmas) return bXmas - aXmas;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 interface ChristmasEditSectionProps<T extends ChristmasProductItem> {
@@ -61,8 +82,10 @@ export default function ChristmasEditSection<T extends ChristmasProductItem>({
   fallbackImage,
   renderWishlist,
 }: ChristmasEditSectionProps<T>) {
-  // Real catalog picks only — prices come straight from the catalog untouched.
-  const holidayPicks = products.filter((p) => p.isActive).slice(0, 4);
+  const active = products.filter((p) => p.isActive);
+  const christmasOnly = active.filter((p) => isChristmasListing(p));
+  // Show every non-adult Christmas listing across all categories (fallback to first 8 active if none tagged yet).
+  const holidayPicks = christmasOnly.length > 0 ? christmasOnly : active.slice(0, 8);
 
   return (
     <section
@@ -130,19 +153,24 @@ export default function ChristmasEditSection<T extends ChristmasProductItem>({
           ))}
         </div>
 
-        {/* Real Catalog Holiday Picks (exact original catalog prices, never modified) */}
+        {/* All Non-Adult Christmas Listings (exact approved catalog prices, never modified) */}
         {holidayPicks.length > 0 && (
           <div className="mt-8 pt-7 border-t border-[#C8A45D]/25">
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <h3 className="font-serif text-lg sm:text-xl font-bold text-[#16382B]">
-                Featured Holiday Picks
-              </h3>
-              <Link
-                to="/shop"
-                className="text-xs font-bold text-[#16382B] hover:text-[#8B1E2D] transition-colors inline-flex items-center gap-1"
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 className="font-serif text-lg sm:text-xl font-bold text-[#16382B]">
+                  Featured Christmas Listings ({holidayPicks.length})
+                </h3>
+                <p className="text-xs text-[#55615C] mt-0.5">
+                  Seasonal arrivals curated across dresses, outerwear, footwear, jewelry, watches, handbags, and accessories.
+                </p>
+              </div>
+              <a
+                href="#christmas-all-products"
+                className="text-xs font-bold text-[#8B1E2D] hover:text-[#16382B] transition-colors inline-flex items-center gap-1"
               >
-                Shop Catalog <ArrowRight size={13} />
-              </Link>
+                Browse All Store Products <ArrowRight size={13} />
+              </a>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {holidayPicks.map((item) => {
@@ -156,7 +184,7 @@ export default function ChristmasEditSection<T extends ChristmasProductItem>({
                   >
                     <div className="flex items-center justify-between mb-2 gap-2">
                       <span className="px-2 py-0.5 rounded-full text-[9px] font-brand font-bold uppercase tracking-wider bg-[#FDF2F4] text-[#8B1E2D] border border-[#8B1E2D]/20 truncate">
-                        Holiday Pick
+                        {item.category || 'Holiday Pick'}
                       </span>
                       {renderWishlist ? renderWishlist(item) : null}
                     </div>

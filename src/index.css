@@ -1072,11 +1072,15 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 .theme-christmas [data-testid="christmas-edit-section"] h2,
 .theme-christmas [data-testid="christmas-edit-section"] h3,
 .theme-christmas [data-testid="christmas-edit-section"] h4,
-.theme-christmas [data-testid="christmas-gift-guide-section"] h3 {
+.theme-christmas [data-testid="christmas-gift-guide-section"] h3,
+.theme-christmas [data-testid="christmas-all-products"] h2,
+.theme-christmas [data-testid="christmas-all-products"] h3,
+.theme-christmas [data-testid="christmas-all-products"] h4 {
   color: #16382B;
 }
 
 .theme-christmas [data-testid="christmas-edit-section"] .group:hover h3,
-.theme-christmas [data-testid="christmas-gift-guide-section"] .group:hover h3 {
+.theme-christmas [data-testid="christmas-gift-guide-section"] .group:hover h3,
+.theme-christmas [data-testid="christmas-all-products"] .group:hover h3 {
   color: #8B1E2D;
 }

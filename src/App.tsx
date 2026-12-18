@@ -28,6 +28,7 @@ import ChristmasAnnouncementBar from './components/christmas/ChristmasAnnounceme
 import ChristmasHero from './components/christmas/ChristmasHero';
 import ChristmasEditSection from './components/christmas/ChristmasEditSection';
 import ChristmasGiftGuideSection from './components/christmas/ChristmasGiftGuideSection';
+import ChristmasAllProductsSection from './components/christmas/ChristmasAllProductsSection';
 import { trackEvent, utmParams } from './lib/marketing';
 import { isAdultCategoryPath, isAdultProduct } from './lib/adPolicy';
 import { useAuthStore } from './store/authStore';
@@ -2355,9 +2356,15 @@ function HomePage() {
     });
   }, [products]);
 
+  // Non-adult active catalog — adult products stay strictly isolated to adult category routes.
+  const nonAdultActiveProducts = useMemo(
+    () => products.filter(p => p.isActive && !isAdultProduct(p)),
+    [products],
+  );
+
   // Curated Best Sellers — one DISTINCT real non-adult product per curated slot.
   const bestSellers = useMemo(() => {
-    const active = products.filter(p => p.isActive && !isAdultProduct(p));
+    const active = nonAdultActiveProducts;
     if (active.length === 0) return [];
     const picks = pickHomeBestSellers(active, FASHION_HOME_BEST_SELLER_SLOTS);
     const chosen = picks.length > 0
@@ -2509,12 +2516,12 @@ function HomePage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════
-          1B. CHRISTMAS 2026 EDIT & GIFT GUIDE (active until Dec 27)
+          1B. CHRISTMAS 2026 EDIT, GIFT GUIDE & FULL HOLIDAY CATALOG (active until Dec 27)
       ══════════════════════════════════════════════════════════ */}
       {christmasActive && (
         <>
           <ChristmasEditSection
-            products={products}
+            products={nonAdultActiveProducts}
             onAddToCart={addToCart}
             getProductImage={(p) => firstUsableImage(p, 500) || ''}
             onImageError={onImageError}
@@ -2522,6 +2529,14 @@ function HomePage() {
             renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
           />
           <ChristmasGiftGuideSection />
+          <ChristmasAllProductsSection
+            products={nonAdultActiveProducts}
+            onAddToCart={addToCart}
+            getProductImage={(p) => firstUsableImage(p, 500) || ''}
+            onImageError={onImageError}
+            fallbackImage={LUXEDGE_IMAGE_FALLBACK}
+            renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
+          />
         </>
       )}
 
