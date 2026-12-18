@@ -9,18 +9,8 @@
     <meta name="author" content="Luxedge" />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#1E4636" />
-    <meta name="google-adsense-account" content="ca-pub-5473713135927706" />
-    <!-- Google AdSense account verification meta (ca-pub-5473713135927706).
-         Consent discipline: the publisher SCRIPT is NOT tag-gated in the shell
-         — the inline bootstrap below holds Consent Mode v2 at 'denied' before
-         any Google tag can load, and the client loader (src/lib/marketing.ts)
-         removes this tag for visitors who have not accepted. A visitor who
-         declines never executes the publisher script beyond its header fetch,
-         and EEA/UK/CH traffic runs on denied consent signals by default.
-         When a Google-certified CMP is connected it replaces this bootstrap's
-         defaults with the certified widget's own signal handling. -->
     <script>
-      // Google Consent Mode v2 — denied defaults, set before any Google tag.
+      // Google Consent Mode v2 — denied defaults, set before any Google analytics tag.
       window.dataLayer = window.dataLayer || [];
       window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
       gtag('consent', 'default', {
@@ -30,12 +20,6 @@
         analytics_storage: 'denied',
         wait_for_update: 500
       });
-    </script>
-    <script
-      async
-      id="adsbygoogle-script"
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5473713135927706"
-      crossorigin="anonymous">
     </script>
     <link rel="canonical" href="https://luxedge.us" />
     <link rel="icon" type="image/png" href="/luxedge-mark.png" />

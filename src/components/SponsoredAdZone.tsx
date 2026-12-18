@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getConsent, type ConsentChoice } from '../lib/consent';
 import { getCachedEffectiveConfig, getEffectiveConfig, isExcludedPath, type MarketingConfig, type PlacementKey } from '../lib/marketing';
+import { classifyAdRoute, PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID, resolveAdsterraUnit } from '../lib/adPolicy';
 import AdSenseAd from './AdSenseAd';
 
 // ============================================================================
@@ -13,19 +14,21 @@ import AdSenseAd from './AdSenseAd';
 //      never escape z-index stacking to cover buttons, nav, or checkout.
 //   2. Strictly lazy-loaded via IntersectionObserver (rootMargin: 250px) so
 //      below-the-fold ad scripts never compete with LCP / FCP.
-//   3. Consent-gated: honors `src/lib/consent.ts` and listens for the
-//      `luxedge-consent` event; zero third-party ad requests fire before
-//      consent is accepted, and declined visitors see no ad slots at all.
-//   4. Route-gated: never mounts on /cart, /checkout, /login, /signup, /admin,
-//      /orders, or /blog/write.
+//   3. Consent-aware: honors `src/lib/consent.ts` and listens for the
+//      `luxedge-consent` event; declined visitors never load or see ad units.
+//   4. Route-gated via `src/lib/adPolicy.ts`:
+//      - Never mounts on /cart, /checkout, /login, /signup, /admin, /orders, /wishlist
+//      - Adult ads are strictly confined to adult-category routes
+//      - Home (`/`) and product/listing pages always use the standard non-adult unit
 //   5. Popunder-free: uses ONLY the Adsterra Native Banner container unit
-//      (`pl25509212` / `container-11967f6c35e05352ed496c96f6d8ddf4`) and keeps
-//      existing `<AdSenseAd />` slots working alongside it.
+//      (`pl25509212` / `container-11967f6c35e05352ed496c96f6d8ddf4`) or optional
+//      adult-category native container, and purges aggressive popunder scripts.
 // ============================================================================
 
 export type AdZoneId =
   | 'home_in_feed'
   | 'shop_between_rows'
+  | 'shop_adult_category'
   | 'product_below_details'
   | 'blog_after_intro'
   | 'blog_mid_article';
@@ -38,7 +41,7 @@ export interface AdZoneSpec {
   canvasMinHeightClass: string;
   /** Responsive outer wrapper spacing/width classes. */
   wrapperClass: string;
-  /** Existing AdSense manual placement key that shares this reserved zone. */
+  /** Existing AdSense manual placement key (only when AdSense is active). */
   adsensePlacement: PlacementKey;
   /** Whether this zone claims the primary Adsterra Native Banner container. */
   primaryNative: boolean;
@@ -56,6 +59,14 @@ export const AD_ZONE_SPECS: Record<AdZoneId, AdZoneSpec> = {
   shop_between_rows: {
     id: 'shop_between_rows',
     ariaLabel: 'Sponsored collection spotlight',
+    canvasMinHeightClass: 'min-h-[216px] sm:min-h-[196px] lg:min-h-[176px]',
+    wrapperClass: 'my-6 sm:my-8',
+    adsensePlacement: 'shop_after_row',
+    primaryNative: true,
+  },
+  shop_adult_category: {
+    id: 'shop_adult_category',
+    ariaLabel: 'Sponsored adult collection recommendations',
     canvasMinHeightClass: 'min-h-[216px] sm:min-h-[196px] lg:min-h-[176px]',
     wrapperClass: 'my-6 sm:my-8',
     adsensePlacement: 'shop_after_row',
@@ -87,12 +98,6 @@ export const AD_ZONE_SPECS: Record<AdZoneId, AdZoneSpec> = {
   },
 };
 
-// Existing Adsterra Native Banner integration (from AdminSection.tsx:2635-2636).
-// Popunder / Social Bar (pl25509888) is intentionally NOT used and is actively blocked.
-const PRIMARY_NATIVE_SCRIPT =
-  'https://pl25509212.profitableratecpmnetwork.com/11967f6c35e05352ed496c96f6d8ddf4/invoke.js';
-const PRIMARY_NATIVE_CONTAINER_ID = 'container-11967f6c35e05352ed496c96f6d8ddf4';
-
 // Optional secondary native banner zone for multi-slot pages (e.g. blog_mid_article)
 // so two slots on the same article never create duplicate DOM IDs.
 const SECONDARY_NATIVE_SCRIPT = (import.meta.env.VITE_ADSTERRA_MID_SCRIPT || '').trim();
@@ -105,22 +110,13 @@ const activeContainerIds = new Set<string>();
 
 /** Hard route guard in addition to marketing.ts isExcludedPath(). */
 function isStrictlyBlockedPath(rawPathname: string): boolean {
+  const policy = classifyAdRoute(rawPathname);
+  if (!policy.adsAllowed) return true;
   const pathname = rawPathname.replace(/\/+$/, '') || '/';
-  if (
-    pathname.startsWith('/admin') ||
-    pathname.startsWith('/cart') ||
-    pathname.startsWith('/checkout') ||
-    pathname.startsWith('/login') ||
-    pathname.startsWith('/signup') ||
-    pathname.startsWith('/orders') ||
-    pathname === '/blog/write'
-  ) {
-    return true;
-  }
   return isExcludedPath(pathname, getCachedEffectiveConfig());
 }
 
-/** Ensure popunder / social-bar scripts are never active on the page. */
+/** Ensure aggressive popunder / social-bar scripts are never active on the page. */
 function purgePopunderScripts(): void {
   if (typeof document === 'undefined') return;
   document.getElementById('adsterra-social-pop')?.remove();
@@ -156,8 +152,8 @@ export default function SponsoredAdZone({
   const [inView, setInView] = useState(false);
   const [ownsNativeId, setOwnsNativeId] = useState<string | null>(null);
 
-  // Sync effective site-config so pausing Adsterra or disabling manual AdSense
-  // immediately suppresses empty "Sponsored" boxes (required for AdSense review).
+  // Sync effective site-config so admin overrides and deployed site-config.json
+  // immediately apply across all zones.
   useEffect(() => {
     let alive = true;
     const syncCfg = () => {
@@ -173,8 +169,10 @@ export default function SponsoredAdZone({
     };
   }, []);
 
+  const policy = classifyAdRoute(pathname);
   const blocked = isStrictlyBlockedPath(pathname);
-  const nativeEnabled = marketingCfg.adsterraEnabled === true;
+  const resolvedUnit = resolveAdsterraUnit(policy, marketingCfg);
+  const nativeEnabled = marketingCfg.adsterraEnabled === true && resolvedUnit !== null;
   const manualAdSenseEnabled =
     includeAdSense &&
     marketingCfg.adsenseEnabled === true &&
@@ -192,12 +190,12 @@ export default function SponsoredAdZone({
 
   // Claim a unique native container ID for this mounted zone (prevents duplicate DOM IDs).
   useEffect(() => {
-    if (blocked || consent === 'declined' || !nativeEnabled) {
+    if (blocked || consent === 'declined' || !nativeEnabled || !resolvedUnit) {
       setOwnsNativeId(null);
       return;
     }
     const candidateId = spec.primaryNative
-      ? PRIMARY_NATIVE_CONTAINER_ID
+      ? resolvedUnit.containerId || PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID
       : SECONDARY_NATIVE_CONTAINER_ID && SECONDARY_NATIVE_SCRIPT
         ? SECONDARY_NATIVE_CONTAINER_ID
         : null;
@@ -212,7 +210,7 @@ export default function SponsoredAdZone({
     return () => {
       activeContainerIds.delete(candidateId);
     };
-  }, [blocked, consent, nativeEnabled, spec.primaryNative, pathname]);
+  }, [blocked, consent, nativeEnabled, resolvedUnit, spec.primaryNative, pathname]);
 
   // Lazy-load trigger: wait until the reserved slot is within 250px of the viewport.
   useEffect(() => {
@@ -236,20 +234,21 @@ export default function SponsoredAdZone({
     return () => observer.disconnect();
   }, [blocked, consent, zoneEnabled, pathname]);
 
-  // Inject the Adsterra Native Banner invoke.js ONLY when:
+  // Inject the resolved Adsterra Native Banner invoke.js ONLY when:
   //   - adsterraEnabled is explicitly true in site-config
-  //   - route is eligible (never checkout/cart/admin/auth)
-  //   - visitor has accepted consent
+  //   - route is eligible (never checkout/cart/admin/auth/orders/wishlist)
+  //   - visitor has not declined cookies/ads
   //   - slot has scrolled within 250px of the viewport (below-the-fold lazy load)
   //   - this slot uniquely owns the native container ID
   useEffect(() => {
     purgePopunderScripts();
-    if (!nativeEnabled || blocked || consent !== 'accepted' || !inView || !ownsNativeId) return;
+    if (!nativeEnabled || !resolvedUnit || blocked || consent === 'declined' || !inView || !ownsNativeId) return;
     const mount = nativeMountRef.current;
     if (!mount) return;
 
+    const primaryId = resolvedUnit.containerId || PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID;
     const scriptSrc =
-      ownsNativeId === PRIMARY_NATIVE_CONTAINER_ID ? PRIMARY_NATIVE_SCRIPT : SECONDARY_NATIVE_SCRIPT;
+      ownsNativeId === primaryId ? resolvedUnit.scriptUrl : SECONDARY_NATIVE_SCRIPT;
     if (!scriptSrc) return;
 
     if (mount.querySelector('script[data-luxedge-native-ad]')) return;
@@ -258,17 +257,17 @@ export default function SponsoredAdZone({
     s.async = true;
     s.setAttribute('data-cfasync', 'false');
     s.setAttribute('data-luxedge-native-ad', zone);
+    s.setAttribute('data-ad-tier', resolvedUnit.tier);
     s.src = scriptSrc;
     mount.appendChild(s);
 
     return () => {
       s.remove();
     };
-  }, [nativeEnabled, blocked, consent, inView, ownsNativeId, zone]);
+  }, [nativeEnabled, resolvedUnit, blocked, consent, inView, ownsNativeId, zone]);
 
   // Never render on excluded routes, when cookies/ads are declined, or when
-  // neither Adsterra nor a manual AdSense slot is active (prevents empty
-  // "Sponsored" placeholder boxes during AdSense review).
+  // neither Adsterra nor a manual AdSense slot is active.
   if (blocked || consent === 'declined' || !zoneEnabled) return null;
 
   const content = (
@@ -276,6 +275,10 @@ export default function SponsoredAdZone({
       ref={rootRef}
       aria-label={spec.ariaLabel}
       data-ad-zone={zone}
+      data-ad-network={nativeEnabled ? 'adsterra' : 'adsense'}
+      data-ad-page-type={policy.pageType}
+      data-ad-tier={resolvedUnit?.tier ?? 'standard'}
+      data-ad-adult-eligible={String(policy.allowAdultAds)}
       className={`sponsored-ad-zone ${spec.wrapperClass} ${className}`}
     >
       {/* Top gold editorial hairline */}
@@ -317,7 +320,7 @@ export default function SponsoredAdZone({
           </div>
         )}
 
-        {/* Preserve existing AdSense manual placement support inside the same reserved frame */}
+        {/* Preserve existing AdSense manual placement support when explicitly enabled */}
         {manualAdSenseEnabled && (
           <div className="relative z-10 w-full max-w-5xl">
             <AdSenseAd placement={spec.adsensePlacement} className="!my-0" />

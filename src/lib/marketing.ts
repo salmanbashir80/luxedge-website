@@ -1,5 +1,6 @@
 import { recordSiteEvent } from '../services/siteEvents';
 import { isHeldProduct } from '../content/reviewHolds';
+import { getConsent } from './consent';
 
 // ============================================================================
 // MARKETING & TRAFFIC — shared config, script loading, GA4 events
@@ -55,11 +56,14 @@ export interface MarketingConfig {
   publisherId: string;
   autoAdsEnabled: boolean;
   manualAdsEnabled: boolean;
-  /** Disabled Adsterra sentinel. The ad network's zone URL and container id
-   * were removed from site-config.json (and its runtime/CSP access), but the
-   * flag stays so the config keeps validating and the review-recovery policy
-   * in placementConfigured can see that no ad system is live. */
+  /** Active Adsterra Native Banner / adult-category / popunder configuration. */
   adsterraEnabled: boolean;
+  adsterraZoneUrl?: string;
+  adsterraContainerId?: string;
+  adsterraAdultEnabled?: boolean;
+  adsterraAdultZoneUrl?: string;
+  adsterraAdultContainerId?: string;
+  adsterraPopunderEnabled?: boolean;
   density: Density;
   showAdsOnMobile: boolean;
   mobileDensity: MobileDensity;
@@ -79,12 +83,18 @@ export interface MarketingConfig {
 
 export const DEFAULT_CONFIG: MarketingConfig = {
   version: 1,
-  adsenseEnabled: true,
+  adsenseEnabled: false,
   adsenseClientId: 'ca-pub-5473713135927706',
   publisherId: 'pub-5473713135927706',
   autoAdsEnabled: false,
   manualAdsEnabled: false,
-  adsterraEnabled: false,
+  adsterraEnabled: true,
+  adsterraZoneUrl: 'https://pl25509212.profitableratecpmnetwork.com/11967f6c35e05352ed496c96f6d8ddf4/invoke.js',
+  adsterraContainerId: 'container-11967f6c35e05352ed496c96f6d8ddf4',
+  adsterraAdultEnabled: true,
+  adsterraAdultZoneUrl: '',
+  adsterraAdultContainerId: '',
+  adsterraPopunderEnabled: false,
   density: 'balanced',
   showAdsOnMobile: true,
   mobileDensity: 'balanced',
@@ -237,11 +247,18 @@ export function validateConfig(c: MarketingConfig): Record<string, string> {
 
 export function loadAdSenseScript(clientId: string): void {
   if (!clientId || typeof document === 'undefined') return;
-  // Google checks for the publisher script during site review, so the tag is
-  // kept on eligible content pages. Consent Mode v2 (src/lib/consent.ts) sets
-  // all four signal categories to 'denied' before the tag runs and grants them
-  // only after the visitor accepts — the script does not read or write ad
-  // cookies while signals are denied, and no personalized ads are requested.
+  if (!getCachedEffectiveConfig().adsenseEnabled) {
+    removeAdSenseScript();
+    return;
+  }
+  // Consent gate: without an 'accepted' decision (or inside the EEA where a
+  // certified CMP may later own the signal) the AdSense library never loads.
+  // Remove the shell <head> tag too, so an unconsented visitor neither loads
+  // nor keeps the publisher script.
+  if (getConsent() !== 'accepted') {
+    removeAdSenseScript();
+    return;
+  }
   if (document.getElementById(SCRIPT_ID)) return;
   const s = document.createElement('script');
   s.id = SCRIPT_ID;
@@ -254,6 +271,7 @@ export function loadAdSenseScript(clientId: string): void {
 export function removeAdSenseScript(): void {
   if (typeof document === 'undefined') return;
   document.getElementById(SCRIPT_ID)?.remove();
+  document.querySelector('meta[name="google-adsense-account"]')?.remove();
 }
 
 export function loadGtag(ga4Id: string): void {

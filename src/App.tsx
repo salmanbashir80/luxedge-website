@@ -23,7 +23,14 @@ import { proxiedImage } from './lib/product-images';
 import CookieConsent from './components/CookieConsent';
 import WelcomePopup from './components/WelcomePopup';
 import AIAssistant from './components/AIAssistant';
+import { useChristmasTheme } from './config/seasonalTheme';
+import ChristmasAnnouncementBar from './components/christmas/ChristmasAnnouncementBar';
+import ChristmasHero from './components/christmas/ChristmasHero';
+import ChristmasEditSection from './components/christmas/ChristmasEditSection';
+import ChristmasGiftGuideSection from './components/christmas/ChristmasGiftGuideSection';
+import ChristmasAllProductsSection from './components/christmas/ChristmasAllProductsSection';
 import { trackEvent, utmParams } from './lib/marketing';
+import { isAdultCategoryPath, isAdultProduct } from './lib/adPolicy';
 import { useAuthStore } from './store/authStore';
 import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToken, getFreshAccessToken } from './services/supabase';
 import { buyerActivate, buyerRequestCode } from './services/buyerAuth';
@@ -838,6 +845,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 // ============================================================================
 // ── Header mega menu data (maps to real category routes) ──
 function Header() {
+  const christmasActive = useChristmasTheme();
   const [mob, setMob] = useState(false);
   const [um, setUm] = useState(false);
   const [hq, setHq] = useState('');
@@ -869,6 +877,7 @@ function Header() {
 
   return (
     <>
+      {christmasActive && <ChristmasAnnouncementBar />}
       {/* ── Top Utility Bar ── */}
       <div className="bg-[#143023] text-[#E0ECE4] text-[11px] sm:text-xs py-2 px-4 border-b border-[#1E4636]/40 select-none">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -908,7 +917,7 @@ function Header() {
       </div>
 
       {/* ── Main Header ── */}
-      <header className={`sticky top-0 z-50 bg-[#FAF7F2]/98 backdrop-blur-md transition-all duration-300 border-b border-[#ECE6DC] ${scrolled ? 'shadow-md shadow-stone-900/5' : ''}`}>
+      <header className={`sticky top-0 z-50 backdrop-blur-md transition-all duration-300 border-b ${christmasActive ? 'bg-[#FAF6EE]/98 border-[#C8A45D]/35' : 'bg-[#FAF7F2]/98 border-[#ECE6DC]'} ${scrolled ? 'shadow-md shadow-stone-900/5' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4 lg:gap-8">
           <button
             onClick={() => setMob(!mob)}
@@ -1034,7 +1043,7 @@ function Header() {
         </div>
 
         {/* ── Main Navigation Strip with Mega Menu ── */}
-        <nav className="hidden lg:block border-t border-[#ECE6DC] bg-[#F4EFE6]/95 backdrop-blur-xs" aria-label="Main Navigation">
+        <nav className={`hidden lg:block border-t backdrop-blur-xs ${christmasActive ? 'border-[#C8A45D]/25 bg-[#F3EBDD]/95' : 'border-[#ECE6DC] bg-[#F4EFE6]/95'}`} aria-label="Main Navigation">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-11 text-[13.5px] font-semibold text-stone-800">
             <div className="flex items-center gap-1">
               <Link to={STRIP_NAV.all.to} className="px-3 py-1.5 rounded-lg hover:text-[#1E4636] hover:bg-[#EAE3D5]/80 transition-colors">
@@ -1091,8 +1100,15 @@ function Header() {
                 );
               })}
             </div>
-            <Link to={STRIP_NAV.deals.to} className="inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-amber-900 bg-amber-100/90 hover:bg-amber-200/90 border border-amber-300/50 rounded-full shadow-2xs transition-colors">
-              <Zap strokeWidth={1.5} size={13} className="text-amber-700" /> {STRIP_NAV.deals.label}
+            <Link
+              to={STRIP_NAV.deals.to}
+              className={
+                christmasActive
+                  ? 'inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-[#FAF6EE] bg-[#8B1E2D] hover:bg-[#6E1421] border border-[#C8A45D]/60 rounded-full shadow-2xs transition-colors'
+                  : 'inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-amber-900 bg-amber-100/90 hover:bg-amber-200/90 border border-amber-300/50 rounded-full shadow-2xs transition-colors'
+              }
+            >
+              <Zap strokeWidth={1.5} size={13} className={christmasActive ? 'text-[#E2C88A]' : 'text-amber-700'} /> {STRIP_NAV.deals.label}
             </Link>
           </div>
         </nav>
@@ -1135,13 +1151,14 @@ function Header() {
 const SOCIAL_GLYPHS: Record<string, string> = { Facebook: 'f', Instagram: 'ig', Pinterest: 'p', TikTok: 'tk' };
 
 function Footer() {
+  const christmasActive = useChristmasTheme();
   const FL = 'block text-[13px] py-1 text-white/80 hover:text-white transition-colors';
   const ColTitle = ({ children }: { children: ReactNode }) => (
     <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C5A880] mb-2.5">{children}</h2>
   );
 
   return (
-    <footer className="bg-[#143023] text-white">
+    <footer className={`bg-[#143023] text-white ${christmasActive ? 'border-t-2 border-[#C8A45D]/50' : ''}`}>
       {/* ── Main Footer Grid ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-7 sm:pt-10 sm:pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
@@ -1488,8 +1505,12 @@ function ScrollToTop() {
 }
 
 function SLayout({ children }: { children: ReactNode }) {
+  const christmasActive = useChristmasTheme();
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div
+      data-seasonal-theme={christmasActive ? 'christmas' : undefined}
+      className={`min-h-screen flex flex-col ${christmasActive ? 'theme-christmas bg-[#FAF6EE]' : 'bg-white'}`}
+    >
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:bg-luxe-black focus:text-white focus:rounded-lg focus:text-sm">Skip to content</a>
       <ScrollToTop />
       <Header />
@@ -1872,8 +1893,12 @@ function ProductDetailPage() {
     setShowRevForm(false);
   };
 
-  const related = products.filter(p => p.isActive && p.id !== product.id && p.category === product.category).slice(0, 4);
-  const relatedFallback = related.length === 0 ? products.filter(p => p.isActive && p.id !== product.id).slice(0, 4) : [];
+  const related = products
+    .filter(p => p.isActive && p.id !== product.id && p.category === product.category && (isAdultProduct(product) || !isAdultProduct(p)))
+    .slice(0, 4);
+  const relatedFallback = related.length === 0
+    ? products.filter(p => p.isActive && p.id !== product.id && (isAdultProduct(product) || !isAdultProduct(p))).slice(0, 4)
+    : [];
 
   return (
     <div className="pdp-shell w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -2300,6 +2325,7 @@ function SecurePaymentsNote() {
 }
 
 function HomePage() {
+  const christmasActive = useChristmasTheme();
   const { products, addToCart, notify } = useApp();
   const navigate = useNavigate();
   const [homeQuery, setHomeQuery] = useState('');
@@ -2330,9 +2356,15 @@ function HomePage() {
     });
   }, [products]);
 
-  // Curated Best Sellers — one DISTINCT real product per curated slot (never fake sample cards).
+  // Non-adult active catalog — adult products stay strictly isolated to adult category routes.
+  const nonAdultActiveProducts = useMemo(
+    () => products.filter(p => p.isActive && !isAdultProduct(p)),
+    [products],
+  );
+
+  // Curated Best Sellers — one DISTINCT real non-adult product per curated slot.
   const bestSellers = useMemo(() => {
-    const active = products.filter(p => p.isActive);
+    const active = nonAdultActiveProducts;
     if (active.length === 0) return [];
     const picks = pickHomeBestSellers(active, FASHION_HOME_BEST_SELLER_SLOTS);
     const chosen = picks.length > 0
@@ -2352,7 +2384,7 @@ function HomePage() {
 
   const jewelryPicks = useMemo(() => {
     return products
-      .filter(p => p.isActive && /jewelry/i.test(p.category))
+      .filter(p => p.isActive && !isAdultProduct(p) && /jewelry/i.test(p.category))
       .slice(0, 5);
   }, [products]);
 
@@ -2374,11 +2406,14 @@ function HomePage() {
   };
 
   return (
-    <div className="bg-white text-gray-900 selection:bg-amber-600 selection:text-white">
+    <div className={christmasActive ? 'bg-[#FAF6EE] text-gray-900 selection:bg-[#8B1E2D] selection:text-[#FAF6EE]' : 'bg-white text-gray-900 selection:bg-amber-600 selection:text-white'}>
 
       {/* ══════════════════════════════════════════════════════════
-          1. MASTER HERO SECTION (Luxury Fashion & Designer Atelier)
+          1. MASTER HERO SECTION (Christmas 2026 when active, else Luxury Atelier)
       ══════════════════════════════════════════════════════════ */}
+      {christmasActive ? (
+        <ChristmasHero />
+      ) : (
       <section className="relative overflow-hidden bg-gradient-to-b from-[#FAF8F5] via-[#FDFBF7] to-white border-b border-gray-150 py-8 sm:py-10 lg:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -2478,11 +2513,37 @@ function HomePage() {
           </div>
         </div>
       </section>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          1B. CHRISTMAS 2026 EDIT, GIFT GUIDE & FULL HOLIDAY CATALOG (active until Dec 27)
+      ══════════════════════════════════════════════════════════ */}
+      {christmasActive && (
+        <>
+          <ChristmasEditSection
+            products={nonAdultActiveProducts}
+            onAddToCart={addToCart}
+            getProductImage={(p) => firstUsableImage(p, 500) || ''}
+            onImageError={onImageError}
+            fallbackImage={LUXEDGE_IMAGE_FALLBACK}
+            renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
+          />
+          <ChristmasGiftGuideSection />
+          <ChristmasAllProductsSection
+            products={nonAdultActiveProducts}
+            onAddToCart={addToCart}
+            getProductImage={(p) => firstUsableImage(p, 500) || ''}
+            onImageError={onImageError}
+            fallbackImage={LUXEDGE_IMAGE_FALLBACK}
+            renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
+          />
+        </>
+      )}
 
       {/* ══════════════════════════════════════════════════════════
           2. FEATURED SPOTLIGHT: THE RUNWAY & DESIGNER ATELIER
       ══════════════════════════════════════════════════════════ */}
-      <section id="runway-atelier" className="py-10 sm:py-12 bg-neutral-950 text-white relative overflow-hidden">
+      <section id="runway-atelier" className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#102920]' : 'bg-neutral-950'}`}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(217,119,6,0.12),transparent_50%)] pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
@@ -3056,7 +3117,7 @@ function HomePage() {
       {/* ══════════════════════════════════════════════════════════
           8. NEWSLETTER (VIP Atelier Sign-Up)
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-10 sm:py-12 bg-neutral-950 text-white relative overflow-hidden">
+      <section className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#102920] border-t border-[#C8A45D]/30' : 'bg-neutral-950'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <span className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase">Private Atelier</span>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1 mb-2">
@@ -3103,6 +3164,7 @@ function HomePage() {
 
 function ShopPage() {
   const { slug } = useParams<{ slug?: string }>();
+  const loc = useLocation();
   const { products, setProducts, categories, merchStats } = useApp();
   // Subscribe so quality-store changes (broken images) re-rank the grid.
   useMerchVisualVersion();
@@ -3158,19 +3220,29 @@ function ShopPage() {
   useEffect(() => { const m = params.get('max'); if (m !== null) setMaxPrice(+m); }, [params]);
   useEffect(() => { setPage(1); }, [cat, q, sort, maxPrice, onlyInStock, onlyFreeShipping, onlyNew, subSlug]);
 
+  const isAdultCatPage =
+    isAdultCategoryPath(loc.pathname) ||
+    cat === 'Lingerie and Intimates' ||
+    cat === 'Lingerie & Intimates' ||
+    slugOf(cat) === 'lingerie-and-intimates';
+
   const base = products.filter(p => p.isActive)
     .filter(p => {
-      if (cat === 'All') return true;
-      if (p.category === cat) return true;
-      if (p.collectionSlugs?.includes(slugOf(cat))) return true;
-      if (cat === 'Lingerie and Intimates' || cat === 'Lingerie & Intimates' || slugOf(cat) === 'lingerie-and-intimates') {
+      if (isAdultCatPage) {
+        if (isAdultProduct(p)) return true;
+        if (p.category === cat || p.collectionSlugs?.includes(slugOf(cat))) return true;
         const name = (p.name || '').toLowerCase();
         const tags = parseTagList(p.tags).map(t => t.toLowerCase());
-        if (p.category === 'Lingerie and Intimates' || p.category === 'Lingerie & Intimates') return true;
         const lingerieKeywords = ['lingerie', 'intimates', 'bralette', 'corset', 'bodysuit', 'panty', 'panties', 'teddy', 'slips', 'sleepwear', 'shapewear', 'babydoll', 'chemise'];
         if (tags.some(t => lingerieKeywords.some(k => t.includes(k)) || t === 'bra' || t === 'bras')) return true;
         if (/\b(lingerie|bralette|corset|bodysuit|bra|bras|panty|panties|babydoll|teddy|camisole|slip dress|chemise|nightdress)\b/i.test(name) && !/bracelet/i.test(name)) return true;
+        return false;
       }
+      // Adult listings must never appear on /shop or non-adult category pages.
+      if (isAdultProduct(p)) return false;
+      if (cat === 'All') return true;
+      if (p.category === cat) return true;
+      if (p.collectionSlugs?.includes(slugOf(cat))) return true;
       return false;
     })
     .filter(p => isDeals
@@ -3396,6 +3468,9 @@ function ShopPage() {
                           {restBatch.map(p => <PCard key={p.id} product={p} />)}
                         </div>
                       )}
+                      {paginatedF.length < 4 && (
+                        <SponsoredAdZone zone={isAdultCategoryPath(loc.pathname) ? 'shop_adult_category' : 'shop_between_rows'} />
+                      )}
                     </>
                   );
                 })()}
@@ -3414,19 +3489,29 @@ function ShopPage() {
             ) : products.length === 0 ? (
               /* Phase 4E.1 — genuinely empty catalog (no published DB products):
                  premium curation notice, never fake cards or fake counts. */
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Stars01 strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
-                <p className="font-serif text-lg font-bold text-luxe-black mb-1">New premium fashion pieces are being curated</p>
-                <p className="text-sm text-luxe-gray mb-5">Every product is verified before it reaches your door. Please check back soon.</p>
-                <Link to="/" className="inline-block px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Back to home</Link>
-              </div>
+              <>
+                <div className="text-center py-20">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Stars01 strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
+                  <p className="font-serif text-lg font-bold text-luxe-black mb-1">New premium fashion pieces are being curated</p>
+                  <p className="text-sm text-luxe-gray mb-5">Every product is verified before it reaches your door. Please check back soon.</p>
+                  <Link to="/" className="inline-block px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Back to home</Link>
+                </div>
+                {isAdultCategoryPath(loc.pathname) && (
+                  <SponsoredAdZone zone="shop_adult_category" />
+                )}
+              </>
             ) : (
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><SearchMd strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
-                <p className="font-serif text-lg font-bold text-luxe-black mb-1">No products found</p>
-                <p className="text-sm text-luxe-gray mb-5">Try adjusting your search or filters.</p>
-                <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
-              </div>
+              <>
+                <div className="text-center py-20">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><SearchMd strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
+                  <p className="font-serif text-lg font-bold text-luxe-black mb-1">No products found</p>
+                  <p className="text-sm text-luxe-gray mb-5">Try adjusting your search or filters.</p>
+                  <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
+                </div>
+                {isAdultCategoryPath(loc.pathname) && (
+                  <SponsoredAdZone zone="shop_adult_category" />
+                )}
+              </>
             )}
             {/* Ad: After Product Row — only on populated browsing grids */}
             {paginatedF.length >= 4 && !q.trim() && <AdSenseAd placement="shop_after_row" />}

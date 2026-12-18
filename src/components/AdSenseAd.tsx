@@ -37,7 +37,7 @@ export default function AdSenseAd({ placement, className = '' }: AdSenseAdProps)
     return () => clearTimeout(t);
   }, [show]);
 
-  if (!cfg || !show) return null;
+  if (!cfg || !cfg.adsenseEnabled || !show) return null;
   const slot = cfg.placements[placement]?.slot?.trim();
   if (!slot) return null;
 

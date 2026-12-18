@@ -30,19 +30,27 @@ function formatHits(hits: ReturnType<typeof scanAllEditorial>): string {
   return hits.map((h) => `  ${h.slug} [${h.field}] ${h.label}: "${h.sentence}"`).join('\n');
 }
 
-describe('AdSense-readiness remediation', () => {
-  it('keeps AdSense enabled while retaining only the disabled Adsterra config sentinel', () => {
+describe('AdSense-readiness remediation & Adsterra activation', () => {
+  it('disables AdSense and activates Adsterra with popunder disabled in site-config.json', () => {
     const config = JSON.parse(read('public/site-config.json')) as Record<string, unknown>;
-    expect(config.adsenseEnabled).toBe(true);
-    expect(config.adsterraEnabled).toBe(false);
-    expect(config).not.toHaveProperty('adsterraZoneUrl');
-    expect(config).not.toHaveProperty('adsterraContainerId');
+    expect(config.adsenseEnabled).toBe(false);
+    expect(config.autoAdsEnabled).toBe(false);
+    expect(config.manualAdsEnabled).toBe(false);
+    expect(config.adsterraEnabled).toBe(true);
+    expect(config.adsterraAdultEnabled).toBe(true);
+    expect(config.adsterraPopunderEnabled).toBe(false);
+    expect(config.adsterraZoneUrl).toContain('profitableratecpmnetwork.com');
+    expect(config.adsterraContainerId).toBe('container-11967f6c35e05352ed496c96f6d8ddf4');
   });
 
-  it('has no Adsterra runtime or CSP permission while retaining the AdSense host', () => {
+  it('removes AdSense from index.html and permits Adsterra (without AdSense) in CSP', () => {
+    const html = read('index.html');
+    expect(html).not.toContain('adsbygoogle-script');
+    expect(html).not.toContain('google-adsense-account');
+
     const cspSource = read('worker/seo-meta.ts');
-    expect(cspSource).toContain('pagead2.googlesyndication.com');
-    expect(cspSource).not.toMatch(/adsterra|profitableratecpmnetwork/i);
+    expect(cspSource).not.toContain('pagead2.googlesyndication.com');
+    expect(cspSource).toContain('profitableratecpmnetwork.com');
     expect(read('src/App.tsx')).not.toContain('AdsterraAd');
     expect(read('src/pages/BlogPages.tsx')).not.toContain('AdsterraAd');
     expect(() => read('src/components/AdsterraAd.tsx')).toThrow();
@@ -66,7 +74,8 @@ describe('AdSense-readiness remediation', () => {
     expect(read('src/admin/AdminSection.tsx').includes('Houston, TX')).toBe(false);
     const seoMeta = read('worker/seo-meta.ts');
     expect(seoMeta.includes('https://maps.google.com')).toBe(true);
-    expect(seoMeta.includes('https://ep2.adtrafficquality.google')).toBe(true);
+    expect(seoMeta.includes('https://www.googletagmanager.com')).toBe(true);
+    expect(seoMeta.includes('https://ep2.adtrafficquality.google')).toBe(false);
   });
 
   it('submits the contact form to the real, rate-limited endpoint (no fake success)', () => {
