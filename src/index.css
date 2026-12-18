@@ -990,3 +990,93 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 .adsense-unit-wrapper:has(ins[data-ad-status="unfilled"]) {
   display: none !important;
 }
+
+/* ========================================================================== */
+/* CHRISTMAS 2026 SEASONAL THEME (scoped to .theme-christmas)                 */
+/* Palette: Pine Green (#16382B / #0E271E), Cranberry (#8B1E2D / #6E1421),    */
+/*          Champagne Gold (#C8A45D / #E2C88A), Warm Cream (#FAF6EE / #F3EBDD) */
+/* ========================================================================== */
+.theme-christmas {
+  --xmas-pine: #16382B;
+  --xmas-pine-dark: #0E271E;
+  --xmas-pine-mid: #1E4636;
+  --xmas-cranberry: #8B1E2D;
+  --xmas-cranberry-dark: #6E1421;
+  --xmas-gold: #C8A45D;
+  --xmas-gold-light: #E2C88A;
+  --xmas-cream: #FAF6EE;
+  --xmas-cream-warm: #F3EBDD;
+
+  --luxedge-cream: #FAF6EE;
+  --luxedge-gold: #C8A45D;
+  --color-luxe-cream: #FAF6EE;
+  --color-luxe-gold: #16382B;
+  --color-luxe-gold-dark: #0E271E;
+  --color-sale: #8B1E2D;
+  --color-sale-bg: #FDF2F4;
+}
+
+/* Hero-only subtle GPU-composited snowfall */
+.christmas-hero-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(250, 246, 238, 0.92) 0%, rgba(250, 246, 238, 0.25) 70%, transparent 100%);
+  box-shadow: 0 0 6px rgba(226, 200, 138, 0.22);
+  will-change: transform, opacity;
+  animation-name: christmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--flake-opacity, 0.45);
+  }
+  85% {
+    opacity: var(--flake-opacity, 0.45);
+  }
+  100% {
+    transform: translate3d(var(--flake-drift, 14px), 560px, 0);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake {
+    animation: none !important;
+    opacity: 0.2;
+  }
+}
+
+/* Override global unlayered heading color (`h1..h6 { color: var(--color-luxe-black) }`)
+ * so Christmas dark-pine sections render crisp cream headings and cream sections
+ * render pine-green headings with cranberry hover states. */
+.theme-christmas [data-testid="christmas-hero"] h1,
+.theme-christmas [data-testid="christmas-gift-guide-section"] h2 {
+  color: #FAF6EE;
+}
+
+.theme-christmas [data-testid="christmas-edit-section"] h2,
+.theme-christmas [data-testid="christmas-edit-section"] h3,
+.theme-christmas [data-testid="christmas-edit-section"] h4,
+.theme-christmas [data-testid="christmas-gift-guide-section"] h3 {
+  color: #16382B;
+}
+
+.theme-christmas [data-testid="christmas-edit-section"] .group:hover h3,
+.theme-christmas [data-testid="christmas-gift-guide-section"] .group:hover h3 {
+  color: #8B1E2D;
+}

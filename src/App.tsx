@@ -23,6 +23,11 @@ import { proxiedImage } from './lib/product-images';
 import CookieConsent from './components/CookieConsent';
 import WelcomePopup from './components/WelcomePopup';
 import AIAssistant from './components/AIAssistant';
+import { useChristmasTheme } from './config/seasonalTheme';
+import ChristmasAnnouncementBar from './components/christmas/ChristmasAnnouncementBar';
+import ChristmasHero from './components/christmas/ChristmasHero';
+import ChristmasEditSection from './components/christmas/ChristmasEditSection';
+import ChristmasGiftGuideSection from './components/christmas/ChristmasGiftGuideSection';
 import { trackEvent, utmParams } from './lib/marketing';
 import { useAuthStore } from './store/authStore';
 import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToken, getFreshAccessToken } from './services/supabase';
@@ -838,6 +843,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 // ============================================================================
 // ── Header mega menu data (maps to real category routes) ──
 function Header() {
+  const christmasActive = useChristmasTheme();
   const [mob, setMob] = useState(false);
   const [um, setUm] = useState(false);
   const [hq, setHq] = useState('');
@@ -869,6 +875,7 @@ function Header() {
 
   return (
     <>
+      {christmasActive && <ChristmasAnnouncementBar />}
       {/* ── Top Utility Bar ── */}
       <div className="bg-[#143023] text-[#E0ECE4] text-[11px] sm:text-xs py-2 px-4 border-b border-[#1E4636]/40 select-none">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
@@ -908,7 +915,7 @@ function Header() {
       </div>
 
       {/* ── Main Header ── */}
-      <header className={`sticky top-0 z-50 bg-[#FAF7F2]/98 backdrop-blur-md transition-all duration-300 border-b border-[#ECE6DC] ${scrolled ? 'shadow-md shadow-stone-900/5' : ''}`}>
+      <header className={`sticky top-0 z-50 backdrop-blur-md transition-all duration-300 border-b ${christmasActive ? 'bg-[#FAF6EE]/98 border-[#C8A45D]/35' : 'bg-[#FAF7F2]/98 border-[#ECE6DC]'} ${scrolled ? 'shadow-md shadow-stone-900/5' : ''}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4 lg:gap-8">
           <button
             onClick={() => setMob(!mob)}
@@ -1034,7 +1041,7 @@ function Header() {
         </div>
 
         {/* ── Main Navigation Strip with Mega Menu ── */}
-        <nav className="hidden lg:block border-t border-[#ECE6DC] bg-[#F4EFE6]/95 backdrop-blur-xs" aria-label="Main Navigation">
+        <nav className={`hidden lg:block border-t backdrop-blur-xs ${christmasActive ? 'border-[#C8A45D]/25 bg-[#F3EBDD]/95' : 'border-[#ECE6DC] bg-[#F4EFE6]/95'}`} aria-label="Main Navigation">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-11 text-[13.5px] font-semibold text-stone-800">
             <div className="flex items-center gap-1">
               <Link to={STRIP_NAV.all.to} className="px-3 py-1.5 rounded-lg hover:text-[#1E4636] hover:bg-[#EAE3D5]/80 transition-colors">
@@ -1091,8 +1098,15 @@ function Header() {
                 );
               })}
             </div>
-            <Link to={STRIP_NAV.deals.to} className="inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-amber-900 bg-amber-100/90 hover:bg-amber-200/90 border border-amber-300/50 rounded-full shadow-2xs transition-colors">
-              <Zap strokeWidth={1.5} size={13} className="text-amber-700" /> {STRIP_NAV.deals.label}
+            <Link
+              to={STRIP_NAV.deals.to}
+              className={
+                christmasActive
+                  ? 'inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-[#FAF6EE] bg-[#8B1E2D] hover:bg-[#6E1421] border border-[#C8A45D]/60 rounded-full shadow-2xs transition-colors'
+                  : 'inline-flex items-center gap-1.5 px-3.5 py-1 text-[13px] font-bold text-amber-900 bg-amber-100/90 hover:bg-amber-200/90 border border-amber-300/50 rounded-full shadow-2xs transition-colors'
+              }
+            >
+              <Zap strokeWidth={1.5} size={13} className={christmasActive ? 'text-[#E2C88A]' : 'text-amber-700'} /> {STRIP_NAV.deals.label}
             </Link>
           </div>
         </nav>
@@ -1135,13 +1149,14 @@ function Header() {
 const SOCIAL_GLYPHS: Record<string, string> = { Facebook: 'f', Instagram: 'ig', Pinterest: 'p', TikTok: 'tk' };
 
 function Footer() {
+  const christmasActive = useChristmasTheme();
   const FL = 'block text-[13px] py-1 text-white/80 hover:text-white transition-colors';
   const ColTitle = ({ children }: { children: ReactNode }) => (
     <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-[#C5A880] mb-2.5">{children}</h2>
   );
 
   return (
-    <footer className="bg-[#143023] text-white">
+    <footer className={`bg-[#143023] text-white ${christmasActive ? 'border-t-2 border-[#C8A45D]/50' : ''}`}>
       {/* ── Main Footer Grid ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-7 sm:pt-10 sm:pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
@@ -1488,8 +1503,12 @@ function ScrollToTop() {
 }
 
 function SLayout({ children }: { children: ReactNode }) {
+  const christmasActive = useChristmasTheme();
   return (
-    <div className="min-h-screen flex flex-col bg-white">
+    <div
+      data-seasonal-theme={christmasActive ? 'christmas' : undefined}
+      className={`min-h-screen flex flex-col ${christmasActive ? 'theme-christmas bg-[#FAF6EE]' : 'bg-white'}`}
+    >
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:px-4 focus:py-2 focus:bg-luxe-black focus:text-white focus:rounded-lg focus:text-sm">Skip to content</a>
       <ScrollToTop />
       <Header />
@@ -2300,6 +2319,7 @@ function SecurePaymentsNote() {
 }
 
 function HomePage() {
+  const christmasActive = useChristmasTheme();
   const { products, addToCart, notify } = useApp();
   const navigate = useNavigate();
   const [homeQuery, setHomeQuery] = useState('');
@@ -2374,11 +2394,14 @@ function HomePage() {
   };
 
   return (
-    <div className="bg-white text-gray-900 selection:bg-amber-600 selection:text-white">
+    <div className={christmasActive ? 'bg-[#FAF6EE] text-gray-900 selection:bg-[#8B1E2D] selection:text-[#FAF6EE]' : 'bg-white text-gray-900 selection:bg-amber-600 selection:text-white'}>
 
       {/* ══════════════════════════════════════════════════════════
-          1. MASTER HERO SECTION (Luxury Fashion & Designer Atelier)
+          1. MASTER HERO SECTION (Christmas 2026 when active, else Luxury Atelier)
       ══════════════════════════════════════════════════════════ */}
+      {christmasActive ? (
+        <ChristmasHero />
+      ) : (
       <section className="relative overflow-hidden bg-gradient-to-b from-[#FAF8F5] via-[#FDFBF7] to-white border-b border-gray-150 py-8 sm:py-10 lg:py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
@@ -2478,11 +2501,29 @@ function HomePage() {
           </div>
         </div>
       </section>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════
+          1B. CHRISTMAS 2026 EDIT & GIFT GUIDE (active until Dec 27)
+      ══════════════════════════════════════════════════════════ */}
+      {christmasActive && (
+        <>
+          <ChristmasEditSection
+            products={products}
+            onAddToCart={addToCart}
+            getProductImage={(p) => firstUsableImage(p, 500) || ''}
+            onImageError={onImageError}
+            fallbackImage={LUXEDGE_IMAGE_FALLBACK}
+            renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
+          />
+          <ChristmasGiftGuideSection />
+        </>
+      )}
 
       {/* ══════════════════════════════════════════════════════════
           2. FEATURED SPOTLIGHT: THE RUNWAY & DESIGNER ATELIER
       ══════════════════════════════════════════════════════════ */}
-      <section id="runway-atelier" className="py-10 sm:py-12 bg-neutral-950 text-white relative overflow-hidden">
+      <section id="runway-atelier" className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#102920]' : 'bg-neutral-950'}`}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(217,119,6,0.12),transparent_50%)] pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
@@ -3056,7 +3097,7 @@ function HomePage() {
       {/* ══════════════════════════════════════════════════════════
           8. NEWSLETTER (VIP Atelier Sign-Up)
       ══════════════════════════════════════════════════════════ */}
-      <section className="py-10 sm:py-12 bg-neutral-950 text-white relative overflow-hidden">
+      <section className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#102920] border-t border-[#C8A45D]/30' : 'bg-neutral-950'}`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <span className="text-xs font-bold tracking-[0.25em] text-amber-400 uppercase">Private Atelier</span>
           <h2 className="font-serif text-2xl sm:text-3xl font-bold text-white mt-1 mb-2">
