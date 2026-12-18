@@ -24,6 +24,7 @@ import CookieConsent from './components/CookieConsent';
 import WelcomePopup from './components/WelcomePopup';
 import AIAssistant from './components/AIAssistant';
 import { trackEvent, utmParams } from './lib/marketing';
+import { isAdultCategoryPath } from './lib/adPolicy';
 import { useAuthStore } from './store/authStore';
 import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToken, getFreshAccessToken } from './services/supabase';
 import { buyerActivate, buyerRequestCode } from './services/buyerAuth';
@@ -3103,6 +3104,7 @@ function HomePage() {
 
 function ShopPage() {
   const { slug } = useParams<{ slug?: string }>();
+  const loc = useLocation();
   const { products, setProducts, categories, merchStats } = useApp();
   // Subscribe so quality-store changes (broken images) re-rank the grid.
   useMerchVisualVersion();
@@ -3396,6 +3398,9 @@ function ShopPage() {
                           {restBatch.map(p => <PCard key={p.id} product={p} />)}
                         </div>
                       )}
+                      {paginatedF.length < 4 && (
+                        <SponsoredAdZone zone={isAdultCategoryPath(loc.pathname) ? 'shop_adult_category' : 'shop_between_rows'} />
+                      )}
                     </>
                   );
                 })()}
@@ -3414,19 +3419,29 @@ function ShopPage() {
             ) : products.length === 0 ? (
               /* Phase 4E.1 — genuinely empty catalog (no published DB products):
                  premium curation notice, never fake cards or fake counts. */
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Stars01 strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
-                <p className="font-serif text-lg font-bold text-luxe-black mb-1">New premium fashion pieces are being curated</p>
-                <p className="text-sm text-luxe-gray mb-5">Every product is verified before it reaches your door. Please check back soon.</p>
-                <Link to="/" className="inline-block px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Back to home</Link>
-              </div>
+              <>
+                <div className="text-center py-20">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><Stars01 strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
+                  <p className="font-serif text-lg font-bold text-luxe-black mb-1">New premium fashion pieces are being curated</p>
+                  <p className="text-sm text-luxe-gray mb-5">Every product is verified before it reaches your door. Please check back soon.</p>
+                  <Link to="/" className="inline-block px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Back to home</Link>
+                </div>
+                {isAdultCategoryPath(loc.pathname) && (
+                  <SponsoredAdZone zone="shop_adult_category" />
+                )}
+              </>
             ) : (
-              <div className="text-center py-20">
-                <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><SearchMd strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
-                <p className="font-serif text-lg font-bold text-luxe-black mb-1">No products found</p>
-                <p className="text-sm text-luxe-gray mb-5">Try adjusting your search or filters.</p>
-                <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
-              </div>
+              <>
+                <div className="text-center py-20">
+                  <div className="w-16 h-16 mx-auto rounded-full bg-luxe-gold-soft ring-1 ring-luxe-gold/20 flex items-center justify-center mb-4"><SearchMd strokeWidth={1.5} size={22} className="text-luxe-gold" /></div>
+                  <p className="font-serif text-lg font-bold text-luxe-black mb-1">No products found</p>
+                  <p className="text-sm text-luxe-gray mb-5">Try adjusting your search or filters.</p>
+                  <button onClick={clearAll} className="px-6 py-2.5 bg-luxe-gold hover:bg-luxe-gold-dark text-white text-xs font-bold uppercase tracking-wider rounded-full transition-colors">Clear all filters</button>
+                </div>
+                {isAdultCategoryPath(loc.pathname) && (
+                  <SponsoredAdZone zone="shop_adult_category" />
+                )}
+              </>
             )}
             {/* Ad: After Product Row — only on populated browsing grids */}
             {paginatedF.length >= 4 && !q.trim() && <AdSenseAd placement="shop_after_row" />}

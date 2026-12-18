@@ -72,6 +72,8 @@ interface RouteMeta {
   /** Per-page social/preview image (absolute URL). Falls back to the shell's
    * static og:image (luxedge-mark.png) when absent. */
   ogImage?: string | null;
+  ogType?: string;
+  productPrice?: string | null;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
 
@@ -558,14 +560,14 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
  * and Wikimedia/Pexels/Unsplash editorial + product imagery. */
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
-  // 'unsafe-inline' is required by the AdSense
-  // loader; blob:/data: cover media workers and inline previews.
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://pagead2.googlesyndication.com https://adservice.google.com https://www.googletagservices.com https://tpc.googlesyndication.com https://www.googletagmanager.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google https://*.supabase.co",
+  // 'unsafe-inline' covers inline bootstrap & Adsterra creative loaders;
+  // AdSense ad hosts removed now that Adsterra is active and AdSense is stopped.
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.profitableratecpmnetwork.com https://*.highperformanceformat.com https://*.topcreativeformat.com https://*.effectivegatecpm.com https://*.adsterratools.com https://www.googletagmanager.com https://*.supabase.co",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://img.cjdropshipping.com https://images.pexels.com https://images.unsplash.com https://upload.wikimedia.org https://i.ytimg.com https://*.supabase.co https://www.google.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://maps.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://ep1.adtrafficquality.google https://ep2.adtrafficquality.google",
+  "img-src 'self' data: blob: https://img.cjdropshipping.com https://images.pexels.com https://images.unsplash.com https://upload.wikimedia.org https://i.ytimg.com https://*.supabase.co https://*.profitableratecpmnetwork.com https://*.highperformanceformat.com https://*.topcreativeformat.com https://*.effectivegatecpm.com https://www.google.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://*.profitableratecpmnetwork.com https://*.highperformanceformat.com https://*.topcreativeformat.com https://*.effectivegatecpm.com https://*.adsterratools.com",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://maps.google.com https://*.profitableratecpmnetwork.com https://*.highperformanceformat.com https://*.topcreativeformat.com https://*.effectivegatecpm.com https://www.google.com",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
@@ -853,10 +855,22 @@ function inject(html: string, meta: RouteMeta): string {
   out = out.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${esc(meta.title)}" />`);
   out = out.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${esc(meta.description)}" />`);
   out = out.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${esc(meta.canonical)}" />`);
+  if (meta.ogType) {
+    out = out.replace(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${esc(meta.ogType)}" />`);
+  }
   if (meta.ogImage) {
     // Per-page image: replace the shell default on both card protocols.
     out = out.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${esc(meta.ogImage)}" />`);
     out = out.replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${esc(meta.ogImage)}" />`);
+    if (meta.ogType === 'product') {
+      out = out.replace(/<meta name="twitter:card" content="[^"]*" \/>/, '<meta name="twitter:card" content="summary_large_image" />');
+    }
+  }
+  if (meta.ogType === 'product' && meta.productPrice) {
+    out = out.replace(
+      '</head>',
+      `<meta property="product:price:amount" content="${esc(meta.productPrice)}" />\n<meta property="product:price:currency" content="USD" />\n</head>`,
+    );
   }
   out = out.replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(meta.title)}" />`);
   out = out.replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${esc(meta.description)}" />`);
@@ -866,12 +880,10 @@ function inject(html: string, meta: RouteMeta): string {
   if (!isHomeCanonical) {
     out = out.replace(/\s*<link rel="preload" as="image" href="\/images\/fashion\/women-clothing\.jpg"[^>]*\/>/, '');
   }
-  // Keep AdSense ad-delivery script off noindex / 404 / utility / empty pages
-  // (Google Publisher Policies prohibit ad code on error or non-content screens),
-  // while keeping <meta name="google-adsense-account"> for site ownership.
-  if (meta.noindex) {
-    out = out.replace(/\s*<script[^>]*id="adsbygoogle-script"[\s\S]*?<\/script>/i, '');
-  }
+  // AdSense is stopped on Luxedge: strip any residual AdSense script or account
+  // verification meta tag from SSR HTML across all routes.
+  out = out.replace(/\s*<script[^>]*id="adsbygoogle-script"[\s\S]*?<\/script>/gi, '');
+  out = out.replace(/\s*<meta[^>]*name="google-adsense-account"[^>]*>/gi, '');
   if (meta.jsonLd) {
     const blocks = Array.isArray(meta.jsonLd) ? meta.jsonLd : [meta.jsonLd];
     const script = blocks
@@ -1765,11 +1777,14 @@ export async function maybeInjectSeo(
     // og:image: the product's first real catalog image — crawlers and social
     // cards get the actual item, not the brand mark.
     const ogImage = productImageUrls(p)[0] || null;
+    const productPrice = Number(p.price ?? 0) > 0 ? Number(p.price).toFixed(2) : null;
     let out = inject(html, {
       title,
       description: cleanText(p.seo_description || p.short_description || p.description || '', 158),
       canonical,
       ogImage,
+      ogType: 'product',
+      productPrice,
       jsonLd: [productJsonLd(p, canonical), productBreadcrumbJsonLd(p, canonical)],
     });
     // Pre-render the real product facts into #root (same content the client

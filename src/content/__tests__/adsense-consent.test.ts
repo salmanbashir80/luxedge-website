@@ -99,13 +99,12 @@ function disclosureText(): string {
 }
 
 describe('AdSense consent pipeline (Consent Mode v2)', () => {
-  it('shell <head> sets denied defaults before the publisher script tag', () => {
+  it('shell <head> sets denied Consent Mode v2 defaults and removes AdSense tags', () => {
     const html = read('index.html');
     const bootstrap = html.indexOf("gtag('consent', 'default'");
-    const scriptTag = html.indexOf('adsbygoogle-script');
     expect(bootstrap, 'shell must carry a consent-default bootstrap').toBeGreaterThan(-1);
-    expect(scriptTag).toBeGreaterThan(-1);
-    expect(bootstrap).toBeLessThan(scriptTag);
+    expect(html).not.toContain('adsbygoogle-script');
+    expect(html).not.toContain('google-adsense-account');
     for (const signal of CONSENT_SIGNALS) {
       expect(html).toContain(`${signal}: 'denied'`);
     }
