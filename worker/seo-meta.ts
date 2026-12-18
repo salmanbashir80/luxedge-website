@@ -1375,7 +1375,7 @@ export function injectHomeBody(html: string, products?: ProductRow[] | null): st
       return String(a.name || '').localeCompare(String(b.name || ''));
     });
   if (publicProducts.length) {
-    const cards = publicProducts.slice(0, 60).map((p) => {
+    const cards = publicProducts.slice(0, 12).map((p) => {
       const img = productImageUrls(p)[0];
       const price = money(p.price);
       return (

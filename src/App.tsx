@@ -28,7 +28,6 @@ import ChristmasAnnouncementBar from './components/christmas/ChristmasAnnounceme
 import ChristmasHero from './components/christmas/ChristmasHero';
 import ChristmasEditSection from './components/christmas/ChristmasEditSection';
 import ChristmasGiftGuideSection from './components/christmas/ChristmasGiftGuideSection';
-import ChristmasAllProductsSection from './components/christmas/ChristmasAllProductsSection';
 import { trackEvent, utmParams } from './lib/marketing';
 import { isAdultCategoryPath, isAdultProduct } from './lib/adPolicy';
 import { useAuthStore } from './store/authStore';
@@ -879,7 +878,7 @@ function Header() {
     <>
       {christmasActive && <ChristmasAnnouncementBar />}
       {/* ── Top Utility Bar ── */}
-      <div className="bg-[#143023] text-[#E0ECE4] text-[11px] sm:text-xs py-2 px-4 border-b border-[#1E4636]/40 select-none">
+      <div className={`text-[11px] sm:text-xs py-2 px-4 border-b select-none ${christmasActive ? 'bg-[#5B0B14] text-[#FAF6EE] border-[#C8A45D]/35' : 'bg-[#143023] text-[#E0ECE4] border-[#1E4636]/40'}`}>
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 overflow-hidden text-ellipsis whitespace-nowrap">
             {/* The threshold is read from the same store settings the checkout
@@ -938,7 +937,7 @@ function Header() {
               height={44}
               className="min-[400px]:hidden h-11 w-11 rounded-xl object-contain shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
-            <span className="hidden min-[400px]:inline-flex items-center rounded-xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/35 shadow-sm px-1.5 py-0.5 shrink-0 transition-transform duration-300 group-hover:scale-[1.02]">
+            <span className={`hidden min-[400px]:inline-flex items-center rounded-xl overflow-hidden border shadow-sm px-1.5 py-0.5 shrink-0 transition-transform duration-300 group-hover:scale-[1.02] ${christmasActive ? 'bg-[#5B0B14] border-[#C8A45D]/50' : 'bg-[#0B2B22] border-[#C5A880]/35'}`}>
               <img
                 src="/luxedge-lockup.webp"
                 alt="Luxedge — Premium USA Fashion"
@@ -951,7 +950,7 @@ function Header() {
 
           {/* Large Central Search Bar */}
           <form onSubmit={submitSearch} role="search" className="hidden md:flex flex-1 min-w-0 max-w-xl mx-2 lg:mx-6">
-            <div className="relative flex items-center w-full bg-white border border-[#DDD6C8] rounded-full px-4 py-2.5 focus-within:border-[#1E4636] focus-within:ring-2 focus-within:ring-[#1E4636]/15 shadow-2xs transition-all">
+            <div className={`relative flex items-center w-full bg-white border border-[#DDD6C8] rounded-full px-4 py-2.5 shadow-2xs transition-all ${christmasActive ? 'focus-within:border-[#8B1E2D] focus-within:ring-2 focus-within:ring-[#8B1E2D]/15' : 'focus-within:border-[#1E4636] focus-within:ring-2 focus-within:ring-[#1E4636]/15'}`}>
               <SearchMd strokeWidth={1.5} size={17} className="text-gray-400 shrink-0 mr-2.5" />
               <input
                 value={hq}
@@ -963,7 +962,7 @@ function Header() {
               <button
                 type="submit"
                 aria-label="Search"
-                className="absolute right-1.5 w-8 h-8 rounded-full bg-[#1E4636] hover:bg-[#153428] text-white flex items-center justify-center transition-transform hover:scale-105 shadow-sm"
+                className={`absolute right-1.5 w-8 h-8 rounded-full text-white flex items-center justify-center transition-transform hover:scale-105 shadow-sm ${christmasActive ? 'bg-[#8B1E2D] hover:bg-[#6B0F1A]' : 'bg-[#1E4636] hover:bg-[#153428]'}`}
               >
                 <SearchMd strokeWidth={2} size={14} />
               </button>
@@ -980,7 +979,7 @@ function Header() {
                   aria-expanded={um}
                   className="flex items-center gap-2 p-1.5 hover:bg-gray-50 rounded-lg text-gray-700 transition-colors"
                 >
-                  <span className="w-8 h-8 rounded-full bg-[#1E4636] text-white flex items-center justify-center text-xs font-bold ring-2 ring-[#1E4636]/10">
+                  <span className={`w-8 h-8 rounded-full text-white flex items-center justify-center text-xs font-bold ring-2 ${christmasActive ? 'bg-[#8B1E2D] ring-[#8B1E2D]/15' : 'bg-[#1E4636] ring-[#1E4636]/10'}`}>
                     {user.name[0]}
                   </span>
                   <span className="hidden lg:block text-xs font-semibold">{user.name.split(' ')[0]}</span>
@@ -1034,7 +1033,7 @@ function Header() {
               <ShoppingBag01 strokeWidth={1.5} size={19} className="text-stone-600" />
               <span className="hidden lg:inline text-xs font-semibold">Cart</span>
               {cc > 0 && (
-                <span className="absolute top-1 right-1 lg:static min-w-[16px] h-4 px-1 rounded-full bg-[#1E4636] text-amber-200 flex items-center justify-center text-[9px] font-bold">
+                <span className={`absolute top-1 right-1 lg:static min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center text-[9px] font-bold ${christmasActive ? 'bg-[#8B1E2D] text-[#F2D898]' : 'bg-[#1E4636] text-amber-200'}`}>
                   {cc}
                 </span>
               )}
@@ -1046,7 +1045,7 @@ function Header() {
         <nav className={`hidden lg:block border-t backdrop-blur-xs ${christmasActive ? 'border-[#C8A45D]/25 bg-[#F3EBDD]/95' : 'border-[#ECE6DC] bg-[#F4EFE6]/95'}`} aria-label="Main Navigation">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-11 text-[13.5px] font-semibold text-stone-800">
             <div className="flex items-center gap-1">
-              <Link to={STRIP_NAV.all.to} className="px-3 py-1.5 rounded-lg hover:text-[#1E4636] hover:bg-[#EAE3D5]/80 transition-colors">
+              <Link to={STRIP_NAV.all.to} className={`px-3 py-1.5 rounded-lg hover:bg-[#EAE3D5]/80 transition-colors ${christmasActive ? 'hover:text-[#8B1E2D]' : 'hover:text-[#1E4636]'}`}>
                 {STRIP_NAV.all.label}
               </Link>
               {STRIP_NAV.items.map((item) => {
@@ -1065,7 +1064,7 @@ function Header() {
                       to={item.to}
                       aria-haspopup={megaItem ? 'true' : undefined}
                       aria-expanded={megaItem ? mega === item.megaKey : undefined}
-                      className="px-3 py-1.5 rounded-lg hover:text-[#1E4636] hover:bg-[#EAE3D5]/80 transition-colors flex items-center gap-1"
+                      className={`px-3 py-1.5 rounded-lg hover:bg-[#EAE3D5]/80 transition-colors flex items-center gap-1 ${christmasActive ? 'hover:text-[#8B1E2D]' : 'hover:text-[#1E4636]'}`}
                     >
                       {item.label}
                       {megaItem && <ChevronDown strokeWidth={1.5} size={12} aria-hidden="true" className={`text-stone-500 transition-transform ${mega === item.megaKey ? 'rotate-180' : ''}`} />}
@@ -1076,8 +1075,8 @@ function Header() {
                       <div className="absolute left-0 top-full pt-1.5 z-50 w-[520px]">
                         <div className="bg-[#FAF7F2] rounded-2xl border border-[#ECE6DC] shadow-2xl p-6 animate-fade-in-up">
                           <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#ECE6DC]">
-                            <p className="font-bold text-xs uppercase tracking-wider text-[#1E4636]">Shop {megaItem.label}</p>
-                            <Link to={megaItem.to} onClick={() => setMega(null)} className="text-xs font-bold text-[#1E4636] hover:underline">View All →</Link>
+                            <p className={`font-bold text-xs uppercase tracking-wider ${christmasActive ? 'text-[#8B1E2D]' : 'text-[#1E4636]'}`}>Shop {megaItem.label}</p>
+                            <Link to={megaItem.to} onClick={() => setMega(null)} className={`text-xs font-bold hover:underline ${christmasActive ? 'text-[#8B1E2D]' : 'text-[#1E4636]'}`}>View All →</Link>
                           </div>
                           <div className="grid grid-cols-2 gap-x-8 gap-y-4">
                             {megaItem.groups.map(g => (
@@ -1085,7 +1084,7 @@ function Header() {
                                 <p className="text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-2">{g.title}</p>
                                 <div className="space-y-1">
                                   {g.links.map(l => (
-                                    <Link key={l.label} to={l.to} onClick={() => setMega(null)} className="block text-[13px] text-stone-700 hover:text-[#1E4636] hover:translate-x-0.5 transition-all">
+                                    <Link key={l.label} to={l.to} onClick={() => setMega(null)} className={`block text-[13px] text-stone-700 hover:translate-x-0.5 transition-all ${christmasActive ? 'hover:text-[#8B1E2D]' : 'hover:text-[#1E4636]'}`}>
                                       {l.label}
                                     </Link>
                                   ))}
@@ -1119,7 +1118,7 @@ function Header() {
             <form onSubmit={(e) => { submitSearch(e); setMob(false); }} role="search" className="flex items-center w-full bg-white border border-[#DDD6C8] rounded-full px-3.5 py-2">
               <SearchMd strokeWidth={1.5} size={16} className="text-stone-500 mr-2" aria-hidden="true" />
               <input value={hq} onChange={e => setHq(e.target.value)} aria-label="Search products and guides" placeholder="Search products &amp; guides..." className="w-full bg-transparent text-sm focus:outline-none" />
-              <button type="submit" className="px-3 py-1 bg-[#1E4636] text-white rounded-full text-xs font-semibold">Search</button>
+              <button type="submit" className={`px-3 py-1 text-white rounded-full text-xs font-semibold ${christmasActive ? 'bg-[#8B1E2D]' : 'bg-[#1E4636]'}`}>Search</button>
             </form>
             <div className="grid grid-cols-2 gap-2 text-sm font-medium">
               {DRAWER_NAV.tiles.map((t) => (
@@ -1158,13 +1157,13 @@ function Footer() {
   );
 
   return (
-    <footer className={`bg-[#143023] text-white ${christmasActive ? 'border-t-2 border-[#C8A45D]/50' : ''}`}>
+    <footer className={`text-white ${christmasActive ? 'bg-[#4A0912] border-t-2 border-[#C8A45D]/50' : 'bg-[#143023]'}`}>
       {/* ── Main Footer Grid ── */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-7 sm:pt-10 sm:pb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
           {/* Brand & Google Business Profile Column */}
           <div className="lg:col-span-4 space-y-3.5">
-            <Link to="/" className="inline-flex items-center group w-fit rounded-xl overflow-hidden bg-[#0B2B22] border border-[#C5A880]/30 px-2 py-1 transition-transform group-hover:scale-[1.02]" aria-label="Luxedge home">
+            <Link to="/" className={`inline-flex items-center group w-fit rounded-xl overflow-hidden border px-2 py-1 transition-transform group-hover:scale-[1.02] ${christmasActive ? 'bg-[#3B080F] border-[#C8A45D]/40' : 'bg-[#0B2B22] border-[#C5A880]/30'}`} aria-label="Luxedge home">
               <img src="/luxedge-lockup.webp" alt="Luxedge — Premium USA Fashion" width={145} height={68} loading="lazy" decoding="async" className="h-12 sm:h-14 w-auto object-contain" />
             </Link>
             <p className="text-xs leading-relaxed text-white/75 max-w-sm">
@@ -1206,7 +1205,7 @@ function Footer() {
                   href="https://www.google.com/maps/search/?api=1&query=1500+N+Grant+St,+Denver,+CO+80203"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="absolute bottom-1 right-1 bg-[#143023]/95 hover:bg-[#143023] text-[#C5A880] hover:text-white px-2 py-0.5 rounded text-[10px] font-medium border border-white/20 backdrop-blur-sm transition-all flex items-center gap-1 shadow-sm"
+                  className={`absolute bottom-1 right-1 text-[#C5A880] hover:text-white px-2 py-0.5 rounded text-[10px] font-medium border border-white/20 backdrop-blur-sm transition-all flex items-center gap-1 shadow-sm ${christmasActive ? 'bg-[#4A0912]/95 hover:bg-[#5B0B14]' : 'bg-[#143023]/95 hover:bg-[#143023]'}`}
                 >
                   <span>Google Maps</span>
                   <ArrowRight size={9} />
@@ -2516,7 +2515,8 @@ function HomePage() {
       )}
 
       {/* ══════════════════════════════════════════════════════════
-          1B. CHRISTMAS 2026 EDIT, GIFT GUIDE & FULL HOLIDAY CATALOG (active until Dec 27)
+          1B. CHRISTMAS 2026 EDIT & GIFT GUIDE (active until Dec 27)
+          Keep Home curated & editorial; full catalog lives in Categories & /shop.
       ══════════════════════════════════════════════════════════ */}
       {christmasActive && (
         <>
@@ -2529,21 +2529,13 @@ function HomePage() {
             renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
           />
           <ChristmasGiftGuideSection />
-          <ChristmasAllProductsSection
-            products={nonAdultActiveProducts}
-            onAddToCart={addToCart}
-            getProductImage={(p) => firstUsableImage(p, 500) || ''}
-            onImageError={onImageError}
-            fallbackImage={LUXEDGE_IMAGE_FALLBACK}
-            renderWishlist={(p) => <WishlistButton product={p} notify={notify} className="p-1 rounded-full hover:bg-[#F3EBDD]" />}
-          />
         </>
       )}
 
       {/* ══════════════════════════════════════════════════════════
           2. FEATURED SPOTLIGHT: THE RUNWAY & DESIGNER ATELIER
       ══════════════════════════════════════════════════════════ */}
-      <section id="runway-atelier" className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#102920]' : 'bg-neutral-950'}`}>
+      <section id="runway-atelier" className={`py-10 sm:py-12 text-white relative overflow-hidden ${christmasActive ? 'bg-[#3B080F]' : 'bg-neutral-950'}`}>
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(217,119,6,0.12),transparent_50%)] pointer-events-none" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
@@ -2655,14 +2647,20 @@ function HomePage() {
             </Link>
           </div>
 
-          {/* 6 Category Cards Responsive Grid (all active destinations) */}
+          {/* All Non-Adult Category Cards Responsive Grid (keeps products organized inside Categories) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
             {[
               { name: "Women's Clothing", to: '/category/womens-clothing', img: '/images/fashion/women-clothing.jpg' },
               { name: "Men's Clothing", to: '/category/mens-clothing', img: '/images/fashion/men-clothing.jpg' },
               { name: 'Dresses & Tops', to: '/category/dresses-and-tops', img: '/images/fashion/floral-midi-dress.jpg' },
               { name: 'Coats & Outerwear', to: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg' },
-              { name: 'Style & Care Guides', to: '/blog', img: '/images/fashion/handbags-wallets.jpg' },
+              { name: 'Jeans & Pants', to: '/category/jeans-and-pants', img: '/images/fashion/jeans-pants.jpg' },
+              { name: 'Sneakers & Shoes', to: '/category/sneakers-and-shoes', img: '/images/fashion/sneakers-shoes.jpg' },
+              { name: 'Handbags & Wallets', to: '/category/handbags-and-wallets', img: '/images/fashion/handbags-wallets.jpg' },
+              { name: 'Jewelry', to: '/category/jewelry', img: '/images/fashion/jewelry.jpg' },
+              { name: 'Watches', to: '/category/watches', img: '/images/fashion/watches.jpg' },
+              { name: 'Sunglasses & Accessories', to: '/category/sunglasses-and-accessories', img: '/images/fashion/sunglasses-accessories.jpg' },
+              { name: 'Makeup & Beauty', to: '/category/makeup-and-beauty', img: '/images/fashion/satin-maxi-dress.jpg' },
               { name: 'Under $40 Finds', to: '/shop?max=40', img: '/images/fashion/tailored-blazer-suit.jpg' },
             ].map((cat) => (
               <Link

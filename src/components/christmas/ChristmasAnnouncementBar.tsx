@@ -28,12 +28,12 @@ export default function ChristmasAnnouncementBar() {
       role="region"
       aria-label="Christmas Sale Announcement"
       data-testid="christmas-announcement-bar"
-      className="bg-gradient-to-r from-[#6E1421] via-[#8B1E2D] to-[#6E1421] text-[#FAF6EE] border-b border-[#C8A45D]/45 py-2 px-3 sm:px-4 select-none"
+      className="bg-gradient-to-r from-[#7A0E1B] via-[#9E1426] to-[#7A0E1B] text-[#FAF6EE] border-b border-[#C8A45D]/50 py-2 px-3 sm:px-4 select-none"
     >
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-3 gap-y-1.5 text-[11px] sm:text-xs">
         {/* Left badge + copy */}
         <div className="flex items-center justify-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#16382B] border border-[#C8A45D]/50 text-[#E2C88A] font-brand font-bold text-[10px] uppercase tracking-[0.14em] shrink-0">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#4A0912] border border-[#C8A45D]/55 text-[#F2D898] font-brand font-bold text-[10px] uppercase tracking-[0.14em] shrink-0">
             <Gift01 strokeWidth={1.75} size={12} className="text-[#E2C88A]" />
             The Christmas Sale
           </span>
@@ -49,19 +49,19 @@ export default function ChristmasAnnouncementBar() {
             aria-label={`Time remaining: ${countdown.days} days, ${countdown.hours} hours, ${countdown.minutes} minutes, ${countdown.seconds} seconds`}
             data-testid="christmas-countdown"
           >
-            <span className="px-1.5 py-0.5 rounded bg-[#0E271E]/85 border border-[#C8A45D]/40 text-[#FAF6EE]">
+            <span className="px-1.5 py-0.5 rounded bg-[#4A0912]/90 border border-[#C8A45D]/45 text-[#FAF6EE]">
               {pad2(countdown.days)}d
             </span>
-            <span className="text-[#E2C88A]/80" aria-hidden="true">:</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#0E271E]/85 border border-[#C8A45D]/40 text-[#FAF6EE]">
+            <span className="text-[#F2D898]/85" aria-hidden="true">:</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#4A0912]/90 border border-[#C8A45D]/45 text-[#FAF6EE]">
               {pad2(countdown.hours)}h
             </span>
-            <span className="text-[#E2C88A]/80" aria-hidden="true">:</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#0E271E]/85 border border-[#C8A45D]/40 text-[#FAF6EE]">
+            <span className="text-[#F2D898]/85" aria-hidden="true">:</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#4A0912]/90 border border-[#C8A45D]/45 text-[#FAF6EE]">
               {pad2(countdown.minutes)}m
             </span>
-            <span className="text-[#E2C88A]/80" aria-hidden="true">:</span>
-            <span className="px-1.5 py-0.5 rounded bg-[#0E271E]/85 border border-[#C8A45D]/40 text-[#E2C88A]">
+            <span className="text-[#F2D898]/85" aria-hidden="true">:</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#4A0912]/90 border border-[#C8A45D]/45 text-[#F2D898]">
               {pad2(countdown.seconds)}s
             </span>
           </div>

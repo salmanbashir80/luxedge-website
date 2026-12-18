@@ -48,16 +48,16 @@ export default function ChristmasGiftGuideSection() {
     <section
       id="christmas-gift-guide"
       data-testid="christmas-gift-guide-section"
-      className="py-10 sm:py-14 bg-gradient-to-b from-[#143023] to-[#0E271E] text-[#FAF6EE] relative overflow-hidden border-b border-[#C8A45D]/30"
+      className="py-10 sm:py-14 bg-gradient-to-b from-[#6B0F1A] to-[#4A0912] text-[#FAF6EE] relative overflow-hidden border-b border-[#C8A45D]/35"
     >
       {/* Subtle champagne gold glow */}
       <div
         aria-hidden="true"
-        className="absolute top-0 right-1/4 w-96 h-96 rounded-full bg-[#C8A45D]/10 blur-3xl pointer-events-none"
+        className="absolute top-0 right-1/4 w-96 h-96 rounded-full bg-[#C8A45D]/14 blur-3xl pointer-events-none"
       />
       <div
         aria-hidden="true"
-        className="absolute bottom-0 left-1/4 w-80 h-80 rounded-full bg-[#8B1E2D]/15 blur-3xl pointer-events-none"
+        className="absolute bottom-0 left-1/4 w-80 h-80 rounded-full bg-[#D92B3E]/18 blur-3xl pointer-events-none"
       />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -76,7 +76,7 @@ export default function ChristmasGiftGuideSection() {
           </div>
           <Link
             to="/shop"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#8B1E2D] hover:bg-[#6E1421] border border-[#C8A45D]/50 text-[#FAF6EE] text-xs font-bold transition-all shrink-0 w-fit"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#C8A45D] hover:bg-[#DFC07A] border border-[#F2D898]/60 text-[#3B060D] text-xs font-bold transition-all shrink-0 w-fit"
           >
             Shop All Gifts <ArrowRight strokeWidth={2} size={14} />
           </Link>
@@ -84,14 +84,14 @@ export default function ChristmasGiftGuideSection() {
 
         {/* Budget Quick-Filter Pills */}
         <div className="flex flex-wrap items-center gap-2 mb-7">
-          <span className="inline-flex items-center gap-1 text-[11px] font-brand font-bold uppercase tracking-wider text-[#E2C88A] mr-1">
+          <span className="inline-flex items-center gap-1 text-[11px] font-brand font-bold uppercase tracking-wider text-[#F2D898] mr-1">
             <Tag01 size={12} /> Shop by Budget:
           </span>
           {BUDGET_LINKS.map((item) => (
             <Link
               key={item.label}
               to={item.to}
-              className="px-3.5 py-1.5 rounded-full bg-[#16382B] hover:bg-[#8B1E2D] border border-[#C8A45D]/40 hover:border-[#E2C88A] text-[#FAF6EE] text-xs font-semibold transition-all"
+              className="px-3.5 py-1.5 rounded-full bg-[#7A101E] hover:bg-[#9E1628] border border-[#C8A45D]/45 hover:border-[#F2D898] text-[#FAF6EE] text-xs font-semibold transition-all"
             >
               {item.label}
             </Link>
@@ -104,7 +104,7 @@ export default function ChristmasGiftGuideSection() {
             <Link
               key={card.title}
               to={card.to}
-              className="group flex flex-col justify-between rounded-2xl overflow-hidden bg-[#FAF6EE] text-[#16382B] border border-[#C8A45D]/55 hover:border-[#E2C88A] shadow-lg hover:shadow-2xl transition-all duration-300"
+              className="group flex flex-col justify-between rounded-2xl overflow-hidden bg-[#FAF6EE] text-[#4A0D14] border border-[#C8A45D]/55 hover:border-[#F2D898] shadow-lg hover:shadow-2xl transition-all duration-300"
             >
               <div>
                 <div className="aspect-[4/3] w-full overflow-hidden bg-[#F3EBDD] relative">
@@ -119,10 +119,10 @@ export default function ChristmasGiftGuideSection() {
                   </span>
                 </div>
                 <div className="p-4">
-                  <h3 className="font-serif text-base sm:text-lg font-bold text-[#16382B] group-hover:text-[#8B1E2D] transition-colors">
+                  <h3 className="font-serif text-base sm:text-lg font-bold text-[#4A0D14] group-hover:text-[#9E1628] transition-colors">
                     {card.title}
                   </h3>
-                  <p className="text-xs text-[#4A5550] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#644B4E] mt-1.5 leading-relaxed">
                     {card.desc}
                   </p>
                 </div>

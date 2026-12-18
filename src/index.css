@@ -993,26 +993,29 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 
 /* ========================================================================== */
 /* CHRISTMAS 2026 SEASONAL THEME (scoped to .theme-christmas)                 */
-/* Palette: Pine Green (#16382B / #0E271E), Cranberry (#8B1E2D / #6E1421),    */
-/*          Champagne Gold (#C8A45D / #E2C88A), Warm Cream (#FAF6EE / #F3EBDD) */
+/* Palette: Crimson Red (#8B1E2D / #6B0F1A / #4A0912),                        */
+/*          Champagne Gold (#C8A45D / #F2D898), Warm Cream (#FAF6EE / #F3EBDD)*/
 /* ========================================================================== */
 .theme-christmas {
-  --xmas-pine: #16382B;
-  --xmas-pine-dark: #0E271E;
-  --xmas-pine-mid: #1E4636;
+  --xmas-red: #8B1E2D;
+  --xmas-red-dark: #5B0B14;
+  --xmas-red-deep: #4A0912;
   --xmas-cranberry: #8B1E2D;
-  --xmas-cranberry-dark: #6E1421;
+  --xmas-cranberry-dark: #6B0F1A;
   --xmas-gold: #C8A45D;
-  --xmas-gold-light: #E2C88A;
+  --xmas-gold-light: #F2D898;
   --xmas-cream: #FAF6EE;
   --xmas-cream-warm: #F3EBDD;
 
+  --luxedge-green: #8B1E2D;
+  --luxedge-green-dark: #6B0F1A;
+  --luxedge-green-soft: #FDF2F4;
   --luxedge-cream: #FAF6EE;
   --luxedge-gold: #C8A45D;
   --color-luxe-cream: #FAF6EE;
-  --color-luxe-gold: #16382B;
-  --color-luxe-gold-dark: #0E271E;
-  --color-sale: #8B1E2D;
+  --color-luxe-gold: #8B1E2D;
+  --color-luxe-gold-dark: #6B0F1A;
+  --color-sale: #9E1628;
   --color-sale-bg: #FDF2F4;
 }
 
@@ -1062,8 +1065,8 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 }
 
 /* Override global unlayered heading color (`h1..h6 { color: var(--color-luxe-black) }`)
- * so Christmas dark-pine sections render crisp cream headings and cream sections
- * render pine-green headings with cranberry hover states. */
+ * so Christmas dark-crimson sections render crisp cream headings and cream sections
+ * render deep-ruby headings with bright crimson hover states. */
 .theme-christmas [data-testid="christmas-hero"] h1,
 .theme-christmas [data-testid="christmas-gift-guide-section"] h2 {
   color: #FAF6EE;
@@ -1076,11 +1079,26 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 .theme-christmas [data-testid="christmas-all-products"] h2,
 .theme-christmas [data-testid="christmas-all-products"] h3,
 .theme-christmas [data-testid="christmas-all-products"] h4 {
-  color: #16382B;
+  color: #4A0D14;
 }
 
 .theme-christmas [data-testid="christmas-edit-section"] .group:hover h3,
 .theme-christmas [data-testid="christmas-gift-guide-section"] .group:hover h3,
 .theme-christmas [data-testid="christmas-all-products"] .group:hover h3 {
+  color: #9E1628;
+}
+
+.theme-christmas .category-hero__eyebrow,
+.theme-christmas .category-hero__browse a:hover {
   color: #8B1E2D;
+  border-color: #8B1E2D;
+}
+
+.theme-christmas .product-gallery__thumbs button[aria-pressed="true"] {
+  border-color: #8B1E2D;
+  box-shadow: 0 0 0 2px #FDF2F4;
+}
+
+.theme-christmas .sponsored-ad-zone {
+  border-color: rgba(139, 30, 45, 0.22);
 }

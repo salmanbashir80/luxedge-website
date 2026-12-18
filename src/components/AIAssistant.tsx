@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, PaperPlaneRight, SpinnerGap } from '@phosphor-icons/react';
+import { useChristmasTheme } from '../config/seasonalTheme';
 
 interface ChatMsg { role: 'user' | 'assistant'; content: string }
 
@@ -9,6 +10,7 @@ const GREETING = 'Hi! I\'m Luxie — your Luxedge fashion & style concierge. ✨
 // public /api/crm/assistant endpoint — the key never reaches the browser.
 // Pure help/sales chat: it can never publish products or change prices.
 export default function AIAssistant() {
+  const christmasActive = useChristmasTheme();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
   const [input, setInput] = useState('');
@@ -73,22 +75,30 @@ export default function AIAssistant() {
     <>
       {!open && (
         <button onClick={() => setOpen(true)} aria-label="Open AI assistant"
-          className="fixed bottom-5 right-5 z-[125] w-14 h-14 rounded-full bg-gradient-to-br from-[#1E4636] to-[#143023] hover:from-[#285A46] hover:to-[#1E4636] text-white shadow-xl shadow-emerald-950/30 flex items-center justify-center transition-all hover:scale-110 group">
+          className={`fixed bottom-5 right-5 z-[125] w-14 h-14 rounded-full text-white shadow-xl flex items-center justify-center transition-all hover:scale-110 group ${
+            christmasActive
+              ? 'bg-gradient-to-br from-[#9E1628] to-[#5B0B14] hover:from-[#B51C30] hover:to-[#6B0F1A] shadow-rose-950/35 border border-[#C8A45D]/55'
+              : 'bg-gradient-to-br from-[#1E4636] to-[#143023] hover:from-[#285A46] hover:to-[#1E4636] shadow-emerald-950/30'
+          }`}>
           <img src="/luxedge-mark.png" alt="Luxedge" width={36} height={36} className="w-9 h-9 rounded-full bg-white object-contain p-1" />
-          <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-emerald-400 border-2 border-white" />
+          <span className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${christmasActive ? 'bg-[#C8A45D]' : 'bg-emerald-400'}`} />
         </button>
       )}
 
       {open && (
         <div role="dialog" aria-label="Luxie Style Concierge" className="fixed bottom-5 right-5 z-[125] w-[360px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-gray-100">
           {/* Header */}
-          <div className="px-4 py-3 bg-gradient-to-r from-[#143023] via-[#1E4636] to-[#285A46] flex items-center gap-2.5 shrink-0">
+          <div className={`px-4 py-3 flex items-center gap-2.5 shrink-0 ${
+            christmasActive
+              ? 'bg-gradient-to-r from-[#4A0912] via-[#7A101E] to-[#9E1628]'
+              : 'bg-gradient-to-r from-[#143023] via-[#1E4636] to-[#285A46]'
+          }`}>
             <div className="w-8 h-8 rounded-full bg-white border border-white/40 flex items-center justify-center overflow-hidden">
               <img src="/luxedge-mark.png" alt="Luxedge" width={32} height={32} className="w-full h-full object-contain p-1" />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white text-[13px] font-bold leading-tight">Luxie — Style Concierge</p>
-              <p className="text-[10px] text-emerald-100 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-300" /> Online · fashion &amp; sizing advice</p>
+              <p className={`text-[10px] flex items-center gap-1 ${christmasActive ? 'text-[#F2D898]' : 'text-emerald-100'}`}><span className={`w-1.5 h-1.5 rounded-full ${christmasActive ? 'bg-[#F2D898]' : 'bg-emerald-300'}`} /> Online · fashion &amp; sizing advice</p>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close assistant" className="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors">
               <X size={14} weight="bold" />
@@ -101,7 +111,7 @@ export default function AIAssistant() {
               <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed whitespace-pre-wrap ${
                   m.role === 'user'
-                    ? 'bg-[#1E4636] text-white rounded-br-sm'
+                    ? (christmasActive ? 'bg-[#8B1E2D] text-white rounded-br-sm' : 'bg-[#1E4636] text-white rounded-br-sm')
                     : 'bg-white border border-gray-100 text-gray-800 rounded-bl-sm shadow-sm'
                 }`}>
                   {m.content}
