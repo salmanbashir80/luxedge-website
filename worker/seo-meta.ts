@@ -47,6 +47,7 @@ import { CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY
 import { authorFor } from '../src/content/authors';
 import { SSR_FOOTER_NAV } from '../src/content/navigation';
 import { productContentFor } from '../src/content/productContent';
+import { isAdultCategoryPath, isAdultProduct } from '../src/lib/adPolicy';
 import { readPostgrestPath } from './d1/read';
 import { isD1Backend } from './d1/runtime';
 import { productFacts, FREE_SHIPPING_CLAIM } from '../src/content/productFacts';
@@ -1136,8 +1137,10 @@ const CAT_HERO_IMAGES: Record<string, string> = {
 };
 
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
+  const allowAdultInCategory = isAdultCategoryPath(`/category/${cat.slug}`);
   const inCategory = products.filter((p) => {
     if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
+    if (!allowAdultInCategory && isAdultProduct(p)) return false;
     const prodCatName = p.categories?.name || '';
     if (!prodCatName) return false;
     return categorySlugFor(prodCatName) === cat.slug || prodCatName.toLowerCase() === cat.name.toLowerCase();
@@ -1318,7 +1321,7 @@ export function injectHomeBody(html: string, products?: ProductRow[] | null): st
   // commercial substance the visitor sees. Same public filter as /shop and the
   // sitemap; name + price + one real image only — nothing invented.
   const publicProducts = (products || []).filter(
-    (p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p),
+    (p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && !isAdultProduct(p),
   );
   if (publicProducts.length) {
     const cards = publicProducts.slice(0, 12).map((p) => {
@@ -1404,7 +1407,7 @@ async function injectSitemapBody(html: string): Promise<string> {
 async function injectShopBody(html: string): Promise<string> {
   const products = await getProducts();
   const ready = products
-    ? products.filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p))
+    ? products.filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && !isAdultProduct(p))
     : [];
   const populatedSlugs = new Set(
     ready
@@ -1566,7 +1569,7 @@ export async function maybeInjectSeo(
     const homeProducts = await getProducts();
     const homeOgImage = homeProducts
       ? homeProducts
-          .filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && productImageUrls(p).length)
+          .filter((p) => p.slug && !isHeldProduct(p.slug) && isPubliclyListableProduct(p) && !isAdultProduct(p) && productImageUrls(p).length)
           .map((p) => productImageUrls(p)[0])[0] || null
       : null;
     let out = inject(html, {

@@ -24,7 +24,7 @@ import CookieConsent from './components/CookieConsent';
 import WelcomePopup from './components/WelcomePopup';
 import AIAssistant from './components/AIAssistant';
 import { trackEvent, utmParams } from './lib/marketing';
-import { isAdultCategoryPath } from './lib/adPolicy';
+import { isAdultCategoryPath, isAdultProduct } from './lib/adPolicy';
 import { useAuthStore } from './store/authStore';
 import { isSupabaseConfigured, updatePassword, updateUserMetadata, getAccessToken, getFreshAccessToken } from './services/supabase';
 import { buyerActivate, buyerRequestCode } from './services/buyerAuth';
@@ -1873,8 +1873,12 @@ function ProductDetailPage() {
     setShowRevForm(false);
   };
 
-  const related = products.filter(p => p.isActive && p.id !== product.id && p.category === product.category).slice(0, 4);
-  const relatedFallback = related.length === 0 ? products.filter(p => p.isActive && p.id !== product.id).slice(0, 4) : [];
+  const related = products
+    .filter(p => p.isActive && p.id !== product.id && p.category === product.category && (isAdultProduct(product) || !isAdultProduct(p)))
+    .slice(0, 4);
+  const relatedFallback = related.length === 0
+    ? products.filter(p => p.isActive && p.id !== product.id && (isAdultProduct(product) || !isAdultProduct(p))).slice(0, 4)
+    : [];
 
   return (
     <div className="pdp-shell w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
@@ -2331,9 +2335,9 @@ function HomePage() {
     });
   }, [products]);
 
-  // Curated Best Sellers — one DISTINCT real product per curated slot (never fake sample cards).
+  // Curated Best Sellers — one DISTINCT real non-adult product per curated slot.
   const bestSellers = useMemo(() => {
-    const active = products.filter(p => p.isActive);
+    const active = products.filter(p => p.isActive && !isAdultProduct(p));
     if (active.length === 0) return [];
     const picks = pickHomeBestSellers(active, FASHION_HOME_BEST_SELLER_SLOTS);
     const chosen = picks.length > 0
@@ -2353,7 +2357,7 @@ function HomePage() {
 
   const jewelryPicks = useMemo(() => {
     return products
-      .filter(p => p.isActive && /jewelry/i.test(p.category))
+      .filter(p => p.isActive && !isAdultProduct(p) && /jewelry/i.test(p.category))
       .slice(0, 5);
   }, [products]);
 
@@ -3160,19 +3164,29 @@ function ShopPage() {
   useEffect(() => { const m = params.get('max'); if (m !== null) setMaxPrice(+m); }, [params]);
   useEffect(() => { setPage(1); }, [cat, q, sort, maxPrice, onlyInStock, onlyFreeShipping, onlyNew, subSlug]);
 
+  const isAdultCatPage =
+    isAdultCategoryPath(loc.pathname) ||
+    cat === 'Lingerie and Intimates' ||
+    cat === 'Lingerie & Intimates' ||
+    slugOf(cat) === 'lingerie-and-intimates';
+
   const base = products.filter(p => p.isActive)
     .filter(p => {
-      if (cat === 'All') return true;
-      if (p.category === cat) return true;
-      if (p.collectionSlugs?.includes(slugOf(cat))) return true;
-      if (cat === 'Lingerie and Intimates' || cat === 'Lingerie & Intimates' || slugOf(cat) === 'lingerie-and-intimates') {
+      if (isAdultCatPage) {
+        if (isAdultProduct(p)) return true;
+        if (p.category === cat || p.collectionSlugs?.includes(slugOf(cat))) return true;
         const name = (p.name || '').toLowerCase();
         const tags = parseTagList(p.tags).map(t => t.toLowerCase());
-        if (p.category === 'Lingerie and Intimates' || p.category === 'Lingerie & Intimates') return true;
         const lingerieKeywords = ['lingerie', 'intimates', 'bralette', 'corset', 'bodysuit', 'panty', 'panties', 'teddy', 'slips', 'sleepwear', 'shapewear', 'babydoll', 'chemise'];
         if (tags.some(t => lingerieKeywords.some(k => t.includes(k)) || t === 'bra' || t === 'bras')) return true;
         if (/\b(lingerie|bralette|corset|bodysuit|bra|bras|panty|panties|babydoll|teddy|camisole|slip dress|chemise|nightdress)\b/i.test(name) && !/bracelet/i.test(name)) return true;
+        return false;
       }
+      // Adult listings must never appear on /shop or non-adult category pages.
+      if (isAdultProduct(p)) return false;
+      if (cat === 'All') return true;
+      if (p.category === cat) return true;
+      if (p.collectionSlugs?.includes(slugOf(cat))) return true;
       return false;
     })
     .filter(p => isDeals

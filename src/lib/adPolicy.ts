@@ -191,3 +191,62 @@ export function resolveAdsterraUnit(
     containerId: standardContainer,
   };
 }
+
+export interface AdultProductLike {
+  category?: string | null;
+  categorySlug?: string | null;
+  categories?: { name?: string | null; slug?: string | null } | null;
+  tags?: unknown;
+  slug?: string | null;
+}
+
+const ADULT_PRODUCT_TAG_RE = /^(adult|lingerie|intimates?|swimwear|swimsuits?|bikinis?|bralettes?|corsets?|bodysuits?|shapewear|babydoll|chemise)$/i;
+
+function parsePolicyTags(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw.map((t) => String(t ?? '').trim()).filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          return parsed.map((t) => String(t ?? '').trim()).filter(Boolean);
+        }
+      } catch {
+        // fall through to delimited split
+      }
+    }
+    return trimmed
+      .split(/[,;|]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+/**
+ * Returns `true` for adult/intimate/swimwear catalog listings so they are
+ * rendered ONLY on adult category routes (`/category/lingerie-and-intimates`)
+ * and never leak onto `/` (home), `/shop`, or non-adult category pages.
+ */
+export function isAdultProduct(p: AdultProductLike | null | undefined): boolean {
+  if (!p) return false;
+
+  const catSlug = String(p.categorySlug || p.categories?.slug || '')
+    .trim()
+    .toLowerCase();
+  if (catSlug && (ADULT_CATEGORY_SLUGS.has(catSlug) || ADULT_CATEGORY_TOKEN_RE.test(catSlug))) {
+    return true;
+  }
+
+  const catName = String(p.category || p.categories?.name || '').trim();
+  if (catName && /lingerie|intimate|swimwear|swimsuit|\badult\b/i.test(catName)) {
+    return true;
+  }
+
+  const tags = parsePolicyTags(p.tags);
+  return tags.some((tag) => ADULT_PRODUCT_TAG_RE.test(tag));
+}

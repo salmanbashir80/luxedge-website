@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   classifyAdRoute,
   isAdultCategoryPath,
+  isAdultProduct,
   PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID,
   PRIMARY_ADSTERRA_NATIVE_SCRIPT,
   resolveAdsterraUnit,
@@ -133,5 +134,39 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
 
     expect(resolveAdsterraUnit(classifyAdRoute('/checkout'), cfg)).toBeNull();
     expect(resolveAdsterraUnit(classifyAdRoute('/'), { ...cfg, adsterraEnabled: false })).toBeNull();
+  });
+
+  it('isAdultProduct identifies adult/intimate listings while leaving regular dresses non-adult', () => {
+    expect(
+      isAdultProduct({
+        slug: 'christmas-crimson-lace-bra-and-panty-set',
+        category: 'Lingerie & Intimates',
+        tags: ['christmas', 'adult', 'lingerie'],
+      }),
+    ).toBe(true);
+
+    expect(
+      isAdultProduct({
+        slug: 'holiday-luxury-satin-kimono-robe',
+        categories: { name: 'Lingerie & Intimates', slug: 'lingerie-and-intimates' },
+        tags: '["holiday","robe"]',
+      }),
+    ).toBe(true);
+
+    expect(
+      isAdultProduct({
+        slug: 'ribbed-tennis-dress-with-built-in-bra-and-shorts',
+        category: 'Dresses and Tops',
+        tags: ['tennis', 'dress', 'activewear'],
+      }),
+    ).toBe(false);
+
+    expect(
+      isAdultProduct({
+        slug: 'christmas-emerald-satin-evening-maxi-dress',
+        category: 'Dresses and Tops',
+        tags: ['christmas', 'holiday', 'dress'],
+      }),
+    ).toBe(false);
   });
 });
