@@ -45,7 +45,7 @@ import crmSubscribeHandler from '../api/crm/subscribe';
 import { withSecurityHeaders } from './seo-meta';
 import { productSlugRedirects } from '../src/content/productSlugHistory';
 import { isBlogPublic } from '../src/content/reviewHolds';
-import { CATEGORY_CONTENT } from '../src/content/categoryContent';
+import { CATEGORY_CONTENT, ADULT_TOYS_SLUG } from '../src/content/categoryContent';
 import crmLeadHandler from '../api/crm/lead';
 import crmListHandler from '../api/crm/list';
 import crmAssistantHandler from '../api/crm/assistant';
@@ -341,7 +341,7 @@ const LEGACY_PATH_REDIRECTS: Record<string, string> = {
  * which is the same set the storefront and the sitemap render from.
  */
 const LEGACY_WP_PREFIXES = ['/wp-content', '/wp-includes', '/wp-admin', '/tag', '/trendings'];
-const LIVE_CATEGORY_SLUGS = new Set(Object.keys(CATEGORY_CONTENT));
+const LIVE_CATEGORY_SLUGS = new Set([...Object.keys(CATEGORY_CONTENT), ADULT_TOYS_SLUG]);
 
 function legacyWordPressRedirect(pathname: string, search: string): string | null {
   const clean = pathname.replace(/\/+$/, '') || '/';

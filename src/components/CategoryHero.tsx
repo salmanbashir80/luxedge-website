@@ -1,6 +1,7 @@
 import { useState, type JSX } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, MagnifyingGlass, ArrowRight } from '@phosphor-icons/react';
+import { ADULT_CATEGORY_NAME } from '../content/categoryContent';
 
 /**
  * CATEGORY HERO CONFIG — one source of truth for every catalog category header.
@@ -40,6 +41,7 @@ const FASHION_HERO_COPY: { name: string; headline: string; desc: string; ctaLabe
   { name: 'Sunglasses and Accessories', headline: 'Finishing Touches for Every Outfit', desc: 'Sunglasses, belts, scarves and everyday small accessories.', ctaLabel: 'Shop sunglasses and accessories', buyerNote: 'Check the frame and lens details on each listing, and choose a size that suits your face and daily use.', chips: ['Handbags and Wallets', 'Jewelry', 'Watches'] },
   { name: 'Lingerie and Intimates', headline: 'Delicate Foundations and Intimates', desc: 'Bras, bodysuits, sleepwear and loungewear crafted with fine lace and satin.', ctaLabel: 'Shop lingerie and intimates', buyerNote: 'Measure underbust and bust contours carefully, and check cup and band sizing guidelines on each listing.', chips: ["Women's Clothing", 'Dresses and Tops', 'Jewelry'] },
   { name: 'Makeup and Beauty', headline: 'Refined Everyday Beauty and Essentials', desc: 'Lips, face, eyes and beauty accessories for your daily beauty ritual.', ctaLabel: 'Shop makeup and beauty', buyerNote: 'Check shade descriptions and ingredient details on each product before choosing.', chips: ['Jewelry', "Women's Clothing", 'Sunglasses and Accessories'] },
+  { name: ADULT_CATEGORY_NAME, headline: 'Adults Only 18+ — Wellness & Intimacy Essentials', desc: 'Discreet adult wellness and intimacy products for shoppers aged 18 and over.', ctaLabel: 'Shop adult wellness (18+)', buyerNote: 'Confirm you are 18 or older, then compare materials, power or charging needs, cleaning instructions, availability and delivery details on each listing.', chips: [] },
 ];
 
 const toHeroSlug = (name: string) => name.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -60,6 +62,7 @@ const FASHION_HERO_IMAGES: Record<string, { file: string; alt: string }> = {
   'Sunglasses and Accessories': { file: 'sunglasses-accessories.jpg', alt: 'Designer sunglasses and luxury accessories styling' },
   'Lingerie and Intimates': { file: 'lingerie-red-lace-set.jpg', alt: 'Delicate lace lingerie and intimates collection' },
   'Makeup and Beauty': { file: 'jewelry.jpg', alt: 'Everyday beauty, cosmetics and accessories collection' },
+  [ADULT_CATEGORY_NAME]: { file: '/images/adult/wand-massager.png', alt: 'Discreet adult wellness personal massager product photo' },
 };
 
 export const CATEGORY_HERO_CONFIG: Record<string, CategoryHeroConfig> = Object.fromEntries(
@@ -67,7 +70,7 @@ export const CATEGORY_HERO_CONFIG: Record<string, CategoryHeroConfig> = Object.f
     label: c.name,
     headline: c.headline,
     desc: c.desc,
-    image: `${FASHION_IMAGE_ORIGIN}/${FASHION_HERO_IMAGES[c.name].file}`,
+    image: FASHION_HERO_IMAGES[c.name].file.startsWith('/') ? FASHION_HERO_IMAGES[c.name].file : `${FASHION_IMAGE_ORIGIN}/${FASHION_HERO_IMAGES[c.name].file}`,
     imageAlt: FASHION_HERO_IMAGES[c.name].alt,
     tint: 'neutral' as const,
     ctaHref: '#product-grid',

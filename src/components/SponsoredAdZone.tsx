@@ -109,7 +109,7 @@ const BLOCKED_POPUNDER_SNIPPET = '1e609a1772f1c8ac6a824ff2534ed894';
  * Non-adult house promos shown on home, /shop, product pages and every
  * non-adult category. They never include adult categories or products.
  * Adsterra's network script (which can serve adult creatives) is never loaded
- * on these routes — it mounts ONLY on /category/lingerie-and-intimates.
+ * on these routes — it mounts ONLY on /category/adult-toys.
  */
 const HOUSE_PROMO_POOL = [
   { category: "Women's Clothing", href: '/category/womens-clothing', img: '/images/fashion/women-clothing.jpg', note: 'New-season layers' },
@@ -364,7 +364,7 @@ export default function SponsoredAdZone({
           className="sponsored-ad-zone__frame pointer-events-none absolute inset-2.5 sm:inset-3 rounded-xl border border-[#1E4636]/10 bg-[radial-gradient(circle_at_50%_0%,rgba(197,168,128,0.08),transparent_65%)]"
         />
 
-        {/* Adsterra native banner: mounted ONLY on /category/lingerie-and-intimates */}
+        {/* Adsterra native banner: mounted ONLY on /category/adult-toys */}
         {nativeEnabled && isAdultRoute && (
           <div ref={nativeMountRef} className="relative z-10 w-full max-w-5xl flex items-center justify-center">
             {ownsNativeId ? (

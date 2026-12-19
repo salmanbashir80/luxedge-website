@@ -29,10 +29,18 @@ export const PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID = 'container-11967f6c35e05352e
 
 /**
  * The ONLY route that may receive the Adsterra (adult-capable) unit is the
- * adult category page `/category/lingerie-and-intimates`. Home, /shop, product
- * pages and every other category get non-adult house promos only.
+ * separate 18+ adult wellness page `/category/adult-toys`. Home, /shop, product
+ * pages, lingerie and every other category get non-adult house promos only.
  */
 export const ADULT_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  'adult-toys',
+]);
+
+/** Catalog categories treated as 18+ adult listings for isolation purposes.
+ *  Both stay off home, /shop, related non-adult pages and category pages other
+ *  than their own; only adult-toys is the adult ad route. */
+export const ADULT_CATALOG_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  'adult-toys',
   'lingerie-and-intimates',
 ]);
 
@@ -68,32 +76,40 @@ function isBlockedRoute(pathname: string): boolean {
   );
 }
 
-/**
- * Returns `true` ONLY for the adult category route `/category/lingerie-and-intimates`.
- * Home (`/`), /shop, product (`/product/*`) and all other categories return `false`.
- */
-export function isAdultCategoryPath(rawPathname: string): boolean {
+function categorySlugFromPath(rawPathname: string): string | null {
   const pathname = normalizePathname(rawPathname);
   const match = pathname.match(/^\/category\/([^/]+)$/);
-  if (!match) return false;
-
-  let slug = match[1];
+  if (!match) return null;
   try {
-    slug = decodeURIComponent(slug).toLowerCase();
+    return decodeURIComponent(match[1]).toLowerCase();
   } catch {
-    slug = slug.toLowerCase();
+    return match[1].toLowerCase();
   }
+}
 
-  return ADULT_CATEGORY_SLUGS.has(slug);
+/**
+ * Returns `true` ONLY for the adult ad category route `/category/adult-toys`.
+ * Home (`/`), /shop, product, lingerie and all other categories return `false`.
+ */
+export function isAdultCategoryPath(rawPathname: string): boolean {
+  const slug = categorySlugFromPath(rawPathname);
+  return slug !== null && ADULT_CATEGORY_SLUGS.has(slug);
+}
+
+/** True for the adult catalog pages where adult listings are allowed to render:
+ *  `/category/adult-toys` and `/category/lingerie-and-intimates`. */
+export function isAdultCatalogCategoryPath(rawPathname: string): boolean {
+  const slug = categorySlugFromPath(rawPathname);
+  return slug !== null && ADULT_CATALOG_CATEGORY_SLUGS.has(slug);
 }
 
 /**
  * Enforces LuxEdge's route-level ad policy:
  * - Blocked routes (cart/checkout/admin/auth/orders/wishlist): zero ads
  * - Home (`/`): balanced standard ads only — adult ads NEVER allowed
- * - Adult category (`/category/lingerie-and-intimates` only): adult-allowed tier
+ * - Adult page (`/category/adult-toys` only): adult-allowed tier
  * - Product listings (`/product/*`): balanced non-adult house ads only (Pinterest-clean)
- * - Other public pages (`/shop`, non-adult `/category/*`, `/blog*`, etc.): balanced non-adult house ads only
+ * - Other public pages (`/shop`, lingerie and other `/category/*`, `/blog*`, etc.): balanced non-adult house ads only
  * - Popunder is disabled globally across every route.
  */
 export function classifyAdRoute(rawPathname: string): AdRoutePolicy {
@@ -145,10 +161,11 @@ export function classifyAdRoute(rawPathname: string): AdRoutePolicy {
 
 /**
  * Resolves the concrete Adsterra unit for a classified route policy.
- * ONLY the adult category route (`adult_category`) may load Adsterra. Home,
- * /shop, product and standard routes return `null` so the network script (which
- * can serve adult creatives) never mounts there; those routes render non-adult
- * house promos inside the same reserved Sponsored zone instead.
+ * ONLY the adult page route (`adult_category`, i.e. /category/adult-toys) may
+ * load Adsterra. Home, /shop, product, lingerie and standard routes return
+ * `null` so the network script (which can serve adult creatives) never mounts
+ * there; those routes render non-adult house promos inside the same reserved
+ * Sponsored zone instead.
  */
 export function resolveAdsterraUnit(
   policy: AdRoutePolicy,
@@ -184,7 +201,7 @@ export interface AdultProductLike {
   slug?: string | null;
 }
 
-const ADULT_PRODUCT_TAG_RE = /^(adult|lingerie|intimates?|swimwear|swimsuits?|bikinis?|bralettes?|corsets?|bodysuits?|shapewear|babydoll|chemise)$/i;
+const ADULT_PRODUCT_TAG_RE = /^(adult|adults|18\+|adult[-_ ]?toys?|lingerie|intimates?|swimwear|swimsuits?|bikinis?|bralettes?|corsets?|bodysuits?|shapewear|babydoll|chemise)$/i;
 
 function parsePolicyTags(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -212,9 +229,10 @@ function parsePolicyTags(raw: unknown): string[] {
 }
 
 /**
- * Returns `true` for adult/intimate/swimwear catalog listings so they are
- * rendered ONLY on adult category routes (`/category/lingerie-and-intimates`)
- * and never leak onto `/` (home), `/shop`, or non-adult category pages.
+ * Returns `true` for adult/intimate/toys catalog listings so they are rendered
+ * ONLY on the dedicated adult category route (`/category/adult-toys`) and
+ * never leak onto `/` (home), `/shop`, `/category/lingerie-and-intimates`,
+ * or non-adult category pages.
  */
 export function isAdultProduct(p: AdultProductLike | null | undefined): boolean {
   if (!p) return false;
@@ -222,12 +240,12 @@ export function isAdultProduct(p: AdultProductLike | null | undefined): boolean 
   const catSlug = String(p.categorySlug || p.categories?.slug || '')
     .trim()
     .toLowerCase();
-  if (catSlug && (ADULT_CATEGORY_SLUGS.has(catSlug) || ADULT_PRODUCT_CATEGORY_RE.test(catSlug))) {
+  if (catSlug && (ADULT_CATALOG_CATEGORY_SLUGS.has(catSlug) || ADULT_PRODUCT_CATEGORY_RE.test(catSlug))) {
     return true;
   }
 
   const catName = String(p.category || p.categories?.name || '').trim();
-  if (catName && /lingerie|intimate|swimwear|swimsuit|\badult\b/i.test(catName)) {
+  if (catName && /lingerie|intimate|swimwear|swimsuit|\badults?\b/i.test(catName)) {
     return true;
   }
 

@@ -45,6 +45,7 @@ export const NAV_PATHS = {
   accessories: '/category/sunglasses-and-accessories',
   lingerieIntimates: '/category/lingerie-and-intimates',
   makeupBeauty: '/category/makeup-and-beauty',
+  adultToys: '/category/adult-toys',
 } as const;
 
 export type NavLink = { label: string; to: string };
@@ -159,6 +160,7 @@ export const FOOTER_COLUMNS: { title: string; links: NavLink[]; paymentsNote?: b
       { label: 'Privacy Policy', to: NAV_PATHS.privacy },
       { label: 'Terms of Service', to: NAV_PATHS.terms },
       { label: 'Careers', to: NAV_PATHS.careers },
+      { label: 'Adults Only 18+', to: NAV_PATHS.adultToys },
       { label: 'Sitemap', to: NAV_PATHS.sitemap },
     ],
   },
@@ -184,5 +186,6 @@ export const SSR_FOOTER_NAV: NavLink[] = [
   { label: 'Privacy Policy', to: NAV_PATHS.privacy },
   { label: 'Terms of Service', to: NAV_PATHS.terms },
   { label: 'Careers', to: NAV_PATHS.careers },
+  { label: 'Adults Only 18+', to: NAV_PATHS.adultToys },
   { label: 'Sitemap', to: NAV_PATHS.sitemap },
 ];

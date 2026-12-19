@@ -13,7 +13,7 @@ import { HOME_SECTIONS, HOME_FAQ, CONTACT_SECTIONS } from './content/sitePages';
 import { isHeldBlog, isBlogPublic } from './content/reviewHolds';
 import { authorFor } from './content/authors';
 import { COPYRIGHT_SECTIONS, DISCLAIMER_SECTIONS, EDITORIAL_SECTIONS, PRIVACY_SECTIONS, RETURNS_SECTIONS, SHIPPING_SECTIONS, TERMS_SECTIONS, POLICY_LAST_UPDATED, FAQ_DATA } from './content/policies';
-import { CATEGORY_NAMES, CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY_SLUGS } from './content/categoryContent';
+import { CATEGORY_NAMES, CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY_SLUGS, ADULT_TOYS_SLUG } from './content/categoryContent';
 import { FASHION_SAMPLE_PRODUCTS, type FashionSampleProduct } from './content/fashionSampleProducts';
 import { FASHION_SUBCATEGORY_TREE, fashionSubcategoryLeafSlugs, fashionSubcategorySlug } from './content/fashionSubcategories';
 import { NAV_PATHS, UTILITY_NAV, STRIP_NAV, MEGA_MENU, DRAWER_NAV, FOOTER_COLUMNS } from './content/navigation';
@@ -1446,15 +1446,26 @@ function RouteTitle() {
     if (segs.length === 0) { full("Luxedge — Premium USA Fashion Store"); desc("Shop women's and men's clothing, dresses, jeans, jackets, sneakers, handbags, jewelry, watches, and sunglasses. USA shipping and clear return information at Luxedge."); }
     else if (segs[0] === "shop") { set("Shop All Products"); desc("Browse the Luxedge fashion collection — dresses, jeans, jackets, lingerie, sneakers, handbags, jewelry, watches and beauty, shipped within the USA."); }
     else if (segs[0] === "free-pet-gift") { set("Shop"); desc("Shop curated fashion and accessories at Luxedge."); }
-    else if (segs[0] === "category") { const c = fromSlug(decodeURIComponent(segs[1] || "")); set("Shop " + c); desc(categoryContentFor(c)?.desc || `Browse our ${c} collection at Luxedge.`); }
+    else if (segs[0] === "category") {
+      const catSlug = decodeURIComponent(segs[1] || "");
+      const c = fromSlug(catSlug);
+      if (catSlug === ADULT_TOYS_SLUG) {
+        full("Adults Only 18+ — Wellness & Intimacy | Luxedge");
+        desc("Adults Only 18+ — you must be 18 or older to view or purchase. Shop discreet adult wellness products at Luxedge.");
+      } else {
+        set("Shop " + c);
+        desc(categoryContentFor(c)?.desc || `Browse our ${c} collection at Luxedge.`);
+      }
+    }
     else if (segs[0] === "product") {
       // Real catalog product (never the demo ALL_PRODUCTS fixture).
       // Canonical storefront URLs are /product/<slug>, so match slug OR id
       // exactly like ProductDetailPage does.
       const seg = decodeURIComponent(segs[1] || "");
       const p = products.find((x) => x.id === seg || x.slug === seg);
-      set(p ? (p.seoTitle || p.name) : "Product");
-      if (p) desc(p.seoDescription || p.shortDesc || p.description.slice(0, 155));
+      const isAdultToy = !!p && slugOf(p.category) === ADULT_TOYS_SLUG;
+      set(p ? (isAdultToy ? `18+ | ${p.seoTitle || p.name}` : (p.seoTitle || p.name)) : "Product");
+      if (p) desc(isAdultToy ? `18+ Adults Only — you must be 18 or older to view or purchase. ${p.seoDescription || p.shortDesc || p.description.slice(0, 110)}` : (p.seoDescription || p.shortDesc || p.description.slice(0, 155)));
     }
     else if (segs[0] === "wishlist") { set("My Wishlist"); desc("Products you have saved at Luxedge for later — your saved list stays on your device."); }
     else if (segs[0] === "cart") { set("Shopping Cart"); desc("Review your Luxedge cart — shipping options and any applicable promotions are shown before payment."); }
@@ -1692,7 +1703,7 @@ function ProductDetailPage() {
       el.setAttribute('href', pUrl);
     };
     const rawTitle = (product.seoTitle || product.name).replace(/\s*\|\s*Luxedge\s*$/, '');
-    document.title = `${rawTitle} | Luxedge`;
+    document.title = slugOf(product.category) === ADULT_TOYS_SLUG ? `18+ | ${rawTitle} | Luxedge` : `${rawTitle} | Luxedge`;
     setMeta('description', product.seoDescription || product.shortDesc || product.description.slice(0, 155));
     if (product.seoKeywords?.length) setMeta('keywords', product.seoKeywords.slice(0, 10).join(', '));
     setCanonical();
@@ -1855,6 +1866,7 @@ function ProductDetailPage() {
     );
   }
 
+  const isAdultItem = isAdultProduct(product);
   const reviews = allReviews.filter(r => r.productId === product.id && r.status === 'approved');
   // AliExpress-style review rating breakdown — computed ONLY from verified
   // user reviews, never invented. Distribution bars sum to the real count.
@@ -1895,7 +1907,7 @@ function ProductDetailPage() {
     .filter(p => p.isActive && p.id !== product.id && p.category === product.category && (isAdultProduct(product) || !isAdultProduct(p)))
     .slice(0, 4);
   const relatedFallback = related.length === 0
-    ? products.filter(p => p.isActive && p.id !== product.id && (isAdultProduct(product) || !isAdultProduct(p))).slice(0, 4)
+    ? products.filter(p => p.isActive && p.id !== product.id && (isAdultProduct(product) ? p.category === product.category : !isAdultProduct(p))).slice(0, 4)
     : [];
 
   return (
@@ -1911,6 +1923,12 @@ function ProductDetailPage() {
         <span aria-current="page" className="text-gray-700 truncate min-w-0 max-w-[220px] font-medium">{product.name}</span>
       </nav>
 
+      {isAdultItem && (
+        <div role="note" aria-label="18+ age warning" data-age-gate="18+" className="mb-5 rounded-2xl border-2 border-red-800/70 bg-red-50 px-4 py-3 text-sm font-bold text-red-950 shadow-sm">
+          18+ Adults Only — you must be 18 or older to view or purchase this product.
+        </div>
+      )}
+
       <div className="pdp-grid grid min-w-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-10 xl:gap-14">
         {/* Shared gallery: original catalog photos, desktop rail and mobile thumbnails. */}
         <div className="pdp-gallery min-w-0 lg:sticky lg:top-40 self-start">
@@ -1925,6 +1943,11 @@ function ProductDetailPage() {
             <span className="text-[11px] text-gray-500 px-2 py-0.5 bg-gray-100 rounded-full font-medium">{product.category}</span>
           </div>
 
+          {isAdultItem && (
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-red-800/60 bg-red-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-red-900">
+              18+ Adults Only
+            </div>
+          )}
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-luxe-black tracking-tight mb-3">{product.name}</h1>
 
           {/* Rating — shown ONLY when verified user reviews exist */}
@@ -3218,17 +3241,21 @@ function ShopPage() {
   useEffect(() => { const m = params.get('max'); if (m !== null) setMaxPrice(+m); }, [params]);
   useEffect(() => { setPage(1); }, [cat, q, sort, maxPrice, onlyInStock, onlyFreeShipping, onlyNew, subSlug]);
 
-  const isAdultCatPage =
-    isAdultCategoryPath(loc.pathname) ||
-    cat === 'Lingerie and Intimates' ||
-    cat === 'Lingerie & Intimates' ||
-    slugOf(cat) === 'lingerie-and-intimates';
+  const pageCatSlug = slugOf(cat);
+  const isAdultToysCatPage = isAdultCategoryPath(loc.pathname) || pageCatSlug === ADULT_TOYS_SLUG;
+  const isLingerieCatPage = pageCatSlug === 'lingerie-and-intimates';
 
   const base = products.filter(p => p.isActive)
     .filter(p => {
-      if (isAdultCatPage) {
+      const productCatSlug = slugOf(p.category);
+      if (isAdultToysCatPage) {
+        // Adult toys stay on their own 18+ page only.
+        return productCatSlug === ADULT_TOYS_SLUG || p.category === cat || (p.collectionSlugs?.includes(ADULT_TOYS_SLUG) ?? false);
+      }
+      if (isLingerieCatPage) {
+        if (productCatSlug === ADULT_TOYS_SLUG) return false;
         if (isAdultProduct(p)) return true;
-        if (p.category === cat || p.collectionSlugs?.includes(slugOf(cat))) return true;
+        if (p.category === cat || p.collectionSlugs?.includes('lingerie-and-intimates')) return true;
         const name = (p.name || '').toLowerCase();
         const tags = parseTagList(p.tags).map(t => t.toLowerCase());
         const lingerieKeywords = ['lingerie', 'intimates', 'bralette', 'corset', 'bodysuit', 'panty', 'panties', 'teddy', 'slips', 'sleepwear', 'shapewear', 'babydoll', 'chemise'];
@@ -3236,11 +3263,11 @@ function ShopPage() {
         if (/\b(lingerie|bralette|corset|bodysuit|bra|bras|panty|panties|babydoll|teddy|camisole|slip dress|chemise|nightdress)\b/i.test(name) && !/bracelet/i.test(name)) return true;
         return false;
       }
-      // Adult listings must never appear on /shop or non-adult category pages.
+      // Adult listings (lingerie and adult toys) must never appear on /shop or non-adult category pages.
       if (isAdultProduct(p)) return false;
       if (cat === 'All') return true;
       if (p.category === cat) return true;
-      if (p.collectionSlugs?.includes(slugOf(cat))) return true;
+      if (p.collectionSlugs?.includes(pageCatSlug)) return true;
       return false;
     })
     .filter(p => isDeals
@@ -3349,7 +3376,21 @@ function ShopPage() {
       <section className="bg-gradient-to-b from-luxe-cream to-white border-b border-luxe-silver/60">
         {!isDeals && cat !== 'All' ? (
           <div className="max-w-[1440px] mx-auto px-4 py-3 sm:py-4">
+            {isAdultToysCatPage && (
+              <div role="note" aria-label="18+ age warning" data-age-gate="18+" className="mb-4 rounded-2xl border-2 border-red-800/70 bg-red-50 px-4 py-3 sm:px-5 sm:py-4 text-red-950 shadow-sm">
+                <p className="text-sm sm:text-base font-extrabold tracking-tight">18+ Adults Only — you must be 18 or older to view or purchase.</p>
+                <p className="mt-1 text-xs sm:text-sm text-red-900/85">This section contains adult wellness and intimacy products intended for adults aged 18 and over.</p>
+              </div>
+            )}
             <CategoryHero config={categoryHeroConfig(cat, pageDesc)} />
+            {isLingerieCatPage && (
+              <p className="mt-3 mb-1 text-xs sm:text-sm text-neutral-600">
+                Adults 18+:{' '}
+                <Link to={`/category/${ADULT_TOYS_SLUG}`} className="font-semibold text-red-800 underline underline-offset-2 hover:text-red-900">
+                  Adults Only 18+ — Wellness &amp; Intimacy
+                </Link>
+              </p>
+            )}
             {subNodes.length > 0 && (
               <nav aria-label={`${cat} subcategories`} className="category-hero__browse">
                 <ul>
@@ -3459,7 +3500,7 @@ function ShopPage() {
                         {firstBatch.map(p => <PCard key={p.id} product={p} />)}
                       </div>
                       {paginatedF.length >= 4 && (
-                        <SponsoredAdZone zone="shop_between_rows" />
+                        <SponsoredAdZone zone={isAdultCategoryPath(loc.pathname) ? 'shop_adult_category' : 'shop_between_rows'} />
                       )}
                       {restBatch.length > 0 && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">

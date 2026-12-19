@@ -34,7 +34,7 @@ import { deriveCommerceReadiness, deriveInventorySource, deriveSourceType, type 
 import { parseTagList } from '../features/catalog/tags';
 import { isHeldProduct } from '../content/reviewHolds';
 import { isPubliclyListableProduct } from '../content/productEligibility';
-import { FASHION_CATEGORY_SLUGS } from '../content/categoryContent';
+import { PUBLIC_CATALOG_CATEGORY_SLUGS } from '../content/categoryContent';
 
 export interface CatalogProduct {
   id: string;
@@ -491,13 +491,14 @@ export async function loadProductByIdOrSlug(key: string): Promise<CatalogProduct
 }
 
 /**
- * True only when the product's category is a Fashion storefront category.
+ * True only when the product's category is an allowed storefront category
+ * (the 12 fashion categories plus the separate 18+ adult wellness category).
  * Historical Pet-store rows (other category slugs, or no category) stay in the
  * database but never reach the public catalog.
  */
 function inFashionCatalog(categoryId: string | null | undefined, categories: CatalogCategory[]): boolean {
   const slug = categories.find((c) => c.id === categoryId)?.slug;
-  return !!slug && FASHION_CATEGORY_SLUGS.has(slug);
+  return !!slug && PUBLIC_CATALOG_CATEGORY_SLUGS.has(slug);
 }
 
 export interface StorefrontCatalogOptions {

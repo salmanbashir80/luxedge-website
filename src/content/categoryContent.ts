@@ -204,11 +204,31 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
   },
 };
 
+/** Discreet, separate 18+ adult wellness category. It is NOT part of the main
+ *  fashion category list (CATEGORY_NAMES / FASHION_CATEGORY_SLUGS), so it never
+ *  appears in the main navigation, homepage category grid or /shop filter. */
+export const ADULT_TOYS_SLUG = 'adult-toys';
+export const ADULT_CATEGORY_NAME = 'Adults Only 18+';
+export const ADULT_HERO_HEADLINE = 'Adults Only 18+ — Wellness & Intimacy Essentials';
+export const ADULT_CATEGORY_CONTENT: CategoryContent = {
+  name: ADULT_CATEGORY_NAME,
+  desc: 'Discreet adult wellness and intimacy products for shoppers aged 18 and over.',
+  considerations: [
+    'Confirm that you are 18 or older before viewing or purchasing. This collection is reserved for adults only.',
+    'Check the material, size, power source and charging details on each listing, and choose smooth body-safe silicone or a comfortable finish for personal use.',
+    'Read the cleaning and care instructions before first use, and clean each item with a suitable cleanser before and after use.',
+    'Compare noise level, waterproof rating and controls if discretion or easy storage matters to you.',
+    'Orders ship in plain, discreet packaging. Check the listed US delivery window before ordering.',
+  ],
+  guides: [],
+};
+
 /** Ordered display names: the single list the navigation, admin and filters use. */
 export const CATEGORY_NAMES: string[] = Object.values(CATEGORY_CONTENT).map((c) => c.name);
 
 /** The route slug for a display name, or null when the name is not a known category. */
 export function categorySlugFor(name: string): string | null {
+  if (name === ADULT_CATEGORY_NAME || name === ADULT_TOYS_SLUG) return ADULT_TOYS_SLUG;
   if (name === 'Lingerie & Intimates' || name === 'Luxury Lingerie' || name === 'Lingerie and Intimates') return 'lingerie-and-intimates';
   return Object.keys(CATEGORY_CONTENT).find((slug) => CATEGORY_CONTENT[slug].name === name) ?? null;
 }
@@ -220,6 +240,15 @@ export function categorySlugFor(name: string): string | null {
  */
 export const FASHION_CATEGORY_SLUGS: ReadonlySet<string> = new Set(Object.keys(CATEGORY_CONTENT));
 
+/** Storefront allowlist including the separate 18+ adult wellness category.
+ *  Used only for loading and rendering the adult page/products. The main
+ *  homepage, main navigation, /shop, Google product feed and sitemap keep
+ *  using FASHION_CATEGORY_SLUGS so the adult section stays discreet. */
+export const PUBLIC_CATALOG_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  ...Object.keys(CATEGORY_CONTENT),
+  ADULT_TOYS_SLUG,
+]);
+
 /** Legacy pet category slugs removed from LuxEdge in the fashion-only cleanup.
  *  They are filtered out of admin/public category reads even before the live
  *  data migration runs. */
@@ -230,6 +259,10 @@ export const LEGACY_PET_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
 
 /** Lookup by slug, tolerant of a display name ("Women's Clothing"). */
 export function categoryContentFor(slugOrName: string): CategoryContent | null {
+  const rawKey = String(slugOrName || '').trim();
+  if (rawKey === ADULT_TOYS_SLUG || rawKey.toLowerCase() === ADULT_CATEGORY_NAME.toLowerCase()) {
+    return ADULT_CATEGORY_CONTENT;
+  }
   if (slugOrName === 'lingerie-and-intimates' || slugOrName === 'lingerie-intimates' || slugOrName === 'Lingerie & Intimates' || slugOrName === 'Lingerie and Intimates') {
     const entry = CATEGORY_CONTENT['lingerie-and-intimates'];
     return { ...entry, guides: entry.guides.filter((g) => isLinkablePublicPath(g.href)) };

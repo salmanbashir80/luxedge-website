@@ -43,11 +43,11 @@ import {
 import { SEO_PRODUCTS_SELECT, SEO_CATEGORIES_SELECT, SEO_BLOG_POSTS_SELECT, SEO_MEDIA_SELECT } from './selects';
 import { buildSitemapGroups, renderHtmlSitemapBody } from './sitemap';
 import { merchantOfferExtras } from '../src/features/catalog/seo';
-import { CATEGORY_CONTENT, categoryContentFor, categorySlugFor, FASHION_CATEGORY_SLUGS } from '../src/content/categoryContent';
+import { categoryContentFor, categorySlugFor, ADULT_TOYS_SLUG, ADULT_HERO_HEADLINE, PUBLIC_CATALOG_CATEGORY_SLUGS } from '../src/content/categoryContent';
 import { authorFor } from '../src/content/authors';
 import { SSR_FOOTER_NAV } from '../src/content/navigation';
 import { productContentFor } from '../src/content/productContent';
-import { isAdultCategoryPath, isAdultProduct } from '../src/lib/adPolicy';
+import { isAdultCatalogCategoryPath, isAdultProduct } from '../src/lib/adPolicy';
 import { readPostgrestPath } from './d1/read';
 import { isD1Backend } from './d1/runtime';
 import { productFacts, FREE_SHIPPING_CLAIM } from '../src/content/productFacts';
@@ -148,7 +148,7 @@ export interface ProductRow {
   tags?: string[] | string | null;
   /** Embedded category name via categories(name) — the REST key is the
    * relation name `categories`. */
-  categories?: { name?: string } | null;
+  categories?: { name?: string; slug?: string | null } | null;
   /** Embedded product images via product_images(url,public_url,is_primary,sort_order). */
   product_images?: ProductImageRow[] | null;
 }
@@ -223,12 +223,13 @@ async function getProducts(): Promise<ProductRow[] | null> {
       getProductImages(),
     ]);
     if (!rawProducts) return null;
-    // Fashion-only storefront: Pet products never get a pre-rendered page or SEO
-    // metadata. Unknown categories fail closed (the whole list is withheld).
+    // Fashion storefront plus the separate 18+ adult category: Pet products
+    // never get a pre-rendered page or SEO metadata. Unknown categories fail
+    // closed (the whole list is withheld).
     const cats = await getCategories();
     if (!cats) return null;
-    const fashionCategoryIds = new Set(cats.filter((c) => c.id && FASHION_CATEGORY_SLUGS.has(c.slug)).map((c) => c.id as string));
-    const products = rawProducts.filter((p) => !!p.category_id && fashionCategoryIds.has(p.category_id));
+    const publicCategoryIds = new Set(cats.filter((c) => c.id && PUBLIC_CATALOG_CATEGORY_SLUGS.has(c.slug)).map((c) => c.id as string));
+    const products = rawProducts.filter((p) => !!p.category_id && publicCategoryIds.has(p.category_id));
     if (images && images.length) {
       const byProduct = new Map<string, ProductImageRow[]>();
       for (const img of images) {
@@ -1027,6 +1028,7 @@ const CATEGORY_DESC: Record<string, string> = {
   'sunglasses-and-accessories': 'UV-protective sunglasses, scarves and accessories to complete your look',
   'lingerie-and-intimates': 'Fine lace bralettes, chemises and sleepwear crafted for comfort and everyday elegance',
   'makeup-and-beauty': 'Curated beauty essentials, brushes and skincare tools for daily radiance',
+  'adult-toys': 'Discreet adult wellness and intimacy products for shoppers aged 18 and over',
 };
 
 function money(value: number | null | undefined): string {
@@ -1042,7 +1044,12 @@ function money(value: number | null | undefined): string {
 /** Exported so the product-facts test can render the crawl copy and compare it
  * to the React rows string-for-string. */
 export function injectProductBody(html: string, p: ProductRow): string {
-  const parts: string[] = [`<h1>${esc(p.name)}</h1>`];
+  const adult = isAdultProduct(p);
+  const parts: string[] = [];
+  if (adult) {
+    parts.push('<p><strong>18+ Adults Only</strong> — you must be 18 or older to view or purchase this product.</p>');
+  }
+  parts.push(`<h1>${esc(p.name)}</h1>`);
   // The product's own primary image in the crawl HTML: a reviewer or crawler
   // without JavaScript sees the item, not a text-only page. Uses the same
   // catalog image the JSON-LD and the hydrated page show; omitted when the
@@ -1145,6 +1152,7 @@ const CAT_HERO_IMAGES: Record<string, string> = {
   'Lingerie & Intimates': '/images/fashion/lingerie-red-lace-set.jpg',
   'Lingerie and Intimates': '/images/fashion/lingerie-red-lace-set.jpg',
   'Makeup and Beauty': '/images/fashion/women-clothing.jpg',
+  'Adults Only 18+': '/images/adult/wand-massager.png',
 };
 
 /** Intrinsic dimensions (width x height) of the local editorial images, so the
@@ -1174,7 +1182,8 @@ function dimsAttr(src?: string | null): string {
 }
 
 export function injectCategoryBody(html: string, cat: CategoryRow, products: ProductRow[]): string {
-  const allowAdultInCategory = isAdultCategoryPath(`/category/${cat.slug}`);
+  const isAdultPage = cat.slug === ADULT_TOYS_SLUG;
+  const allowAdultInCategory = isAdultCatalogCategoryPath(`/category/${cat.slug}`);
   const inCategory = products.filter((p) => {
     if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
     if (!allowAdultInCategory && isAdultProduct(p)) return false;
@@ -1196,15 +1205,27 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
   const desc = content?.desc || CATEGORY_DESC[cat.slug] || `Browse our ${cat.name} collection`;
   const hero = CAT_HERO_IMAGES[cat.name] || '';
   const parts: string[] = [];
+  if (isAdultPage) {
+    parts.push('<p><strong>18+ Adults Only — you must be 18 or older to view or purchase.</strong></p>');
+  }
   if (hero) parts.push(`<img src="${esc(hero)}" alt="${esc(cat.name)} essentials"${dimsAttr(hero)} loading="lazy" />`);
   // Mirror the client CategoryHero breadcrumb so crawlers see the same trail.
   parts.push(
     `<nav aria-label="Breadcrumb"><ol><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li>${esc(cat.name)}</li></ol></nav>`,
-    `<h1>${esc(cat.name)}</h1>`,
+    `<h1>${esc(isAdultPage ? ADULT_HERO_HEADLINE : cat.name)}</h1>`,
     `<p>${esc(desc)}</p>`,
-    `<h2>Choosing ${esc(cat.name.toLowerCase())}</h2>`,
-    `<p>Start with the fit and occasion you are dressing for, then compare the listed dimensions, materials, availability, and delivery details before choosing.</p>`,
   );
+  if (isAdultPage) {
+    parts.push(
+      `<h2>Choosing adult wellness products</h2>`,
+      `<p>Confirm you are 18 or older, then compare the listed materials, controls, cleaning guidance, availability, and delivery details before choosing.</p>`,
+    );
+  } else {
+    parts.push(
+      `<h2>Choosing ${esc(cat.name.toLowerCase())}</h2>`,
+      `<p>Start with the fit and occasion you are dressing for, then compare the listed dimensions, materials, availability, and delivery details before choosing.</p>`,
+    );
+  }
   if (content && content.considerations.length) {
     parts.push(`<h2>What to look for in ${esc(cat.name.toLowerCase())}</h2>`);
     parts.push(`<ul>${content.considerations.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`);
@@ -1212,6 +1233,9 @@ export function injectCategoryBody(html: string, cat: CategoryRow, products: Pro
   if (content && content.guides.length) {
     parts.push(`<h2>Related guides</h2>`);
     parts.push(`<ul>${content.guides.map((g) => `<li><a href="${esc(g.href)}">${esc(g.label)}</a></li>`).join('')}</ul>`);
+  }
+  if (cat.slug === 'lingerie-and-intimates') {
+    parts.push('<p>Adults 18+: <a href="/category/adult-toys">Adults Only 18+ — Wellness &amp; Intimacy</a></p>');
   }
   if (inCategory.length > 0) {
     const items = inCategory
@@ -1843,7 +1867,9 @@ export async function maybeInjectSeo(
     }
     const canonical = `${root}/product/${slug}`;
     const rawProductTitle = (p.seo_title || p.name).replace(/\s*\|\s*Luxedge\s*$/, '');
-    const title = `${cleanText(rawProductTitle, 58)} | Luxedge`;
+    const title = isAdultProduct(p)
+      ? `18+ | ${cleanText(rawProductTitle, 50)} | Luxedge`
+      : `${cleanText(rawProductTitle, 58)} | Luxedge`;
     // og:image: the product's first real catalog image — crawlers and social
     // cards get the actual item, not the brand mark.
     const ogImage = productImageUrls(p)[0] || null;
@@ -1948,38 +1974,42 @@ export async function maybeInjectSeo(
   // /category/:slug
   if (segs.length === 2 && segs[0] === 'category') {
     const slug = decodeURIComponent(segs[1]);
-    // Check if this is a known Fashion category from CATEGORY_CONTENT first.
-    // Only fashion slugs are public; legacy pet rows were removed from the DB
-    // and are refused below even if a stale row still exists.
-    const fashionCat = CATEGORY_CONTENT[slug];
-    if (fashionCat) {
+    // Known public categories: the 12 fashion categories plus the separate 18+
+    // adult wellness category. Legacy pet slugs stay refused below.
+    const categoryInfo = PUBLIC_CATALOG_CATEGORY_SLUGS.has(slug) ? categoryContentFor(slug) : null;
+    if (categoryInfo) {
+      const isAdultPage = slug === ADULT_TOYS_SLUG;
+      const allowAdultInCategory = isAdultCatalogCategoryPath(`/category/${slug}`);
       const canonical = `${root}/category/${slug}`;
-      const description = fashionCat.desc
-        ? `Shop ${fashionCat.name} at Luxedge — ${fashionCat.desc.toLowerCase()}.`
-        : `Shop ${fashionCat.name} at Luxedge — curated fashion, shipped within the USA.`;
-      const catRow: CategoryRow = { slug, name: fashionCat.name };
+      const description = isAdultPage
+        ? 'Adults Only 18+ — you must be 18 or older to view or purchase. Shop discreet adult wellness products at Luxedge.'
+        : categoryInfo.desc
+          ? `Shop ${categoryInfo.name} at Luxedge — ${categoryInfo.desc.toLowerCase()}.`
+          : `Shop ${categoryInfo.name} at Luxedge — curated fashion, shipped within the USA.`;
+      const catRow: CategoryRow = { slug, name: categoryInfo.name };
       const prods = await getProducts();
       const inCategory = prods === null
         ? null
         : prods.filter((p) => {
             if (!p.slug || isHeldProduct(p.slug) || !isPubliclyListableProduct(p)) return false;
+            if (!allowAdultInCategory && isAdultProduct(p)) return false;
             const prodCatName = p.categories?.name || '';
             if (!prodCatName) return false;
-            return categorySlugFor(prodCatName) === slug || prodCatName.toLowerCase() === fashionCat.name.toLowerCase();
+            return categorySlugFor(prodCatName) === slug || prodCatName.toLowerCase() === categoryInfo.name.toLowerCase();
           });
       const isEmpty = inCategory !== null && inCategory.length === 0;
       const collectionLd = {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
-        name: `${fashionCat.name} — Luxedge`,
+        name: `${categoryInfo.name} — Luxedge`,
         url: canonical,
       };
       const injected = inject(html, {
-        title: `${fashionCat.name} — Fashion | Luxedge`,
+        title: isAdultPage ? `${categoryInfo.name} — Wellness & Intimacy | Luxedge` : `${categoryInfo.name} — Fashion | Luxedge`,
         description,
         canonical,
         noindex: isEmpty,
-        jsonLd: [collectionLd, categoryBreadcrumbJsonLd(fashionCat.name, canonical)],
+        jsonLd: [collectionLd, categoryBreadcrumbJsonLd(categoryInfo.name, canonical)],
       });
       const body = prods !== null
         ? injectCategoryBody(injected, catRow, prods)
@@ -1999,7 +2029,7 @@ export async function maybeInjectSeo(
         status: 503,
       };
     }
-    const cat = categories.find((x) => x.slug === slug && FASHION_CATEGORY_SLUGS.has(x.slug));
+    const cat = categories.find((x) => x.slug === slug && PUBLIC_CATALOG_CATEGORY_SLUGS.has(x.slug));
     if (!cat) {
       return {
         html: inject(html, {
