@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { getConsent, type ConsentChoice } from '../lib/consent';
 import { getCachedEffectiveConfig, getEffectiveConfig, isExcludedPath, type MarketingConfig, type PlacementKey } from '../lib/marketing';
 import { classifyAdRoute, PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID, resolveAdsterraUnit } from '../lib/adPolicy';
@@ -105,6 +105,36 @@ const SECONDARY_NATIVE_CONTAINER_ID = (import.meta.env.VITE_ADSTERRA_MID_CONTAIN
 
 const BLOCKED_POPUNDER_SNIPPET = '1e609a1772f1c8ac6a824ff2534ed894';
 
+/**
+ * Non-adult house promos shown on home, /shop, product pages and every
+ * non-adult category. They never include adult categories or products.
+ * Adsterra's network script (which can serve adult creatives) is never loaded
+ * on these routes — it mounts ONLY on /category/lingerie-and-intimates.
+ */
+const HOUSE_PROMO_POOL = [
+  { category: "Women's Clothing", href: '/category/womens-clothing', img: '/images/fashion/women-clothing.jpg', note: 'New-season layers' },
+  { category: "Men's Clothing", href: '/category/mens-clothing', img: '/images/fashion/men-clothing.jpg', note: 'Everyday essentials' },
+  { category: 'Dresses & Tops', href: '/category/dresses-and-tops', img: '/images/fashion/dresses-tops.jpg', note: 'Occasion-ready picks' },
+  { category: 'Jackets & Outerwear', href: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg', note: 'Cold-weather staples' },
+  { category: 'Jewelry', href: '/category/jewelry', img: '/images/fashion/jewelry.jpg', note: 'Gifts under $60' },
+  { category: 'Handbags & Wallets', href: '/category/handbags-and-wallets', img: '/images/fashion/handbags-wallets.jpg', note: 'Finishing touches' },
+  { category: 'Watches', href: '/category/watches', img: '/images/fashion/watches.jpg', note: 'Classic timepieces' },
+  { category: 'Sneakers & Shoes', href: '/category/sneakers-and-shoes', img: '/images/fashion/sneakers-shoes.jpg', note: 'Comfort meets style' },
+] as const;
+
+function pickHousePromos(pathname: string, zone: AdZoneId) {
+  const seed = `${pathname}|${zone}`;
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  const start = hash % HOUSE_PROMO_POOL.length;
+  const len = HOUSE_PROMO_POOL.length;
+  return [
+    HOUSE_PROMO_POOL[start],
+    HOUSE_PROMO_POOL[(start + 3) % len],
+    HOUSE_PROMO_POOL[(start + 5) % len],
+  ];
+}
+
 /** Tracks mounted Adsterra container IDs so two slots never duplicate an HTML id. */
 const activeContainerIds = new Set<string>();
 
@@ -170,15 +200,18 @@ export default function SponsoredAdZone({
   }, []);
 
   const policy = classifyAdRoute(pathname);
+  const isAdultRoute = policy.pageType === 'adult_category';
   const blocked = isStrictlyBlockedPath(pathname);
   const resolvedUnit = resolveAdsterraUnit(policy, marketingCfg);
   const nativeEnabled = marketingCfg.adsterraEnabled === true && resolvedUnit !== null;
+  const housePromoEnabled = policy.adsAllowed && !isAdultRoute && marketingCfg.adsterraEnabled === true;
   const manualAdSenseEnabled =
     includeAdSense &&
+    !isAdultRoute &&
     marketingCfg.adsenseEnabled === true &&
     marketingCfg.manualAdsEnabled === true &&
     marketingCfg.placements[spec.adsensePlacement]?.enabled === true;
-  const zoneEnabled = nativeEnabled || manualAdSenseEnabled;
+  const zoneEnabled = nativeEnabled || manualAdSenseEnabled || housePromoEnabled;
 
   // Sync with the existing CookieConsent banner (`luxedge-consent` custom event).
   useEffect(() => {
@@ -263,8 +296,31 @@ export default function SponsoredAdZone({
 
     return () => {
       s.remove();
+      const container = document.getElementById(primaryId);
+      if (container) container.replaceChildren();
     };
   }, [nativeEnabled, resolvedUnit, blocked, consent, inView, ownsNativeId, zone]);
+
+  // Defence in depth: if the visitor navigates from the adult category to a
+  // non-adult route, remove any Adsterra network script or injected creative so
+  // adult ads cannot persist in the SPA.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (isAdultRoute) {
+      purgePopunderScripts();
+      return;
+    }
+    document
+      .querySelectorAll(
+        'script[src*="profitableratecpmnetwork.com"], script[src*="highperformanceformat.com"], script[src*="topcreativeformat.com"], script[src*="effectivegatecpm.com"], script[data-luxedge-native-ad]',
+      )
+      .forEach((el) => el.remove());
+    document.querySelectorAll('.sponsored-ad-zone').forEach((zoneEl) => {
+      if (zoneEl.getAttribute('data-ad-tier') !== 'adult-allowed') {
+        zoneEl.querySelectorAll('iframe, ins, div[id^="container-"]').forEach((el) => el.remove());
+      }
+    });
+  }, [isAdultRoute, pathname]);
 
   // Never render on excluded routes, when cookies/ads are declined, or when
   // neither Adsterra nor a manual AdSense slot is active.
@@ -275,10 +331,10 @@ export default function SponsoredAdZone({
       ref={rootRef}
       aria-label={spec.ariaLabel}
       data-ad-zone={zone}
-      data-ad-network={nativeEnabled ? 'adsterra' : 'adsense'}
+      data-ad-network={nativeEnabled ? 'adsterra' : housePromoEnabled ? 'house' : 'adsense'}
       data-ad-page-type={policy.pageType}
-      data-ad-tier={resolvedUnit?.tier ?? 'standard'}
-      data-ad-adult-eligible={String(policy.allowAdultAds)}
+      data-ad-tier={nativeEnabled ? 'adult-allowed' : housePromoEnabled ? 'house-non-adult' : 'standard'}
+      data-ad-adult-eligible={String(Boolean(nativeEnabled && isAdultRoute && policy.allowAdultAds))}
       className={`sponsored-ad-zone ${spec.wrapperClass} ${className}`}
     >
       {/* Top gold editorial hairline */}
@@ -294,7 +350,7 @@ export default function SponsoredAdZone({
           Sponsored
         </span>
         <span className="text-[10px] tracking-[0.14em] uppercase text-white/60">
-          Luxedge Partner Picks
+          {isAdultRoute ? 'Luxedge Partner Picks' : 'Luxedge Picks'}
         </span>
       </div>
 
@@ -308,8 +364,8 @@ export default function SponsoredAdZone({
           className="sponsored-ad-zone__frame pointer-events-none absolute inset-2.5 sm:inset-3 rounded-xl border border-[#1E4636]/10 bg-[radial-gradient(circle_at_50%_0%,rgba(197,168,128,0.08),transparent_65%)]"
         />
 
-        {/* Native Banner mount (unique container ID, lazy-loaded below the fold) */}
-        {nativeEnabled && (
+        {/* Adsterra native banner: mounted ONLY on /category/lingerie-and-intimates */}
+        {nativeEnabled && isAdultRoute && (
           <div ref={nativeMountRef} className="relative z-10 w-full max-w-5xl flex items-center justify-center">
             {ownsNativeId ? (
               <div
@@ -320,8 +376,36 @@ export default function SponsoredAdZone({
           </div>
         )}
 
+        {/* Non-adult house promos for home, /shop, product pages and other categories */}
+        {housePromoEnabled && (
+          <div className="relative z-10 grid w-full max-w-5xl grid-cols-1 gap-3 sm:grid-cols-3" data-house-promo="non-adult">
+            {pickHousePromos(pathname, zone).map((promo) => (
+              <Link
+                key={promo.href}
+                to={promo.href}
+                className="group flex items-center gap-3 rounded-xl border border-[#1E4636]/10 bg-white/90 p-2.5 transition-colors hover:border-[#C5A880]"
+              >
+                <span className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#FAF8F5]">
+                  <img
+                    src={promo.img}
+                    alt={promo.category}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover object-top"
+                  />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-xs font-bold text-[#143023]">{promo.category}</span>
+                  <span className="block truncate text-[11px] text-neutral-600">{promo.note}</span>
+                  <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-[#7A5B2E]">Shop now</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+
         {/* Preserve existing AdSense manual placement support when explicitly enabled */}
-        {manualAdSenseEnabled && (
+        {manualAdSenseEnabled && !isAdultRoute && (
           <div className="relative z-10 w-full max-w-5xl">
             <AdSenseAd placement={spec.adsensePlacement} className="!my-0" />
           </div>

@@ -19,17 +19,8 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
     });
   });
 
-  it('allows adult ads ONLY on adult-category routes (lingerie, swimsuit, swimwear, bras, bikinis)', () => {
-    for (const path of [
-      '/category/lingerie-and-intimates',
-      '/category/lingerie-intimates',
-      '/category/swimwear',
-      '/category/swimsuit',
-      '/category/swimsuits',
-      '/category/bras',
-      '/category/bra',
-      '/category/bikinis',
-    ]) {
+  it('allows adult ads ONLY on /category/lingerie-and-intimates', () => {
+    for (const path of ['/category/lingerie-and-intimates', '/category/lingerie-and-intimates/']) {
       expect(isAdultCategoryPath(path), `${path} should be adult category`).toBe(true);
       expect(classifyAdRoute(path)).toEqual({
         pageType: 'adult_category',
@@ -37,6 +28,19 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
         allowAdultAds: true,
         allowPopunder: false,
       });
+    }
+    for (const path of [
+      '/category/lingerie-intimates',
+      '/category/lingerie',
+      '/category/swimwear',
+      '/category/swimsuit',
+      '/category/bras',
+      '/category/bra',
+      '/category/bikinis',
+    ]) {
+      expect(isAdultCategoryPath(path), `${path} must NOT be adult category`).toBe(false);
+      expect(classifyAdRoute(path).pageType).toBe('standard');
+      expect(classifyAdRoute(path).allowAdultAds).toBe(false);
     }
   });
 
@@ -90,7 +94,7 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
     }
   });
 
-  it('resolveAdsterraUnit isolates optional adult zone strictly to adult_category routes', () => {
+  it('loads the Adsterra unit ONLY on /category/lingerie-and-intimates, never on home/other categories/products', () => {
     const cfg = {
       adsterraEnabled: true,
       adsterraAdultEnabled: true,
@@ -100,19 +104,24 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
       adsterraAdultContainerId: 'container-adult-only',
     };
 
-    const homeUnit = resolveAdsterraUnit(classifyAdRoute('/'), cfg);
-    expect(homeUnit).toEqual({
-      tier: 'standard',
-      scriptUrl: PRIMARY_ADSTERRA_NATIVE_SCRIPT,
-      containerId: PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID,
-    });
-
-    const productUnit = resolveAdsterraUnit(classifyAdRoute('/product/bohemian-floral-print-sleeveless-dress'), cfg);
-    expect(productUnit).toEqual({
-      tier: 'standard',
-      scriptUrl: PRIMARY_ADSTERRA_NATIVE_SCRIPT,
-      containerId: PRIMARY_ADSTERRA_NATIVE_CONTAINER_ID,
-    });
+    for (const path of [
+      '/',
+      '/shop',
+      '/category/womens-clothing',
+      '/category/lingerie-and-intimates',
+    ]) {
+      if (path === '/category/lingerie-and-intimates') continue;
+      expect(resolveAdsterraUnit(classifyAdRoute(path), cfg), `${path} must not load Adsterra`).toBeNull();
+    }
+    for (const path of [
+      '/product/bohemian-floral-print-sleeveless-dress',
+      '/product/christmas-crimson-lace-bra-and-panty-set',
+      '/category/swimwear',
+      '/category/bras',
+      '/blog',
+    ]) {
+      expect(resolveAdsterraUnit(classifyAdRoute(path), cfg), `${path} must not load Adsterra`).toBeNull();
+    }
 
     const adultUnit = resolveAdsterraUnit(classifyAdRoute('/category/lingerie-and-intimates'), cfg);
     expect(adultUnit).toEqual({
@@ -121,7 +130,7 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
       containerId: 'container-adult-only',
     });
 
-    const adultFallback = resolveAdsterraUnit(classifyAdRoute('/category/swimwear'), {
+    const adultFallback = resolveAdsterraUnit(classifyAdRoute('/category/lingerie-and-intimates'), {
       ...cfg,
       adsterraAdultZoneUrl: '',
       adsterraAdultContainerId: '',
@@ -133,7 +142,8 @@ describe('adPolicy — strict adult-category gating & balanced non-adult ads', (
     });
 
     expect(resolveAdsterraUnit(classifyAdRoute('/checkout'), cfg)).toBeNull();
-    expect(resolveAdsterraUnit(classifyAdRoute('/'), { ...cfg, adsterraEnabled: false })).toBeNull();
+    expect(resolveAdsterraUnit(classifyAdRoute('/category/lingerie-and-intimates'), { ...cfg, adsterraEnabled: false })).toBeNull();
+    expect(resolveAdsterraUnit(classifyAdRoute('/category/lingerie-and-intimates'), { ...cfg, adsterraAdultEnabled: false })).toBeNull();
   });
 
   it('isAdultProduct identifies adult/intimate listings while leaving regular dresses non-adult', () => {

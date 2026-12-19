@@ -2655,6 +2655,7 @@ function HomePage() {
               { name: 'Coats & Outerwear', to: '/category/jackets-and-outerwear', img: '/images/fashion/jackets-outerwear.jpg' },
               { name: 'Jeans & Pants', to: '/category/jeans-and-pants', img: '/images/fashion/jeans-pants.jpg' },
               { name: 'Sneakers & Shoes', to: '/category/sneakers-and-shoes', img: '/images/fashion/sneakers-shoes.jpg' },
+              { name: 'Lingerie & Intimates', to: '/category/lingerie-and-intimates', img: '/images/fashion/lingerie-robe.jpg' },
               { name: 'Handbags & Wallets', to: '/category/handbags-and-wallets', img: '/images/fashion/handbags-wallets.jpg' },
               { name: 'Jewelry', to: '/category/jewelry', img: '/images/fashion/jewelry.jpg' },
               { name: 'Watches', to: '/category/watches', img: '/images/fashion/watches.jpg' },
