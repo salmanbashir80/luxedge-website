@@ -56,7 +56,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
       'A sleek black cafe racer moto jacket tailored with a low stand collar, clean front zip, and close-fitting torso designed for everyday layering over tees or lightweight knits.',
     confirm: [
       'Chest and shoulder measurements: cafe racer cuts sit closer through the torso and sleeves than a boxy bomber, so check the listing sizes carefully if you plan to wear a sweater underneath.',
-      'Delivery window and final-sale terms: this leather jacket is fulfilled individually in sizes S through 3XL with an extended international transit window stated on the listing.',
+      'Delivery window and final-sale terms: this leather jacket is fulfilled individually in sizes S through 3XL with an extended US transit window stated on the listing.',
       'Hardware and pocket layout: review the listing photos for zip placement, cuff closures, and interior storage before ordering.',
     ],
     care: [
@@ -102,7 +102,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
     confirm: [
       'Volume and layering room: B3 aviator bombers have a fuller, structured profile than slim moto jackets, so check whether your standard size leaves room for winter knitwear.',
       'Climate suitability: shearling-trimmed bombers are built for crisp autumn and winter days rather than mild spring evenings.',
-      'Delivery timeline and stock note: this piece carries an extended international dispatch window and limited single-unit sizing stated in the listing.',
+      'Delivery timeline and stock note: this piece carries an extended US dispatch window and limited single-unit sizing stated in the listing.',
     ],
     care: [
       'Brush shearling trim gently with a soft garment brush to keep the pile fluffy and free of lint between wears.',
@@ -132,7 +132,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
     confirm: [
       'Size selection for layering: decide whether you prefer a close tee-shirt fit or extra ease for layering over flannel shirts and thin pullovers.',
       'Colour variation in natural hide: brown lambskin develops subtle tonal shifts and patina with regular wear, which is part of genuine leather character.',
-      'Delivery window and sale notice: review the international fulfillment timing and final-sale conditions noted in the listing details.',
+      'Delivery window and sale notice: review the US fulfillment timing and final-sale conditions noted in the listing details.',
     ],
     care: [
       'Keep the jacket out of prolonged direct sunlight when stored so the brown dye stays even across shoulders and sleeves.',
@@ -192,7 +192,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
     confirm: [
       'Coat length and height proportion: trench silhouettes extend well past the hip, so consider how the coat length balances with your height and footwear.',
       'Layering clearance: check shoulder and chest ease if you intend to wear the trench over blazers, suit jackets, or chunky knit sweaters.',
-      'Delivery timeline and sale terms: verify the listed international shipping estimate and final-sale notice before completing checkout.',
+      'Delivery timeline and sale terms: verify the listed US shipping estimate and final-sale notice before completing checkout.',
     ],
     care: [
       'Use a heavy-duty contoured coat hanger with ample closet clearance so the long leather skirt hangs straight without folding at the hem.',
@@ -252,7 +252,7 @@ export const PRODUCT_CONTENT: Record<string, ProductContent> = {
     confirm: [
       'Collar and waist profile: trucker-style biker jackets sit crisply at the hip with a fold-down collar that layers effortlessly over crewnecks or button-downs.',
       'Sizing and sleeve comfort: confirm shoulder width and reach comfort if you plan to wear thicker autumn layers underneath.',
-      'Delivery window and final-sale terms: note the international shipping timeline and single-unit size inventory listed in the description.',
+      'Delivery window and final-sale terms: note the US shipping timeline and single-unit size inventory listed in the description.',
     ],
     care: [
       'Wipe clean with a slightly damp soft cloth after city commutes and dry completely at room temperature.',

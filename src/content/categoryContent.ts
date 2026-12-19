@@ -102,7 +102,7 @@ export const CATEGORY_CONTENT: Record<string, CategoryContent> = {
       'Think about the climate you dress for. A lighter shell suits mild days, while a heavier insulated coat suits colder, drier conditions.',
       'Follow the care label closely, as technical fabrics and coated finishes often need a gentle cycle and a cool or low-heat dry.',
       'For genuine leather moto jackets, aviator bombers, and trench coats, store on a broad contoured wooden hanger rather than wire so the shoulders retain their structure.',
-      'Review each jacket’s specific fulfillment window and final-sale terms on the product page before ordering, as handmade leather pieces carry longer international transit times.',
+      'Review each jacket’s specific fulfillment window and final-sale terms on the product page before ordering, as handmade leather pieces carry longer US transit times.',
     ],
     guides: [
       { label: 'How to Care for a Leather Jacket', href: '/blog/how-to-care-for-a-leather-jacket' },

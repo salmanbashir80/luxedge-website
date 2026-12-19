@@ -9,6 +9,7 @@
 // ============================================================================
 
 import { CatalogProduct, CatalogImage, effectivePrice } from './types';
+import { STORE_COUNTRY, STORE_COUNTRY_NAME, STORE_CURRENCY } from '../../content/storeRegion';
 
 export const SITE_URL = 'https://luxedge.us';
 
@@ -39,7 +40,7 @@ export function merchantOfferExtras(p: {
   const extras: Record<string, unknown> = {
     hasMerchantReturnPolicy: {
       '@type': 'MerchantReturnPolicy',
-      applicableCountry: 'US',
+      applicableCountry: STORE_COUNTRY,
       returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
       merchantReturnDays: 30,
       merchantReturnLink: `${SITE_URL}/returns`,
@@ -52,7 +53,7 @@ export function merchantOfferExtras(p: {
     },
     shippingDetails: {
       '@type': 'OfferShippingDetails',
-      shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'US' },
+      shippingDestination: { '@type': 'DefinedRegion', addressCountry: STORE_COUNTRY },
       deliveryTime: {
         '@type': 'ShippingDeliveryTime',
         handlingTime: { '@type': 'QuantitativeValue', minValue: 1, maxValue: 2, unitCode: 'DAY' },
@@ -61,12 +62,12 @@ export function merchantOfferExtras(p: {
   };
   const shippingDetails = extras.shippingDetails as Record<string, unknown>;
   if (p.freeShipping === true) {
-    shippingDetails.shippingRate = { '@type': 'MonetaryAmount', value: '0', currency: p.currency || 'USD' };
+    shippingDetails.shippingRate = { '@type': 'MonetaryAmount', value: '0', currency: STORE_CURRENCY };
   } else if (p.shippingCost != null && Number(p.shippingCost) > 0) {
     shippingDetails.shippingRate = {
       '@type': 'MonetaryAmount',
       value: Number(p.shippingCost).toFixed(2),
-      currency: p.currency || 'USD',
+      currency: STORE_CURRENCY,
     };
   }
   if (p.deliveryMinDays != null || p.deliveryMaxDays != null) {
@@ -122,7 +123,8 @@ export function buildProductJsonLd(p: CatalogProduct, reviews?: ReviewFacts): Re
   const offer: Record<string, unknown> = {
     '@type': 'Offer',
     price,
-    priceCurrency: p.currency || 'USD',
+    priceCurrency: STORE_CURRENCY,
+    eligibleRegion: { '@type': 'Country', name: STORE_COUNTRY_NAME },
     // Honest availability: InStock only for real supplier-verified stock
     // (list-level US inventory or explicit supplier in_stock), never from an
     // internal placeholder quantity.
@@ -137,7 +139,7 @@ export function buildProductJsonLd(p: CatalogProduct, reviews?: ReviewFacts): Re
     shippingCost: p.shippingCost,
     deliveryMinDays: p.deliveryMinDays,
     deliveryMaxDays: p.deliveryMaxDays,
-    currency: p.currency,
+    currency: STORE_CURRENCY,
   }));
   const product: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -184,6 +186,8 @@ export function buildStoreJsonLd(): Record<string, unknown> {
     url: SITE_URL,
     description: 'Curated women’s and men’s fashion, outerwear, handbags, jewelry, and accessories.',
     brand: { '@type': 'Brand', name: 'Luxedge' },
+    currenciesAccepted: STORE_CURRENCY,
+    areaServed: { '@type': 'Country', name: STORE_COUNTRY_NAME },
   };
 }
 
@@ -198,7 +202,7 @@ export function buildFeedRow(p: CatalogProduct): Record<string, string | number>
     description: (p.shortDescription || p.description || p.name).slice(0, 5000),
     link: productUrl(p),
     image,
-    price: `${price.toFixed(2)} USD`,
+    price: `${price.toFixed(2)} ${STORE_CURRENCY}`,
     availability,
     condition: 'new',
     // Storewide 30-day mail-return policy in CSV form — the same values as
@@ -213,7 +217,7 @@ export function buildFeedRow(p: CatalogProduct): Record<string, string | number>
   if (p.brand && p.brand !== 'Luxedge') row.brand = p.brand;
   if (p.sku) row.sku = p.sku;
   if (p.categoryName) row.product_type = p.categoryName;
-  if (p.compareAtPrice > p.price) row.sale_price = `${price.toFixed(2)} USD`;
+  if (p.compareAtPrice > p.price) row.sale_price = `${price.toFixed(2)} ${STORE_CURRENCY}`;
   return row;
 }
 

@@ -32,6 +32,7 @@ import {
 } from '../../services/checkoutOnsite';
 import OnsitePaymentForm from './OnsitePaymentForm';
 import { checkUsShippingEligibility } from '../../services/supplier/usShipping';
+import { STORE_COUNTRY, STORE_COUNTRY_NAME, STORE_CURRENCY } from '../../content/storeRegion';
 import { Lock01, ChevronDown } from '@untitledui/icons';
 
 const US_STATES = ['AL','AK','AZ','AR','CA','CO','CT','DE','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY'];
@@ -52,7 +53,7 @@ export default function CheckoutOnsitePage() {
   const [configFailed, setConfigFailed] = useState(false);
   const [f, setF] = useState<FieldState>({
     email: user?.email || '', phone: '', fullName: user?.name || '',
-    addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: 'US',
+    addressLine1: '', addressLine2: '', city: '', state: '', postalCode: '', country: STORE_COUNTRY,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [couponInput, setCouponInput] = useState('');
@@ -92,7 +93,7 @@ export default function CheckoutOnsitePage() {
     city: f.city,
     state: f.state,
     postalCode: f.postalCode,
-    country: f.country || 'US',
+    country: f.country || STORE_COUNTRY,
   }), [f]);
 
   // Load checkout config (Stripe/payment readiness) with a hard timeout so a
@@ -182,7 +183,7 @@ export default function CheckoutOnsitePage() {
   const acceptSuggestion = () => {
     if (!addrResult?.recommendedAddress) return;
     const s = addrResult.recommendedAddress;
-    setF((cur) => ({ ...cur, addressLine1: s.addressLine1, addressLine2: s.addressLine2 || '', city: s.city, state: s.state, postalCode: s.postalCode, country: s.country || 'US' }));
+    setF((cur) => ({ ...cur, addressLine1: s.addressLine1, addressLine2: s.addressLine2 || '', city: s.city, state: s.state, postalCode: s.postalCode, country: s.country || STORE_COUNTRY }));
     setAddrResult((cur) => (cur ? { ...cur, recommendedAddress: undefined, isValid: true, messages: [] } : cur));
   };
 
@@ -409,7 +410,7 @@ const err = (k: string) => (errors[k] ? <p className="text-red-500 text-xs mt-1"
           <span className="font-bold text-base text-luxe-black">Total</span>
           <span className="font-bold text-2xl text-gray-900">${total.toFixed(2)}</span>
         </div>
-        <p className="text-[10px] text-gray-400">USD · final price — no tax or hidden fees at checkout</p>
+        <p className="text-[10px] text-gray-400">{STORE_CURRENCY} · final price — no tax or hidden fees at checkout</p>
       </div>
     </>
   );
@@ -478,7 +479,7 @@ const err = (k: string) => (errors[k] ? <p className="text-red-500 text-xs mt-1"
 
             {/* STEP 2 — DELIVERY (address + method) */}
             <section className="bg-white rounded-2xl border border-luxe-silver/70 p-4 sm:p-6 shadow-sm">
-              <StepTitle n={2} title="Delivery" hint="We ship to United States addresses only. We verify your address against USPS when available." />
+              <StepTitle n={2} title="Delivery" hint={`We ship to ${STORE_COUNTRY_NAME} addresses only. We verify your address against USPS when available.`} />
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
                   <label htmlFor="checkout-name" className={labelCls}>Full name *</label>

@@ -46,6 +46,7 @@ import { withSecurityHeaders } from './seo-meta';
 import { productSlugRedirects } from '../src/content/productSlugHistory';
 import { isBlogPublic } from '../src/content/reviewHolds';
 import { CATEGORY_CONTENT, ADULT_TOYS_SLUG } from '../src/content/categoryContent';
+import { STORE_LOCALE } from '../src/content/storeRegion';
 import crmLeadHandler from '../api/crm/lead';
 import crmListHandler from '../api/crm/list';
 import crmAssistantHandler from '../api/crm/assistant';
@@ -724,6 +725,7 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
           status: injected.status,
           headers: {
             'content-type': 'text/html; charset=utf-8',
+            'content-language': STORE_LOCALE,
             'cache-control': 'public, max-age=60',
           },
         });
@@ -732,6 +734,7 @@ async function handleRequest(request: Request, env: Env, ctx?: any): Promise<Res
         status: indexRes.status,
         headers: {
           'content-type': 'text/html; charset=utf-8',
+          'content-language': STORE_LOCALE,
           'cache-control': 'public, max-age=300',
         },
       });

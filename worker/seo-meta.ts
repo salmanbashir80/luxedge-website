@@ -58,6 +58,15 @@ import {
   type SiteSection,
   type SiteFaqItem,
 } from '../src/content/sitePages';
+import {
+  STORE_COUNTRY,
+  STORE_COUNTRY_NAME,
+  STORE_CURRENCY,
+  STORE_GEO_PLACENAME,
+  STORE_GEO_REGION,
+  STORE_LOCALE,
+  STORE_OG_LOCALE,
+} from '../src/content/storeRegion';
 
 export interface SeoEnv {
   ASSETS: {
@@ -637,7 +646,8 @@ export function productJsonLd(p: ProductRow, canonical: string): Record<string, 
   const offers: Record<string, unknown> = {
     '@type': 'Offer',
     price: Number(p.price ?? 0).toFixed(2),
-    priceCurrency: 'USD',
+    priceCurrency: STORE_CURRENCY,
+    eligibleRegion: { '@type': 'Country', name: STORE_COUNTRY_NAME },
     url: canonical,
     itemCondition: 'https://schema.org/NewCondition',
     availability: p.stock_status === 'in_stock' || p.us_inventory === true
@@ -650,7 +660,7 @@ export function productJsonLd(p: ProductRow, canonical: string): Record<string, 
     shippingCost: p.shipping_cost,
     deliveryMinDays: p.delivery_min_days,
     deliveryMaxDays: p.delivery_max_days,
-    currency: p.currency,
+    currency: STORE_CURRENCY,
   }));
   const product: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -833,8 +843,20 @@ const FOOTER_NAV =
   '<p style="margin:.75rem 0 0;font-size:12px;color:#6b7280">Luxedge is operated by Embani LLC \u00b7 Denver, CO.</p>' +
   '</nav>';
 
+function ensureHeadTag(html: string, pattern: RegExp, tag: string): string {
+  if (pattern.test(html)) return html.replace(pattern, tag);
+  return html.replace('</head>', `${tag}\n</head>`);
+}
+
 function inject(html: string, meta: RouteMeta): string {
   let out = html;
+  // USA store locale/region signals on every HTML route.
+  out = out.replace(/<html\b[^>]*>/i, `<html lang="${STORE_LOCALE}">`);
+  out = ensureHeadTag(out, /<meta property="og:locale" content="[^"]*"\s*\/?>/i, `<meta property="og:locale" content="${STORE_OG_LOCALE}" />`);
+  out = ensureHeadTag(out, /<meta name="geo\.region" content="[^"]*"\s*\/?>/i, `<meta name="geo.region" content="${STORE_GEO_REGION}" />`);
+  out = ensureHeadTag(out, /<meta name="geo\.placename" content="[^"]*"\s*\/?>/i, `<meta name="geo.placename" content="${esc(STORE_GEO_PLACENAME)}" />`);
+  out = ensureHeadTag(out, /<link rel="alternate" hreflang="en-US" href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="${STORE_LOCALE}" href="${esc(meta.canonical)}" />`);
+  out = ensureHeadTag(out, /<link rel="alternate" hreflang="x-default" href="[^"]*"\s*\/?>/i, `<link rel="alternate" hreflang="x-default" href="${esc(meta.canonical)}" />`);
   // Pre-fill #root with the footer nav and a nested mount point; route-body
   // injectors then fill #ssr-body (see the replace targets below).
   out = out.replace(
@@ -871,7 +893,7 @@ function inject(html: string, meta: RouteMeta): string {
   if (meta.ogType === 'product' && meta.productPrice) {
     out = out.replace(
       '</head>',
-      `<meta property="product:price:amount" content="${esc(meta.productPrice)}" />\n<meta property="product:price:currency" content="USD" />\n</head>`,
+      `<meta property="product:price:amount" content="${esc(meta.productPrice)}" />\n<meta property="product:price:currency" content="${STORE_CURRENCY}" />\n</head>`,
     );
   }
   out = out.replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${esc(meta.title)}" />`);
@@ -1674,6 +1696,8 @@ export async function maybeInjectSeo(
         '@type': 'WebSite',
         name: 'Luxedge',
         url: root,
+        inLanguage: STORE_LOCALE,
+        areaServed: { '@type': 'Country', name: STORE_COUNTRY_NAME },
         publisher: {
           '@type': 'Organization',
           name: 'Embani LLC',
@@ -1686,13 +1710,14 @@ export async function maybeInjectSeo(
           brand: { '@type': 'Brand', name: 'Luxedge' },
           logo: `${root}/luxedge-mark.png`,
           url: root,
+          areaServed: { '@type': 'Country', name: STORE_COUNTRY_NAME },
           address: {
             '@type': 'PostalAddress',
             streetAddress: '1500 N Grant St',
             addressLocality: 'Denver',
             addressRegion: 'CO',
             postalCode: '80203',
-            addressCountry: 'US',
+            addressCountry: STORE_COUNTRY,
           },
           contactPoint: {
             '@type': 'ContactPoint',

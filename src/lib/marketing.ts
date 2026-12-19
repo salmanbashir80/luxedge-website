@@ -1,6 +1,18 @@
 import { recordSiteEvent } from '../services/siteEvents';
 import { isHeldProduct } from '../content/reviewHolds';
 import { getConsent } from './consent';
+import {
+  STORE_COUNTRY,
+  STORE_COUNTRY_NAME,
+  STORE_CURRENCY,
+  STORE_LANGUAGE,
+  STORE_LOCALE,
+  STORE_SALES_TAX_ENABLED,
+  STORE_SHIPPING_COUNTRIES,
+  STORE_TARGET_MARKET,
+  STORE_TAX_REGION,
+  STORE_TIME_ZONE,
+} from '../content/storeRegion';
 
 // ============================================================================
 // MARKETING & TRAFFIC — shared config, script loading, GA4 events
@@ -51,6 +63,17 @@ export const PLACEMENT_LABELS: Record<PlacementKey, string> = {
 
 export interface MarketingConfig {
   version: number;
+  /** USA store region, locale, currency and targeting defaults (enforced in normalize). */
+  storeLocale: string;
+  storeLanguage: string;
+  storeCurrency: string;
+  storeCountry: string;
+  storeCountryName: string;
+  storeTargetMarket: string;
+  storeShippingCountries: string[];
+  storeTaxRegion: string;
+  storeTaxEnabled: boolean;
+  storeTimeZone: string;
   adsenseEnabled: boolean;
   adsenseClientId: string;
   publisherId: string;
@@ -83,6 +106,16 @@ export interface MarketingConfig {
 
 export const DEFAULT_CONFIG: MarketingConfig = {
   version: 1,
+  storeLocale: STORE_LOCALE,
+  storeLanguage: STORE_LANGUAGE,
+  storeCurrency: STORE_CURRENCY,
+  storeCountry: STORE_COUNTRY,
+  storeCountryName: STORE_COUNTRY_NAME,
+  storeTargetMarket: STORE_TARGET_MARKET,
+  storeShippingCountries: [...STORE_SHIPPING_COUNTRIES],
+  storeTaxRegion: STORE_TAX_REGION,
+  storeTaxEnabled: STORE_SALES_TAX_ENABLED,
+  storeTimeZone: STORE_TIME_ZONE,
   adsenseEnabled: false,
   adsenseClientId: 'ca-pub-5473713135927706',
   publisherId: 'pub-5473713135927706',
@@ -137,6 +170,18 @@ function normalize(raw: Partial<MarketingConfig> | null | undefined): MarketingC
   const base = JSON.parse(JSON.stringify(DEFAULT_CONFIG)) as MarketingConfig;
   if (!raw || typeof raw !== 'object') return base;
   const c = { ...base, ...raw } as MarketingConfig;
+  // The storefront serves the USA market only: old preview configs cannot
+  // override the US region, locale, currency, shipping or tax defaults.
+  c.storeLocale = STORE_LOCALE;
+  c.storeLanguage = STORE_LANGUAGE;
+  c.storeCurrency = STORE_CURRENCY;
+  c.storeCountry = STORE_COUNTRY;
+  c.storeCountryName = STORE_COUNTRY_NAME;
+  c.storeTargetMarket = STORE_TARGET_MARKET;
+  c.storeShippingCountries = [...STORE_SHIPPING_COUNTRIES];
+  c.storeTaxRegion = STORE_TAX_REGION;
+  c.storeTaxEnabled = STORE_SALES_TAX_ENABLED;
+  c.storeTimeZone = STORE_TIME_ZONE;
   c.exclusions = { ...base.exclusions, ...(raw.exclusions || {}) };
   c.placements = { ...base.placements };
   for (const k of PLACEMENT_KEYS) {

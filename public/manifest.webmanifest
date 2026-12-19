@@ -1,6 +1,8 @@
 {
   "name": "Luxedge — Premium USA Fashion Store",
   "short_name": "Luxedge",
+  "lang": "en-US",
+  "dir": "ltr",
   "id": "/",
   "description": "Shop curated women's and men's fashion, dresses, jackets, handbags, jewelry, watches, and sunglasses at Luxedge.",
   "start_url": "/",
