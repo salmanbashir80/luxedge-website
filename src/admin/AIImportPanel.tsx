@@ -390,7 +390,7 @@ export function AIImportPanel() {
       const catName = String(ef.category || extracted.category || '').trim();
       const categoryId = cats.find((c) => c.name.toLowerCase() === catName.toLowerCase())?.id || null;
 
-      // Listing Playbook: brand rule (e.g. HimalayanKoh) + category rules.
+      // Listing Playbook: category brand rule + category rules.
       const rules = playbook ? rulesForCategory(playbook, catName) : null;
       const playbookBrand = supplierBrandForUrl(url, rules?.brand);
       const brand = playbookBrand || ef.brand || extracted.brand || 'Luxedge';

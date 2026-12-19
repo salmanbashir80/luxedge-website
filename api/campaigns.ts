@@ -228,7 +228,7 @@ export async function claimHandler(req: IncomingMessage, res: ServerResponse): P
   const petTypes = cfg.audience?.petTypes?.length ? cfg.audience.petTypes : [];
   const petType = String(b.petType || '').trim().toLowerCase();
   if (petTypes.length && !petTypes.includes(petType)) {
-    sendJson(res, 400, { error: `This campaign currently covers ${petTypes.join(' and ')} pets.` });
+    sendJson(res, 400, { error: `This campaign is limited to: ${petTypes.join(', ')}.` });
     return;
   }
 

@@ -514,7 +514,7 @@ function stripHtml(html: string): string {
 }
 
 export function buildExtractionPrompt(rawContent: string, sourceType: string): string {
-  return `You are an expert e-commerce product data analyst for Luxedge, a premium US pet-supplies store. Extract ONLY what the source actually shows — nothing more.
+  return `You are an expert e-commerce product data analyst for Luxedge, a premium US fashion store. Extract ONLY what the source actually shows — nothing more.
 
 SOURCE TYPE: ${sourceType}
 
@@ -534,7 +534,7 @@ TRUTH RULES (non-negotiable):
 WHEN THE PAGE DIDN'T RENDER (JS shell / anti-bot block, so the only real evidence is the title + images):
 - NEVER copy the marketplace's own site-wide slogan or homepage tagline (e.g. "Smarter Shopping, Better Living! AliExpress.com", "Shop the latest deals on Amazon") into shortDescription/longDescription/metaDescription — that is not product copy and reads as broken to a shopper.
 - Instead, WRITE a short, honest, appealing description (2-3 sentences) derived ONLY from what the product TITLE itself states (its stated type, stated use, stated material/feature words already in the title). Do not add specs, counts, materials, or claims that are not literally present in the title.
-- Infer category/subcategory from the TITLE's stated product type (e.g. a title containing "cat tree" / "scratching post" → Cat Supplies) — this is a reasonable classification from shown text, not a fabrication.
+- Infer category/subcategory from the TITLE's stated product type (e.g. a title containing "midi dress" → Dresses and Tops) — this is a reasonable classification from shown text, not a fabrication.
 - Leave price/cost/stock at 0/UNKNOWN exactly as the truth rules above require — never invent those regardless of how good the title is.
 
 Return ONLY a valid JSON object with this EXACT shape (use "" / [] / 0 for missing values):
@@ -545,7 +545,7 @@ Return ONLY a valid JSON object with this EXACT shape (use "" / [] / 0 for missi
   "slug": "url-friendly-slug",
   "brand": "brand ONLY if explicitly shown, else \"\"",
   "manufacturer": "",
-  "category": "best matching: Dog Supplies | Cat Supplies | Pet Beds | Pet Toys | Feeding & Water | Grooming | Pet Accessories",
+  "category": "best matching: Dresses and Tops | Jeans and Pants | Jackets and Outerwear | Sneakers and Shoes | Handbags and Wallets | Jewelry | Watches | Sunglasses and Accessories | Lingerie and Intimates | Makeup and Beauty | Women's Clothing | Men's Clothing",
   "subcategory": "",
   "collection": "",
   "shortDescription": "2-3 factual sentences",
@@ -638,49 +638,50 @@ export function deriveTitleInference(title: string, itemId?: string | null): {
     .trim();
   const t = clean.toLowerCase();
 
-  // Category classification from the title's stated product type.
+  // Category classification from the title's stated product type (fashion).
   let category = '';
   let subcategory = '';
-  if (/clipper|trimmer|shaver|brush|comb|grooming|nail\s*clipper|de.?shedding|slicker|furminator/i.test(t)) {
-    category = 'Grooming';
-    subcategory = /nail/i.test(t) ? 'Nail Care' : /clipper|trimmer|shaver/i.test(t) ? 'Clippers & Trimmers' : 'Brushes & Combs';
-  } else if (/bed|mat|nest|cushion|sofa|cave|basket|blanket|mattress/i.test(t)) {
-    category = 'Pet Beds';
-    subcategory = /cooling|ice|chill/i.test(t) ? 'Cooling Mats' : 'Beds & Mats';
-  } else if (/toy|disc|ball|scratch|teaser|chew|rope|plush|wand|puzzle|feather/i.test(t)) {
-    category = 'Pet Toys';
-    subcategory = /scratch/i.test(t) ? 'Scratching' : 'Interactive Toys';
-  } else if (/bowl|feeder|fountain|dish|water|bottle|slow.?feeder/i.test(t)) {
-    category = 'Feeding & Water';
-    subcategory = /fountain|water/i.test(t) ? 'Water & Fountains' : 'Bowls & Feeders';
-  } else if (/carrier|backpack|travel|bag|pouch|holder/i.test(t)) {
-    category = 'Pet Accessories';
-    subcategory = /carrier|backpack|bag/i.test(t) ? 'Carriers & Travel' : 'Pet Accessories';
-  } else if (/leash|collar|harness|seat.?belt/i.test(t)) {
-    // Walking & safety gear maps to the named pet's category when the title
-    // says which pet it is for; otherwise it is a generic accessory.
-    if (/cat|kitten/i.test(t) && !/dog|puppy/i.test(t)) {
-      category = 'Cat Supplies';
-      subcategory = 'Walking & Safety';
-    } else if (/dog|puppy/i.test(t)) {
-      category = 'Dog Supplies';
-      subcategory = 'Walking & Safety';
-    } else {
-      category = 'Pet Accessories';
-      subcategory = 'Walking & Safety';
-    }
-  } else if (/cat|kitten/i.test(t) && !/dog|puppy/i.test(t)) {
-    category = 'Cat Supplies';
-  } else if (/dog|puppy/i.test(t)) {
-    category = 'Dog Supplies';
+  if (/dress|gown|jumpsuit|romper/i.test(t)) {
+    category = 'Dresses and Tops';
+    subcategory = /gown|dress/i.test(t) ? 'Dresses' : 'Tops';
+  } else if (/blouse|top|shirt|tee|t-shirt|sweater|hoodie|cardigan|tank/i.test(t)) {
+    category = /shirt|tee|t-shirt/i.test(t) ? "Men's Clothing" : 'Dresses and Tops';
+    subcategory = 'Tops';
+  } else if (/jeans|pants|trousers|shorts|leggings|skirt/i.test(t)) {
+    category = 'Jeans and Pants';
+    subcategory = /jeans/i.test(t) ? 'Jeans' : 'Pants';
+  } else if (/jacket|coat|blazer|parka|windbreaker|outerwear/i.test(t)) {
+    category = 'Jackets and Outerwear';
+    subcategory = 'Jackets';
+  } else if (/sneaker|shoe|boot|heel|sandal|loafer|slipper/i.test(t)) {
+    category = 'Sneakers and Shoes';
+    subcategory = 'Shoes';
+  } else if (/handbag|tote|purse|clutch|wallet|bag|backpack/i.test(t)) {
+    category = 'Handbags and Wallets';
+    subcategory = /wallet/i.test(t) ? 'Wallets' : 'Handbags';
+  } else if (/necklace|bracelet|ring|earring|jewel/i.test(t)) {
+    category = 'Jewelry';
+    subcategory = 'Jewelry';
+  } else if (/watch|smartwatch/i.test(t)) {
+    category = 'Watches';
+    subcategory = 'Watches';
+  } else if (/sunglass|scarf|hat|cap|belt|glove/i.test(t)) {
+    category = 'Sunglasses and Accessories';
+    subcategory = 'Accessories';
+  } else if (/lingerie|bra|brief|underwear|pajama|nightgown|robe/i.test(t)) {
+    category = 'Lingerie and Intimates';
+    subcategory = 'Intimates';
+  } else if (/lipstick|mascara|makeup|cosmetic|serum|cream|perfume|skincare/i.test(t)) {
+    category = 'Makeup and Beauty';
+    subcategory = 'Beauty';
   }
 
   // 2-3 factual sentences restating ONLY what the title says.
   const shortDescription = clean
-    ? `${clean}. Designed for everyday pet care with the features shown — check the live listing for full specifications, sizing and care details.`
+    ? `${clean}. Designed for everyday wear with the features shown — check the live listing for full specifications, sizing and care details.`
     : '';
   const longDescription = clean
-    ? `${clean}. This pet essential is offered for the pet shown in the listing and ships with the included accessories listed by the supplier. Please verify sizing, materials and care instructions on the live product page before purchase.`
+    ? `${clean}. This fashion item is offered as shown in the listing and ships with the included accessories listed by the supplier. Please verify sizing, materials and care instructions on the live product page before purchase.`
     : '';
 
   const slug = clean

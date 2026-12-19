@@ -37,7 +37,7 @@ export const SCORE_WEIGHTS: Record<string, number> = {
  * Shortlist bar for PRODUCT_SHORTLISTED. Calibrated to what a WELL-EVIDENCED
  * CJ candidate can actually score: CJ supplies no rating/review evidence
  * (ratings 0) and supplier reliability caps at 10 (platform, not manufacturer),
- * so a strong record (pet title 20 + supplier 10 + fast delivery 15 + verified
+ * so a strong record (fashion title 20 + supplier 10 + fast delivery 15 + verified
  * margin 15 + images 8-10 + competition/upsell 2-7 + risk 1-3) lands ~65-78.
  * 75 rejected almost the entire catalog; 60 admits strong evidence while
  * thin records (no price/images/margin) still fall far below.
@@ -67,15 +67,15 @@ export function scoreCandidate(input: ScoreInput): ScoreBreakdown {
   const { title, extract, margin, supplierVerified, sourceIsManufacturer, images, riskFlags } = input;
   const breakdown: Record<string, ScoreCriterion> = {};
 
-  // 1) Demand / usefulness (20) — pet relevance + category signal.
-  const isPet = /dog|cat|puppy|kitten|pet/i.test(title);
-  const categorySignal = /feed|toy|bed|leash|harness|groom|treat|bowl|carrier|scratch|water|chew|brush|bath|walk/i.test(title);
+  // 1) Demand / usefulness (20) — fashion relevance + category signal.
+  const isFashion = /dress|blouse|shirt|jeans|pants|jacket|coat|shoe|sneaker|boot|bag|handbag|tote|wallet|jewel|necklace|bracelet|ring|earring|watch|sunglass|scarf|belt|hat|makeup|cosmetic|skincare|lingerie/i.test(title);
+  const categorySignal = /floral|leather|silk|denim|cotton|satin|linen|wool|vintage|casual|formal|summer|winter|slim|oversized|midi|maxi|mini|crop/i.test(title);
   let demandPts = 0;
   const demandNote: string[] = [];
-  if (isPet) { demandPts += 10; demandNote.push('Pet-relevant title (+10)'); }
-  else demandNote.push('No pet-relevance evidence in title (+0)');
-  if (categorySignal) { demandPts += 10; demandNote.push('Clear pet category signal (+10)'); }
-  else demandNote.push('No specific pet category signal (+0)');
+  if (isFashion) { demandPts += 10; demandNote.push('Fashion-relevant title (+10)'); }
+  else demandNote.push('No fashion-relevance evidence in title (+0)');
+  if (categorySignal) { demandPts += 10; demandNote.push('Clear fashion category signal (+10)'); }
+  else demandNote.push('No specific fashion category signal (+0)');
   breakdown.demand = { points: cap(demandPts, 20), max: 20, note: demandNote.join('; ') };
 
   // 2) Supplier reliability (15) — verified fetch + identity.
@@ -137,7 +137,7 @@ export function scoreCandidate(input: ScoreInput): ScoreBreakdown {
   // 7) Competition (5) — heuristic from category popularity.
   // Phase 4C honesty audit: "no points where evidence is unavailable" —
   // missing competition data must NOT create free confidence.
-  const competitiveCategories = /feed|bowl|leash|harness|brush|toy/i.test(title);
+  const competitiveCategories = /dress|blouse|shirt|jeans|jacket|coat|shoe|sneaker|bag|handbag|jewelry|necklace|watch|makeup/i.test(title);
   if (competitiveCategories) {
     breakdown.competition = { points: 2, max: 5, note: 'Popular category — high competition assumed (+2)' };
   } else if (extract.sizes && extract.sizes.length > 0) {
@@ -175,7 +175,7 @@ export function scoreCandidate(input: ScoreInput): ScoreBreakdown {
   }
 
   const overall = Object.entries(breakdown).reduce((sum, [, c]) => sum + c.points, 0);
-  const explanation = `Score ${overall}/100 — ${isPet ? 'pet product' : 'non-pet title'}; margin ${margin.grossMarginPct !== null ? (margin.grossMarginPct * 100).toFixed(1) + '%' : 'uncomputable'}; delivery ${extract.shippingDays ? extract.shippingDays.min + '-' + extract.shippingDays.max + 'd' : 'unknown'}; images ${images.length}.`;
+  const explanation = `Score ${overall}/100 — ${isFashion ? 'fashion product' : 'non-fashion title'}; margin ${margin.grossMarginPct !== null ? (margin.grossMarginPct * 100).toFixed(1) + '%' : 'uncomputable'}; delivery ${extract.shippingDays ? extract.shippingDays.min + '-' + extract.shippingDays.max + 'd' : 'unknown'}; images ${images.length}.`;
 
   return {
     overall,

@@ -1,8 +1,8 @@
 // ============================================================================
 // LUXEDGE V2 — SCOUT AUTONOMOUS DISCOVERY (Phase 4A closure)
 //
-// Query-based discovery: turn a plain-language query ("dog toys", "pet
-// accessories") into a deduped list of real product-page URLs, then hand
+// Query-based discovery: turn a plain-language query ("women dresses",
+// "leather handbags") into a deduped list of real product-page URLs, then hand
 // them to the existing research pipeline. Manual URL mode stays available
 // as an advanced option in the admin UI.
 //
@@ -14,7 +14,7 @@
 import { hostOf } from './normalize';
 
 export interface DiscoverOptions {
-  /** Plain-language query, e.g. "dog toys" or "pet accessories". */
+  /** Plain-language query, e.g. "women dresses" or "leather handbags". */
   query: string;
   /** Target market appended to the query, e.g. "USA". */
   market?: string;
@@ -22,32 +22,32 @@ export interface DiscoverOptions {
   maxResults?: number;
   /** Optional max supplier cost — used to bias the query, not fabricate data. */
   maxSupplierCost?: number;
-  /** Optional category keyword (dog/cat/grooming/…) appended to the query. */
+  /** Optional category keyword (dresses/jeans/handbags/…) appended to the query. */
   category?: string;
 }
 
 /**
- * Concrete pet product types used to expand a generic query ("pet
- * accessories") into real product searches. Each becomes its own search so a
+ * Concrete fashion product types used to expand a generic query ("women
+ * clothing") into real product searches. Each becomes its own search so a
  * category-level query still surfaces actual product pages. Never invents
  * results — it only broadens the query into honest product terms.
  */
 export const QUERY_EXPANSIONS = [
-  'dog toy',
-  'cat toy',
-  'dog bed',
-  'dog harness',
-  'dog collar',
-  'cat scratching post',
-  'pet grooming brush',
-  'dog leash',
-  'cat carrier',
-  'dog bowl',
-  'pet first aid kit',
-  'dog puzzle toy',
-  'cat tunnel',
-  'pet water fountain',
-  'dog treat dispenser',
+  'floral midi dress',
+  'women blouse',
+  'leather handbag',
+  'women jeans',
+  'men t-shirt',
+  'running sneakers',
+  'winter jacket',
+  'gold necklace',
+  'women watch',
+  'sunglasses',
+  'perfume',
+  'makeup set',
+  'silk scarf',
+  'leather belt',
+  'maxi dress',
 ];
 
 export interface DiscoverResult {
@@ -139,12 +139,12 @@ export function isLikelyProductPage(url: string): boolean {
     // Deep product paths (>= 2 segments) are almost always product pages.
     if (segments.length >= 2) return true;
     // Single-segment path: reject listing/nav segments and generic plurals
-    // (dog-toys, collars, beds = listings; kong-classic = a product). The
+    // (dresses, handbags, sneakers = listings; leather-tote = a product). The
     // research pipeline is the real product filter — discovery only avoids
     // category/blog/search pages.
     const seg = segments[0];
     if (LISTING_SEGMENT.test(seg)) return false;
-    if (/s$/.test(seg) && /^(?:dog|cat|pet|toy|bed|bowl|collar|leash|groom|accessor|suppl)[a-z-]*s$/i.test(seg)) return false;
+    if (/s$/.test(seg) && /^(?:dress|blouse|shirt|jean|pant|jacket|coat|shoe|sneaker|boot|bag|handbag|wallet|watch|jewelry|necklace|bracelet|ring|earring|sunglass|scarf|hat|belt|makeup|skincare|lingerie)[a-z-]*$/i.test(seg)) return false;
     return true;
   } catch {
     return false;
@@ -206,9 +206,9 @@ export function buildSearchUrl(opts: DiscoverOptions): string {
 
 /**
  * Build the concrete search queries for one discovery run. A generic
- * category-level query ("pet accessories") is expanded into specific pet
+ * category-level query ("women clothing") is expanded into specific fashion
  * product types so real product pages surface; a product-specific query
- * ("KONG Classic dog toy") is searched as-is.
+ * ("floral midi dress") is searched as-is.
  */
 export function buildQueries(opts: DiscoverOptions): string[] {
   const q = opts.query.trim();
@@ -218,24 +218,21 @@ export function buildQueries(opts: DiscoverOptions): string[] {
   const suffix = [market, cost].filter(Boolean).join(' ');
   const mk = (term: string) => [term, suffix].filter(Boolean).join(' ');
 
-  // Product-specific: contains a concrete product noun or brand word → search
-  // the ORIGINAL query as-is. A product-specific seed query (e.g. a CJ-seeded
-  // concept like "single door dog cage") must NEVER be replaced by unrelated
-  // generic QUERY_EXPANSIONS — the original query is the authoritative search
-  // term. The noun list covers the concrete pet-product vocabulary actually
-  // used by the CJ seed concepts (cage, playpen, mat, blanket, ramp, sofa, bag,
-  // backpack, trailer, seat belt, clothes, shoe, fence, saucer, tub, …).
-  if (/\b(?:kong|chuckit|west paw|frisco|nylabone|barkbox|petfusion|outward hound)\b|\b(?:toy|bed|harness|collar|leash|brush|carrier|fountain|dispenser|scratch|tunnel|bowl|kennel|crate|cage|playpen|pen|mat|blanket|ramp|sofa|bag|backpack|trailer|seat ?belt|clothes|clothing|shirt|sweater|shoe|shoes|fence|stroller|bottle|tub|bath|saucer|ball|puzzle|treat|supplement|shampoo|clipper|groomer|towel|pad|house|igloo|jacket|boots|necklace|feeder|perch)\b/i.test(q)) {
+  // Product-specific: contains a concrete product noun → search the ORIGINAL
+  // query as-is. A product-specific seed query must NEVER be replaced by
+  // unrelated generic QUERY_EXPANSIONS — the original query is the
+  // authoritative search term.
+  if (/\b(?:dress|dresses|gown|blouse|shirt|t-shirt|tee|jeans|pants|trousers|shorts|skirt|leggings|jacket|coat|blazer|parka|sweater|hoodie|cardigan|sneaker|sneakers|shoe|shoes|boot|boots|heel|heels|sandal|loafer|handbag|handbags|tote|purse|clutch|wallet|backpack|necklace|bracelet|ring|earrings?|jewelry|watch|watches|sunglasses|scarf|hat|cap|belt|glove|lingerie|bra|briefs|underwear|pajama|robe|makeup|lipstick|mascara|cosmetic|cosmetics|serum|perfume|skincare)\b/i.test(q)) {
     return [mk(q)];
   }
-  // STRUCTURAL GUARANTEE (Phase 4J/4K): a query that names a pet AND carries
+  // STRUCTURAL GUARANTEE: a query that names a fashion product AND carries
   // enough concrete phrase (>= 3 significant tokens) is a specific product
   // query, NOT a generic category — even when its product noun is not in the
-  // list above (e.g. "dog grooming bath tub stainless steel"). Only genuinely
-  // generic category phrases ("pet accessories", "dog toys") get expanded.
-  const PET = /\b(?:dog|cat|pet|puppy|kitten|canine|feline)\b/i;
+  // list above. Only genuinely generic category phrases ("women clothing",
+  // "fashion accessories") get expanded.
+  const FASHION = /\b(?:dress|dresses|blouse|shirt|jeans|pants|jacket|coat|shoes?|sneakers?|boots?|handbag|bag|wallet|jewelry|necklace|watch|sunglasses|scarf|belt|makeup|skincare|lingerie|clothing|fashion)\b/i;
   const tokens = q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 3);
-  if (PET.test(q) && tokens.length >= 3) {
+  if (FASHION.test(q) && tokens.length >= 3) {
     return [mk(q)];
   }
   // Generic category query → expand into concrete product types.

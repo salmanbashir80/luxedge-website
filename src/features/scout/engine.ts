@@ -45,7 +45,7 @@ import {
 import type { DiscoverResult } from './discover';
 
 export interface ScoutRunOptions {
-  /** Source URLs to research (pet products only). */
+  /** Source URLs to research (fashion products only). */
   urls: string[];
   /** Admin-JWT-configured db adapter. */
   db: DbAdapter;
@@ -57,11 +57,19 @@ export interface ScoutRunOptions {
   onProgress?: (msg: string) => void;
 }
 
-function petCategorySignal(title: string): string | null {
+function fashionCategorySignal(title: string): string | null {
   const t = title.toLowerCase();
-  if (/dog|puppy|canine/i.test(t)) return 'Dog';
-  if (/cat|kitten|feline/i.test(t)) return 'Cat';
-  if (/pet/i.test(t)) return 'Pet';
+  if (/dress|gown|jumpsuit|romper/.test(t)) return 'Dresses and Tops';
+  if (/blouse|shirt|t-shirt|tee|sweater|hoodie|cardigan/.test(t)) return "Men's Clothing";
+  if (/jeans|pants|trousers|shorts|skirt|leggings/.test(t)) return 'Jeans and Pants';
+  if (/jacket|coat|blazer|parka|outerwear/.test(t)) return 'Jackets and Outerwear';
+  if (/sneaker|shoe|boot|heel|sandal|loafer/.test(t)) return 'Sneakers and Shoes';
+  if (/handbag|tote|purse|clutch|wallet|backpack/.test(t)) return 'Handbags and Wallets';
+  if (/necklace|bracelet|ring|earring|jewel/.test(t)) return 'Jewelry';
+  if (/watch/.test(t)) return 'Watches';
+  if (/sunglass|scarf|belt|hat|cap/.test(t)) return 'Sunglasses and Accessories';
+  if (/lingerie|bra|brief|underwear|pajama/.test(t)) return 'Lingerie and Intimates';
+  if (/makeup|cosmetic|lipstick|serum|cream/.test(t)) return 'Makeup and Beauty';
   return null;
 }
 
@@ -148,7 +156,7 @@ export async function researchUrl(
   // 3) MARGIN (computed here so the SCORE job has the numbers ready; status
   //    decisions still happen only in the SCORE job).
   const margin = calculateMargin({ supplierPrice: extract.price, shippingCost: extract.freeShipping ? 0 : null, markup });
-  const category = petCategorySignal(title);
+  const category = fashionCategorySignal(title);
 
   const candidate: ScoutCandidate = {
     id: '',
@@ -227,7 +235,7 @@ export function scorePhaseCandidate(
 
   const rejection = applyRejectFilters({ title, extract, margin, images: extract.images });
   const riskFlags = collectRiskFlags({ title, extract, margin });
-  const category = petCategorySignal(title);
+  const category = fashionCategorySignal(title);
 
   const score = scoreCandidate({
     title,
@@ -319,7 +327,7 @@ export function qaCandidate(candidate: ScoutCandidate): QAOutcome {
 // ---------------------------------------------------------------------------
 
 export interface MarketIntelligenceOptions {
-  /** Market/niche to investigate, e.g. "dog toys". */
+  /** Market/niche to investigate, e.g. "women dresses". */
   query: string;
   market?: string;
   db: DbAdapter;
@@ -652,10 +660,19 @@ export async function runMarketIntelligenceJob(opts: MarketIntelligenceOptions):
   );
   if (demandCollection.signals.length) signals = [...signals, ...demandCollection.signals];
 
-  const category = query.toLowerCase().includes('cat')
-    ? 'Cat' : query.toLowerCase().includes('dog') || query.toLowerCase().includes('puppy')
-      ? 'Dog' : query.toLowerCase().includes('groom')
-        ? 'Grooming' : 'Pet';
+  const q = query.toLowerCase();
+  const category = /dress|gown/.test(q) ? 'Dresses and Tops'
+    : /blouse|shirt|top|sweater/.test(q) ? "Men's Clothing"
+      : /jean|pant|trouser|skirt/.test(q) ? 'Jeans and Pants'
+        : /jacket|coat|outerwear/.test(q) ? 'Jackets and Outerwear'
+          : /shoe|sneaker|boot|sandal/.test(q) ? 'Sneakers and Shoes'
+            : /bag|handbag|wallet|tote|purse/.test(q) ? 'Handbags and Wallets'
+              : /jewel|necklace|bracelet|ring|earring/.test(q) ? 'Jewelry'
+                : /watch/.test(q) ? 'Watches'
+                  : /makeup|beauty|cosmetic|skincare|perfume/.test(q) ? 'Makeup and Beauty'
+                    : /lingerie|intimate/.test(q) ? 'Lingerie and Intimates'
+                      : /scarf|sunglass|belt|hat/.test(q) ? 'Sunglasses and Accessories'
+                        : "Women's Clothing";
 
   const det = scoreMarketOpportunity({ signals, category });
   progress(`[market] ${query}: deterministic market score ${det.score}/100`);

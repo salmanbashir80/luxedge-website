@@ -10,6 +10,7 @@ import {
   getVisualQualityVersion,
   pickHomeBestSellers,
   HOME_BEST_SELLER_SLOTS,
+  FASHION_HOME_BEST_SELLER_SLOTS,
   type MerchStats,
   type RankableProduct,
   type BestSellerCandidate,
@@ -149,76 +150,62 @@ describe('pickHomeBestSellers', () => {
     id, category, slug, images: [image],
   });
 
-  // The live regression: a 7-product visible catalog with no bird/horse/cattle
-  // rows. The old fixed-index fallbacks (active[2], active[3]) re-rendered the
-  // Bestseller and Popular products under the "Wild Bird"/"Equine Choice"
-  // badges, so the homepage showed the same two cards twice.
-  const liveBugShape: BestSellerCandidate[] = [
-    item('shirt', 'Dog Supplies', 'dog-clothes-spring-and-summer-clothing', 'https://img.example.test/pet-shirt.jpg'),
-    item('hammock', 'Cat Supplies', 'cat-window-perch-suction-cup-hammock-seat-for-sunbathing', 'https://img.example.test/hammock.jpg'),
-    item('carrier', 'Pet Accessories', 'foldable-pet-travel-carrier-backpack', 'https://img.example.test/carrier.jpg'),
+  const fashionCatalog: BestSellerCandidate[] = [
+    item('dress', 'Dresses and Tops', 'floral-midi-dress', 'https://img.example.test/dress.jpg'),
+    item('coat', 'Jackets and Outerwear', 'tailored-double-breasted-wool-trench-coat', 'https://img.example.test/coat.jpg'),
+    item('tote', 'Handbags and Wallets', 'classic-structured-leather-tote-bag', 'https://img.example.test/tote.jpg'),
   ];
 
+  it('fills fashion slots with one distinct product per slot', () => {
+    const picks = pickHomeBestSellers(fashionCatalog, FASHION_HOME_BEST_SELLER_SLOTS);
+    expect(picks.map((p) => p.badge)).toEqual(['Bestseller', 'Outerwear', 'Handbags']);
+    expect(picks.map((p) => p.product.id)).toEqual(['dress', 'coat', 'tote']);
+  });
+
   it('never repeats a product (or its photo) across slots', () => {
-    const picks = pickHomeBestSellers(liveBugShape);
-    const ids = picks.map((p) => p.product.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    const images = picks.map((p) => p.product.images![0]);
-    expect(new Set(images).size).toBe(images.length);
-    // Only genuine dog/cat products exist → only those two curated slots render.
-    expect(ids).toEqual(['shirt', 'hammock']);
+    const samePhoto: BestSellerCandidate[] = [
+      item('dress-a', 'Dresses and Tops', 'floral-midi-dress', 'https://img.example.test/dress.jpg?w=500'),
+      item('dress-b', 'Dresses and Tops', 'sample-floral-midi-dress', 'https://img.example.test/dress.jpg?w=800'),
+    ];
+    const picks = pickHomeBestSellers(samePhoto, FASHION_HOME_BEST_SELLER_SLOTS);
+    expect(picks).toHaveLength(1);
+    expect(picks[0].product.id).toBe('dress-a');
   });
 
   it('never attaches a category badge to a product from another category', () => {
-    const picks = pickHomeBestSellers(liveBugShape);
+    const picks = pickHomeBestSellers(fashionCatalog, FASHION_HOME_BEST_SELLER_SLOTS);
     for (const { badge, product } of picks) {
-      if (badge === 'Wild Bird') expect(product.category).toContain('Bird');
-      if (badge === 'Equine Choice') expect(product.category).toContain('Horse');
-      if (badge === 'Farm Choice') expect(product.category).toContain('Cattle');
+      if (badge === 'Bestseller') expect(product.category).toContain('Dress');
+      if (badge === 'Outerwear') expect(product.category).toContain('Jackets');
+      if (badge === 'Handbags') expect(product.category).toContain('Handbags');
     }
-    // The accessory row must never inherit a species badge either.
-    expect(picks.some((p) => p.product.id === 'carrier')).toBe(false);
-  });
-
-  it('treats two rows sharing one supplier image as the same card', () => {
-    const sameePhoto: BestSellerCandidate[] = [
-      item('bed-a', 'Dog Supplies', 'dog-bed', 'https://img.example.test/bed.jpg?w=500'),
-      item('bed-b', 'Dog Supplies', 'cozy-cat-nest-bed', 'https://img.example.test/bed.jpg?w=800'),
-    ];
-    const picks = pickHomeBestSellers(sameePhoto);
-    expect(picks).toHaveLength(1);
-    expect(picks[0].product.id).toBe('bed-a');
+    const unrelated = pickHomeBestSellers(
+      [item('watch', 'Watches', 'classic-watch', 'https://img.example.test/w.jpg')],
+      FASHION_HOME_BEST_SELLER_SLOTS,
+    );
+    expect(unrelated).toEqual([]);
   });
 
   it('prefers the owner-curated slug over the first category match', () => {
     const products: BestSellerCandidate[] = [
-      item('first-dog', 'Dog Supplies', 'some-other-dog-item', 'https://img.example.test/a.jpg'),
-      item('fountain', 'Dog Supplies', 'stainless-steel-pet-water-fountain-filtered-running-water-for-cats-dogs', 'https://img.example.test/b.jpg'),
+      item('first-dress', 'Dresses and Tops', 'some-other-dress', 'https://img.example.test/a.jpg'),
+      item('curated', 'Dresses and Tops', 'floral-midi-dress', 'https://img.example.test/b.jpg'),
     ];
-    const picks = pickHomeBestSellers(products);
+    const picks = pickHomeBestSellers(products, FASHION_HOME_BEST_SELLER_SLOTS);
     expect(picks[0].badge).toBe('Bestseller');
-    expect(picks[0].product.id).toBe('fountain');
-  });
-
-  it('fills every slot when the full catalog has each curated category', () => {
-    const full: BestSellerCandidate[] = [
-      item('fountain', 'Dog Supplies', 'stainless-steel-pet-water-fountain-filtered-running-water-for-cats-dogs', 'https://img.example.test/1.jpg'),
-      item('tunnel', 'Cat Supplies', 'collapsible-cat-tunnel-with-crinkle-peek-hole-3-way-play-tube', 'https://img.example.test/2.jpg'),
-      item('feeder', 'Bird Supplies', 'outdoor-hanging-bird-feeder', 'https://img.example.test/3.jpg'),
-      item('flymask', 'Horse', 'horse-fly-mask-with-ears', 'https://img.example.test/4.jpg'),
-      item('trough', 'Cattle', 'heavy-duty-cattle-feed-trough', 'https://img.example.test/5.jpg'),
-    ];
-    const picks = pickHomeBestSellers(full);
-    expect(picks.map((p) => p.badge)).toEqual(HOME_BEST_SELLER_SLOTS.map((s) => s.badge));
-    expect(picks.map((p) => p.product.id)).toEqual(['fountain', 'tunnel', 'feeder', 'flymask', 'trough']);
+    expect(picks[0].product.id).toBe('curated');
   });
 
   it('ignores products without a usable image', () => {
     const picks = pickHomeBestSellers([
-      { id: 'noimage', category: 'Dog Supplies', slug: 'dog-bed' },
-      item('withimage', 'Dog Supplies', 'dog-bed-2', 'https://img.example.test/6.jpg'),
-    ]);
+      { id: 'noimage', category: 'Dresses and Tops', slug: 'floral-midi-dress' },
+      item('withimage', 'Dresses and Tops', 'sample-floral-midi-dress', 'https://img.example.test/6.jpg'),
+    ], FASHION_HOME_BEST_SELLER_SLOTS);
     expect(picks.map((p) => p.product.id)).toEqual(['withimage']);
+  });
+
+  it('the legacy pet slot list is empty', () => {
+    expect(HOME_BEST_SELLER_SLOTS).toEqual([]);
   });
 });
 

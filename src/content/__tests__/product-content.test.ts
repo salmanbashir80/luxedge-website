@@ -29,14 +29,6 @@ const LIVE_BLOG_SLUGS = new Set([
   'delicate-fabric-care-satin-lace-silk',
   'how-to-choose-a-midi-dress',
   'how-to-care-for-a-leather-jacket',
-  'best-bird-feeder-buyers-guide',
-  'horse-fly-mask-buyers-guide',
-  'horse-grooming-kit-buyers-guide',
-  'horse-halter-lead-rope-buyers-guide',
-  'how-to-choose-a-cat-tunnel',
-  'how-to-choose-cattle-trough-feed-water-setup',
-  'how-to-clean-a-bird-feeder',
-  'how-to-fit-no-pull-dog-harness',
 ]);
 
 const entries = Object.entries(PRODUCT_CONTENT);
@@ -152,12 +144,11 @@ describe('productContent entries', () => {
     }
   });
 
-  it('says plainly when a fact is missing instead of implying one exists', () => {
-    // Products whose known gaps are material must tell the buyer so.
-    expect(PRODUCT_CONTENT['dog-bed'].confirm.join(' ')).toMatch(/not published on this page|not stated/i);
-    expect(PRODUCT_CONTENT['orthopedic-memory-foam-dog-bed'].confirm.join(' ')).toMatch(/not state/i);
-    expect(PRODUCT_CONTENT['foldable-pet-travel-carrier-backpack'].confirm.join(' ')).toMatch(/no approval claim/i);
-    expect(PRODUCT_CONTENT['dog-poop-bags-biodegradable-waste-bag-rolls'].confirm.join(' ')).toMatch(/does not state a degradation timeframe/i);
+  it('no longer carries legacy pet-product copy', () => {
+    for (const slug of ['dog-bed', 'orthopedic-memory-foam-dog-bed', 'foldable-pet-travel-carrier-backpack', 'dog-poop-bags-biodegradable-waste-bag-rolls']) {
+      expect(PRODUCT_CONTENT[slug as keyof typeof PRODUCT_CONTENT]).toBeUndefined();
+    }
+    expect(PRODUCT_CONTENT['mens-black-cafe-racer-moto-jacket'].confirm.length).toBeGreaterThanOrEqual(2);
   });
 
   it('documents the owner-evidence list', () => {
@@ -167,7 +158,7 @@ describe('productContent entries', () => {
 
 describe('productContentFor', () => {
   it('resolves a known slug and rejects unknown/empty input', () => {
-    expect(productContentFor('dog-bed')?.summary).toBeTruthy();
+    expect(productContentFor('mens-black-cafe-racer-moto-jacket')?.summary).toBeTruthy();
     expect(productContentFor('no-such-product-xyz')).toBeUndefined();
     expect(productContentFor('')).toBeUndefined();
     expect(productContentFor(null)).toBeUndefined();

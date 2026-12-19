@@ -27,7 +27,7 @@ import {
 import { prefilterCjRecord, prefilterCjRecords } from '../cj/prefilter';
 import { cjSafeStatusFromHealth } from '../cj/health';
 import { CjSupplierAdapter } from '../cj/adapter';
-import { evidenceFromSupplierRecord, petCategoryFromTitle, scoreSupplierCandidate, runSupplierSearch, evidenceCompletionGaps } from '../../scout/supplierSearch';
+import { evidenceFromSupplierRecord, fashionCategoryFromTitle, scoreSupplierCandidate, runSupplierSearch, evidenceCompletionGaps } from '../../scout/supplierSearch';
 import { calculateMargin } from '../../scout/margin';
 import { scoreCandidate, SHORTLIST_THRESHOLD } from '../../scout/score';
 import { extractPageFacts } from '../../scout/extract';
@@ -49,16 +49,16 @@ import {
 function listProduct(over: Partial<CjListProduct> = {}): CjListProduct {
   return {
     id: 'PID123456',
-    nameEn: 'Interactive Dog Puzzle Toy for Enrichment',
+    nameEn: 'Floral Midi Dress with Belt',
     sku: 'SKU-ABC-001',
     spu: 'SPU-001',
     bigImage: 'https://img.cjdropshipping.com/pid123456.jpg',
     sellPrice: '12.50',
     nowPrice: '10.99',
     listedNum: 320,
-    oneCategoryName: 'Pet Supplies',
-    twoCategoryName: 'Dog Toys',
-    threeCategoryName: 'Puzzle Toys',
+    oneCategoryName: 'Apparel',
+    twoCategoryName: 'Dresses',
+    threeCategoryName: 'Midi Dresses',
     addMarkStatus: 1,
     deliveryCycle: '3-5',
     warehouseInventoryNum: 86,
@@ -78,7 +78,7 @@ function detailProduct(over: Partial<CjProductDetail> = {}): CjProductDetail {
       'https://img.cjdropshipping.com/pid123456-2.jpg',
     ],
     productWeight: '0.35',
-    description: 'Durable dog puzzle toy with treat compartments.',
+    description: 'Floral midi dress with a belted waist.',
     variants: [
       {
         vid: 'VID-9',
@@ -179,7 +179,7 @@ function seedMiJob(
     id,
     type: 'MARKET_INTELLIGENCE',
     status: 'completed',
-    input: { query: 'dog toys' },
+    input: { query: 'women dresses' },
     output: {
       marketScore,
       evidenceFingerprint: fingerprint,
@@ -190,8 +190,8 @@ function seedMiJob(
       // after the gate). Pass over.output to simulate insufficient evidence.
       evidenceQuality: 'sufficient',
       qualificationEligible: true,
-      recommendedSearchQueries: ['orthopedic dog bed'],
-      opportunity: 'Dog beds',
+      recommendedSearchQueries: ['floral midi dress'],
+      opportunity: 'Dresses',
       ...outOverride,
     },
     error: null,
@@ -216,7 +216,7 @@ function seedMiJob(
 // point: CJ supplier data alone cannot earn ratings/upsell points.
 function strongDetail(): CjProductDetail {
   return {
-    ...listProduct({ nameEn: 'Interactive Dog Toy for Large Dogs' }),
+    ...listProduct({ nameEn: 'Satin Evening Maxi Dress' }),
     productImageSet: [
       'https://img.cjdropshipping.com/pid123456.jpg',
       'https://img.cjdropshipping.com/pid123456-2.jpg',
@@ -310,10 +310,10 @@ describe('CJ normalization', () => {
     expect(r.provider).toBe('cj');
     expect(r.productId).toBe('PID123456');
     expect(r.sku).toBe('SKU-ABC-001');
-    expect(r.title).toContain('Dog Puzzle');
+    expect(r.title).toContain('Floral Midi');
     expect(r.sellPrice).toBe(10.99); // nowPrice preferred over sellPrice
     expect(r.imageUrl).toContain('img.cjdropshipping.com');
-    expect(r.category).toContain('Puzzle Toys');
+    expect(r.category).toContain('Midi Dresses');
     expect(r.freeShipping).toBe(true);
     expect(r.deliveryCycle).toBe('3-5');
     expect(r.sourceUrl).toBe(cjProductUrl('PID123456'));
@@ -346,7 +346,7 @@ describe('CJ normalization', () => {
     expect(r.images).toHaveLength(2);
     expect(r.weightGrams).toBe(0.35);
     expect(r.selectedVariant?.variantId).toBe('VID-9');
-    expect(r.description).toContain('puzzle toy');
+    expect(r.description).toContain('midi dress');
     // US variant inventory overwrites list totals.
     expect(r.usInventoryTotal).toBe(86);
     expect(r.usInventoryInCountry).toBe(true);
@@ -361,7 +361,7 @@ describe('CJ normalization', () => {
   it('normalizes the REAL product/query shape (pid/productNameEn/productSku aliases)', () => {
     const realShape: CjProductDetail = {
       pid: '000B9312-456A-4D31-94BD-B083E2A198E8',
-      productNameEn: 'Interactive Dog Chew Toy for Large Breeds',
+      productNameEn: 'Leather Biker Jacket for Adults',
       productSku: 'CJJJJTJT05843',
       bigImage: 'https://cf.cjdropshipping.com/quick/product/hero.jpg',
       productImageSet: [
@@ -370,8 +370,8 @@ describe('CJ normalization', () => {
       ],
       productWeight: '320.0',
       sellPrice: 12.5,
-      categoryName: 'Pet Supplies > Dog Supplies > Dog Toys',
-      description: 'Durable rubber chew toy.',
+      categoryName: 'Apparel > Dresses > Midi Dresses',
+      description: 'Durable wool blend jacket.',
       variants: [{
         vid: 'D4057F56-3F09-4541-8461-9D76D014846D',
         variantSku: 'CJJJJTJT05843-Red',
@@ -383,9 +383,9 @@ describe('CJ normalization', () => {
     const r = normalizeCjProductDetail(realShape, { market: 'US' });
     expect(r).not.toBeNull();
     expect(r!.productId).toBe('000B9312-456A-4D31-94BD-B083E2A198E8');
-    expect(r!.title).toBe('Interactive Dog Chew Toy for Large Breeds');
+    expect(r!.title).toBe('Leather Biker Jacket for Adults');
     expect(r!.sku).toBe('CJJJJTJT05843');
-    expect(r!.category).toBe('Pet Supplies > Dog Supplies > Dog Toys');
+    expect(r!.category).toBe('Apparel > Dresses > Midi Dresses');
     expect(r!.sellPrice).toBe(12.5);
     expect(r!.selectedVariant?.variantId).toBe('D4057F56-3F09-4541-8461-9D76D014846D');
     expect(r!.usInventoryInCountry).toBe(true);
@@ -446,25 +446,25 @@ describe('CJ dedupe (stable supplier identifiers)', () => {
 // ---------------------------------------------------------------------------
 
 describe('CJ deterministic prefilter', () => {
-  it('keeps a valid US-inventory pet product', () => {
+  it('keeps a valid US-inventory fashion product', () => {
     const r = recordFromList(listProduct());
     expect(prefilterCjRecord(r, { market: 'US' }).ok).toBe(true);
   });
 
-  it('rejects non-pet drift', () => {
+  it('rejects pet-product drift', () => {
     const r = recordFromList(listProduct({
-      nameEn: 'Wireless Bluetooth Headphones',
-      oneCategoryName: 'Electronics', twoCategoryName: 'Audio', threeCategoryName: 'Headphones',
+      nameEn: 'Orthopedic Dog Bed',
+      oneCategoryName: 'Pet Supplies', twoCategoryName: 'Dog Supplies', threeCategoryName: 'Dog Beds',
     }));
     const out = prefilterCjRecord(r, { market: 'US' });
     expect(out.ok).toBe(false);
-    expect(out.reason).toContain('non-pet');
+    expect(out.reason).toContain('pet-product');
   });
 
   it('rejects counterfeit/IP-risk and medical-claim products', () => {
-    const ip = recordFromList(listProduct({ nameEn: 'Gucci Dog Collar Replica' }));
+    const ip = recordFromList(listProduct({ nameEn: 'Gucci Dress Replica' }));
     expect(prefilterCjRecord(ip, { market: 'US' }).reason).toContain('IP risk');
-    const med = recordFromList(listProduct({ nameEn: 'Veterinary Antibiotic Treatment for Dogs' }));
+    const med = recordFromList(listProduct({ nameEn: 'Veterinary Antibiotic Treatment' }));
     expect(prefilterCjRecord(med, { market: 'US' }).reason).toContain('medical');
   });
 
@@ -498,13 +498,13 @@ describe('CJ deterministic prefilter', () => {
   it('batch prefilter keeps reasons per record', () => {
     const ok = recordFromList(listProduct());
     const bad = recordFromList(listProduct({
-      nameEn: 'Phone Case',
-      oneCategoryName: 'Electronics', twoCategoryName: 'Phone Accessories', threeCategoryName: 'Cases',
+      nameEn: 'Interactive Cat Toy',
+      oneCategoryName: 'Pet Supplies', twoCategoryName: 'Cat Toys', threeCategoryName: 'Cat Toys',
     }));
     const { kept, rejected } = prefilterCjRecords([ok, bad], { market: 'US' });
     expect(kept).toHaveLength(1);
     expect(rejected).toHaveLength(1);
-    expect(rejected[0].reason).toContain('non-pet');
+    expect(rejected[0].reason).toContain('pet-product');
   });
 });
 
@@ -548,11 +548,11 @@ describe('CJ evidence → scout evidence (honest statuses)', () => {
     expect(withShipping.confidence).toBe('high');
   });
 
-  it('infers pet category from title keywords', () => {
-    expect(petCategoryFromTitle('Dog Puzzle Toy')).toBe('Dog');
-    expect(petCategoryFromTitle('Cat Scratcher')).toBe('Cat');
-    expect(petCategoryFromTitle('Pet Grooming Glove')).toBe('Pet');
-    expect(petCategoryFromTitle('Unknown Thing')).toBeNull();
+  it('infers fashion category from title keywords', () => {
+    expect(fashionCategoryFromTitle('Floral Midi Dress with Belt')).toBe('Dresses and Tops');
+    expect(fashionCategoryFromTitle('Leather Biker Jacket')).toBe('Jackets and Outerwear');
+    expect(fashionCategoryFromTitle('Running Sneakers')).toBe('Sneakers and Shoes');
+    expect(fashionCategoryFromTitle('Unknown Thing')).toBeNull();
   });
 });
 
@@ -585,7 +585,7 @@ describe('CJ → Product Scout integration', () => {
     const adapter = new FakeCjAdapter([recordFromList(listProduct())]);
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'dog puzzle toy', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -608,7 +608,7 @@ describe('CJ → Product Scout integration', () => {
     const db = new FakeDb(); // token null → non-admin
     const adapter = new FakeCjAdapter([recordFromList(listProduct())]);
     await expect(
-      runSupplierSearch({ adapter, search: { query: 'dog toy', market: 'US' }, db, onProgress: () => {} })
+      runSupplierSearch({ adapter, search: { query: 'women dress', market: 'US' }, db, onProgress: () => {} })
     ).rejects.toThrow(/42501|row-level security/i);
   });
 
@@ -621,7 +621,7 @@ describe('CJ → Product Scout integration', () => {
     const adapter = new FakeCjAdapter([enriched]);
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'dog puzzle toy', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -893,12 +893,12 @@ describe('CJ live-readiness simulation (fixtures only, NO key)', () => {
     const db = new FakeDb();
     db.token = adminToken();
     const records = Array.from({ length: 50 }, (_, i) => recordFromList(listProduct({
-      id: `PID${i}`, sku: `SKU-${i}`, nameEn: `Dog Puzzle Toy ${i}`, nowPrice: String(8 + (i % 20)),
+      id: `PID${i}`, sku: `SKU-${i}`, nameEn: `Floral Midi Dress ${i}`, nowPrice: String(8 + (i % 20)),
     })));
     const adapter = new FakeCjAdapter(records);
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'dog puzzle toy', market: 'US', maxResults: 50, pointsBudget: 250 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 50, pointsBudget: 250 },
       db,
       onProgress: () => {},
     });
@@ -916,13 +916,13 @@ describe('CJ live-readiness simulation (fixtures only, NO key)', () => {
     db.token = adminToken();
     // Records with no US inventory → prefilter rejects under US targeting.
     const records = Array.from({ length: 5 }, (_, i) => normalizeCjListProduct(
-      listProduct({ id: `PIDX${i}`, sku: `SKU-X${i}`, nameEn: `Dog Toy ${i}`, warehouseInventoryNum: 0, totalVerifiedInventory: 0 }),
+      listProduct({ id: `PIDX${i}`, sku: `SKU-X${i}`, nameEn: `Evening Dress ${i}`, warehouseInventoryNum: 0, totalVerifiedInventory: 0 }),
       { market: 'US' }
     )!);
     const adapter = new FakeCjAdapter(records);
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'dog toy', market: 'US', maxResults: 10 },
+      search: { query: 'women dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -980,7 +980,7 @@ describe('CJ server lib (secret isolation + failures)', () => {
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
     try {
-      const { products } = await cjSearchProducts({ keyWord: 'dog toy', size: 5 });
+      const { products } = await cjSearchProducts({ keyWord: 'women dress', size: 5 });
       expect(Array.isArray(products)).toBe(true);
       // rate-limit path: 429 once, then success on the ONE allowed retry
       let n = 0;
@@ -992,7 +992,7 @@ describe('CJ server lib (secret isolation + failures)', () => {
         }
         return n < 2 ? new Response('rate limited', { status: 429 }) : new Response(JSON.stringify({ data: { content: [{ productList: [] }] } }), { status: 200 });
       }) as unknown as typeof fetch;
-      const second = await cjSearchProducts({ keyWord: 'cat toy', size: 5 });
+      const second = await cjSearchProducts({ keyWord: 'evening gown', size: 5 });
       expect(second.products).toEqual([]);
       // Token is cached from the first block → only the PAID calls fetch:
       // 429 (attempt 0) + 200 (the ONE allowed retry) = 2 paid fetches.
@@ -1111,7 +1111,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: { marketAnalysisId: 'mi-1', marketScore: 90, evidenceFingerprint: 'fp-1', observedAt: new Date().toISOString() },
       },
       db,
@@ -1132,7 +1132,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: { marketAnalysisId: 'mi-2', marketScore: 90, evidenceFingerprint: 'fp-2', observedAt: new Date().toISOString() },
       },
       db,
@@ -1151,7 +1151,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     expect(researchJob?.output).toMatchObject({
       market_intelligence_job_id: 'mi-2', market_score: 65,
       market_evidence_fingerprint: 'fp-2', market_verified: true,
-      supplier_search_query: 'orthopedic dog bed',
+      supplier_search_query: 'floral midi dress',
     });
   });
 
@@ -1160,7 +1160,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     db.token = adminToken();
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
-      search: { query: 'orthopedic dog bed', market: 'US', maxResults: 10, marketContext: {} },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10, marketContext: {} },
       db,
       onProgress: () => {},
     });
@@ -1181,7 +1181,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     const result = await runSupplierSearch({
       adapter,
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: { marketScore: 65 },
       },
       db,
@@ -1197,7 +1197,7 @@ describe('FINAL AUDIT — market business gate (two qualification levels)', () =
     const adapter = strongAdapter();
     await runSupplierSearch({
       adapter,
-      search: { query: 'orthopedic dog bed', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -1407,7 +1407,7 @@ describe('DURABLE POINT LEDGER — cross-instance, atomic, cold-start safe (migr
       return supabaseMock(input, init);
     }) as unknown as typeof fetch;
     const ctx = new CjDurableRunContext(ledger, runId, 50);
-    await expect(cjSearchProducts({ keyWord: 'dog toy', size: 5 }, ctx)).rejects.toThrow(CJ_POINT_BUDGET_EXHAUSTED);
+    await expect(cjSearchProducts({ keyWord: 'women dress', size: 5 }, ctx)).rejects.toThrow(CJ_POINT_BUDGET_EXHAUSTED);
     expect(cjListCalls).toBe(0); // NO paid CJ HTTP request was issued
     // The denial is recorded durably.
     expect((await ledger.usage(runId))?.denied).toBe(1);
@@ -1525,7 +1525,7 @@ describe('MARKET PROVENANCE — supplier-search market gate', () => {
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: { marketAnalysisId: 'mi-real', marketScore: 90, evidenceFingerprint: 'fp-real' },
       },
       db,
@@ -1541,7 +1541,7 @@ describe('MARKET PROVENANCE — supplier-search market gate', () => {
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: { marketAnalysisId: 'does-not-exist', marketScore: 90 },
       },
       db,
@@ -1558,7 +1558,7 @@ describe('MARKET PROVENANCE — supplier-search market gate', () => {
     db.token = adminToken();
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
-      search: { query: 'orthopedic dog bed', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -1578,11 +1578,11 @@ describe('MARKET PROVENANCE — supplier-search market gate', () => {
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: {
           marketAnalysisId: miJob.id,
-          opportunity: 'orthopedic dog beds',
-          hypothesis: 'orthopedic dog bed',
+          opportunity: 'floral midi dresses',
+          hypothesis: 'floral midi dress',
         },
       },
       db,
@@ -1626,7 +1626,7 @@ describe('MIGRATION 0008 — FAIL CLOSED when the durable ledger is unavailable'
     adapter.failStart = true; // startRun throws → no durable run
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'orthopedic dog bed', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -1654,7 +1654,7 @@ describe('MIGRATION 0008 — FAIL CLOSED when the durable ledger is unavailable'
     adapter.startRun = async () => null; // durable run could not be created
     const result = await runSupplierSearch({
       adapter,
-      search: { query: 'orthopedic dog bed', market: 'US', maxResults: 10 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 10 },
       db,
       onProgress: () => {},
     });
@@ -1934,10 +1934,10 @@ describe('MARKET QUERY PROVENANCE — actual query must match a persisted recomm
     const result = await runSupplierSearch({
       adapter: strongAdapter(),
       search: {
-        query: 'orthopedic dog bed', market: 'US', maxResults: 10,
+        query: 'floral midi dress', market: 'US', maxResults: 10,
         marketContext: {
           marketAnalysisId: 'mi-m',
-          hypothesis: 'orthopedic dog bed', // claimed, but NOT in the job
+          hypothesis: 'floral midi dress', // claimed, but NOT in the job
           opportunity: 'Orthopedic beds',   // client label — never verified
         },
       },
@@ -1947,7 +1947,7 @@ describe('MARKET QUERY PROVENANCE — actual query must match a persisted recomm
     expect(result.marketContext?.queryProvenance).toBe('unverified');
     expect(result.marketContext?.marketScore).toBeNull();
     // The DB opportunity is used (verified), not the client label.
-    expect(result.marketContext?.opportunity).toBe('Dog beds');
+    expect(result.marketContext?.opportunity).toBe('Dresses');
     expect(result.businessQualified).toBe(0);
   });
 

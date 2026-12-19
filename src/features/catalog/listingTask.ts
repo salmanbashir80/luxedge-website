@@ -11,7 +11,7 @@
 // The batch runner (batchImport.ts) executes a task with injected I/O.
 // ============================================================================
 
-import type { PlaybookStatus } from './listingPlaybook';
+import { DEFAULT_CATEGORY_KEYS, type PlaybookStatus } from './listingPlaybook';
 
 export type SourcePlatform = 'AliExpress' | 'Amazon' | 'eBay' | 'Shopify' | 'CJ' | 'Other';
 export type PricingMode = 'fixed' | 'markup' | 'min-margin';
@@ -36,7 +36,7 @@ export interface ListingTask {
   specialInstructions: string;
 }
 
-export const LISTING_TASK_CATEGORIES = ['Dog', 'Cat', 'Horse', 'Cattle', 'Feeding & Water', 'Other'] as const;
+export const LISTING_TASK_CATEGORIES = DEFAULT_CATEGORY_KEYS;
 
 // ---------------------------------------------------------------------------
 // Normalization (hostile/partial input is sanitized, never trusted)
@@ -186,7 +186,7 @@ export function validateListingTask(task: ListingTask): TaskValidationResult {
  */
 export function parseListingTaskText(text: string, existing?: Partial<ListingTask>): ListingTask {
   const t = (text || '').toLowerCase();
-  // Prefer the LONGEST matching option so 'Cattle' beats 'Cat' (substring).
+  // Prefer the LONGEST matching option so a full fashion category name wins.
   const pick = <T>(arr: readonly T[], pred: (s: string) => boolean): T | undefined =>
     arr.filter((a) => pred(String(a).toLowerCase())).sort((a, b) => String(b).length - String(a).length)[0];
   const sourcePlatform = pick(['AliExpress', 'Amazon', 'eBay', 'Shopify', 'CJ', 'Other'] as const, (s) => t.includes(s)) || 'Other';

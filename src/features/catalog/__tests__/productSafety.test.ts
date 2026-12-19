@@ -9,7 +9,6 @@ const evidence = {
   supplierSource: 'Verified supplier',
   supplierProductRef: 'SKU-1',
   supplierUrl: 'https://supplier.example/item/1',
-  intendedSpecies: 'Horse',
   reviewStatus: 'APPROVED_FOR_SALE' as const,
 };
 

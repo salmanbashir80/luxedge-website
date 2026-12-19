@@ -103,7 +103,7 @@ describe('parseHtmlPage', () => {
     const html = [
       '<html><head>',
       '<meta property="og:url" content="//www.aliexpress.com/item/3256810322568422.html?src=ibdm" />',
-      '<meta property="og:title" content="Ergonomic Handle Self Cleaning Pet Brush - AliExpress 15" />',
+      '<meta property="og:title" content="Floral Midi Dress with Belt - AliExpress 15" />',
       '<meta property="og:description" content="Smarter Shopping, Better Living! Aliexpress.com" />',
       '<meta property="og:image" content="https://ae-pic-a1.aliexpress-media.com/kf/Sd3596480856c4620840992d48651254au.jpg"/>',
       '<script>window._d_c_ = window._d_c_ || {};',
@@ -111,7 +111,7 @@ describe('parseHtmlPage', () => {
       '</script></head><body><div id="root"></div></body></html>',
     ].join('');
     const p = parseHtmlPage(html);
-    expect(p.title).toBe('Ergonomic Handle Self Cleaning Pet Brush');
+    expect(p.title).toBe('Floral Midi Dress with Belt');
     expect(p.description).toBe(''); // generic marketplace slogan filtered
     expect(p.sourceUrl).toBe('https://www.aliexpress.com/item/3256810322568422.html?src=ibdm');
     expect(p.images).toContain('https://ae-pic-a1.aliexpress-media.com/kf/Sd3596480856c4620840992d48651254au.jpg');
@@ -371,26 +371,26 @@ describe('AliExpress URL evidence (fetch-blocked fallback)', () => {
 });
 
 describe('deriveTitleInference', () => {
-  it('strips the marketplace suffix and classifies a grooming clipper', () => {
-    const d = deriveTitleInference('Electric Pet Hair Clipper USB Rechargeable LCD Display Dog Cat Grooming Trimmer Shaver with Guide Combs Kit - AliExpress 15');
-    expect(d.cleanTitle).toBe('Electric Pet Hair Clipper USB Rechargeable LCD Display Dog Cat Grooming Trimmer Shaver with Guide Combs Kit');
-    expect(d.category).toBe('Grooming');
-    expect(d.subcategory).toBe('Clippers & Trimmers');
+  it('strips the marketplace suffix and classifies a dress', () => {
+    const d = deriveTitleInference('Floral Midi Dress with Belt and Puff Sleeves - AliExpress 15');
+    expect(d.cleanTitle).toBe('Floral Midi Dress with Belt and Puff Sleeves');
+    expect(d.category).toBe('Dresses and Tops');
+    expect(d.subcategory).toBe('Dresses');
     expect(d.slug).toBeTruthy();
     expect(d.focusKeyword).toBeTruthy();
-    expect(d.shortDescription).toContain('Clipper');
+    expect(d.shortDescription).toContain('Dress');
     expect(d.longDescription).toBeTruthy();
     expect(d.tags.length).toBeGreaterThan(0);
     expect(d.sku).toBe('');
   });
 
-  it('classifies beds, toys, feeding, travel and dog-only categories', () => {
-    expect(deriveTitleInference('Orthopedic Memory Foam Dog Bed').category).toBe('Pet Beds');
-    expect(deriveTitleInference('Interactive Cat Feather Toy').category).toBe('Pet Toys');
-    expect(deriveTitleInference('Stainless Steel Slow Feeder Bowl').category).toBe('Feeding & Water');
-    expect(deriveTitleInference('Pet Carrier Backpack for Small Dogs').category).toBe('Pet Accessories');
-    expect(deriveTitleInference('Adjustable Dog Training Collar').category).toBe('Dog Supplies');
-    expect(deriveTitleInference('Cozy Cat Nest Bed Round Plush Mat').category).toBe('Pet Beds');
+  it('classifies fashion product categories', () => {
+    expect(deriveTitleInference('Floral Midi Dress').category).toBe('Dresses and Tops');
+    expect(deriveTitleInference('Classic Cotton T-Shirt').category).toBe("Men's Clothing");
+    expect(deriveTitleInference('Slim Fit Jeans').category).toBe('Jeans and Pants');
+    expect(deriveTitleInference('Leather Biker Jacket').category).toBe('Jackets and Outerwear');
+    expect(deriveTitleInference('Running Sneakers').category).toBe('Sneakers and Shoes');
+    expect(deriveTitleInference('Leather Tote Handbag').category).toBe('Handbags and Wallets');
   });
 
   it('uses the supplier item id as the SKU when provided', () => {
@@ -442,12 +442,12 @@ describe('buildScrapedEvidenceProduct', () => {
     const shell = parseHtmlPage([
       '<html><head>',
       '<meta property="og:url" content="//www.aliexpress.com/item/3256810322568422.html" />',
-      '<meta property="og:title" content="Ergonomic Handle Self Cleaning Pet Brush - AliExpress 15" />',
+      '<meta property="og:title" content="Floral Midi Dress with Belt - AliExpress 15" />',
       '<script>window._d_c_.DCData = {"imagePathList":["https://ae-pic-a1.aliexpress-media.com/kf/Sabc.jpg"]};</script>',
       '</head><body></body></html>',
     ].join(''));
     const p = buildScrapedEvidenceProduct(shell, shell.sourceUrl || '');
-    expect(p.title).toBe('Ergonomic Handle Self Cleaning Pet Brush');
+    expect(p.title).toBe('Floral Midi Dress with Belt');
     expect(p.images).toContain('https://ae-pic-a1.aliexpress-media.com/kf/Sabc.jpg');
     expect(p.supplierItemId).toBe('3256810322568422');
     expect(p.supplierPlatform).toBe('AliExpress');
@@ -503,31 +503,31 @@ describe('mergeScrapedWithAi', () => {
 
   it('keeps derived category/descriptions/SKU when AI returns empty fields', () => {
     const withDerived = {
-      title: 'Dog Cooling Mat 2XL 150x100cm for Big Small Dogs',
-      shortDescription: 'Cooling mat for dogs',
-      longDescription: 'Cooling mat for dogs',
+      title: 'Floral Midi Dress 2XL for Summer',
+      shortDescription: 'Floral midi dress',
+      longDescription: 'Floral midi dress',
       images: ['https://cdn.example.com/hero.jpg'],
       sellingPrice: 27.52,
       supplierUrl: 'https://www.aliexpress.us/item/3256805600005011.html',
       supplierItemId: '3256805600005011',
-      category: 'Grooming',
-      subcategory: 'Clippers & Trimmers',
-      slug: 'electric-pet-hair-clipper',
+      category: 'Dresses and Tops',
+      subcategory: 'Dresses',
+      slug: 'floral-midi-dress',
       sku: '3256805600005011',
-      tags: ['grooming', 'clipper'],
-      seoKeywords: ['grooming', 'clipper'],
-      focusKeyword: 'electric pet hair clipper',
-      metaDescription: 'Electric pet hair clipper for everyday care.',
+      tags: ['dress', 'floral'],
+      seoKeywords: ['dress', 'floral'],
+      focusKeyword: 'floral midi dress',
+      metaDescription: 'Floral midi dress for everyday wear.',
       confidence: { title: 1, description: 0.8, category: 0.8, tags: 0.8, images: 1, price: 0, brand: 0, specifications: 0 },
     } as never;
     const aiEmpty = { title: '', images: [], shortDescription: '', longDescription: '', category: '', sku: '', tags: [], focusKeyword: '', metaDescription: '' } as never;
     const merged = mergeScrapedWithAi(withDerived, aiEmpty);
-    expect(merged.category).toBe('Grooming');
-    expect(merged.subcategory).toBe('Clippers & Trimmers');
+    expect(merged.category).toBe('Dresses and Tops');
+    expect(merged.subcategory).toBe('Dresses');
     expect(merged.sku).toBe('3256805600005011');
-    expect(merged.slug).toBe('electric-pet-hair-clipper');
-    expect(merged.tags).toContain('grooming');
-    expect(merged.focusKeyword).toBe('electric pet hair clipper');
+    expect(merged.slug).toBe('floral-midi-dress');
+    expect(merged.tags).toContain('dress');
+    expect(merged.focusKeyword).toBe('floral midi dress');
     expect(merged.metaDescription).toBeTruthy();
   });
 });

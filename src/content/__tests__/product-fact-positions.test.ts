@@ -26,28 +26,12 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { PRODUCT_CONTENT } from '../productContent';
 
-const per = PRODUCT_CONTENT['cat-window-perch-suction-cup-hammock-seat-for-sunbathing'];
-const bags = PRODUCT_CONTENT['dog-poop-bags-biodegradable-waste-bag-rolls'];
-const neck = PRODUCT_CONTENT['bone-charm-pendant-necklace'];
-const trough = PRODUCT_CONTENT['heavy-duty-cattle-feed-trough'];
-
-describe('display layer keeps the verified positions', () => {
-  it('perch states that no weight rating is published', () => {
-    expect(per.confirm.join(' ')).toMatch(/does not publish a rating|does not state a weight/i);
-  });
-
-  it('poop bags make no degradation-timeframe claim', () => {
-    expect(bags.confirm.join(' ')).toMatch(/no degradation-timeframe|makes no compostability claim/i);
-  });
-
-  it('necklace is for the owner, not the dog', () => {
-    expect(neck.summary).toMatch(/jewellery for the dog owner/i);
-    expect(neck.summary).not.toMatch(/necklace for dogs/i);
-  });
-
-  it('feed trough is a feed trough; water use needs confirmation', () => {
-    expect(trough.summary).toMatch(/feed trough/i);
-    expect(trough.confirm.join(' ')).toMatch(/rectangular poly trough|confirm it suits your herd/i);
+describe('legacy pet positions are gone', () => {
+  it('removed the retracted pet product copy with the pet catalog', () => {
+    expect(PRODUCT_CONTENT['cat-window-perch-suction-cup-hammock-seat-for-sunbathing']).toBeUndefined();
+    expect(PRODUCT_CONTENT['dog-poop-bags-biodegradable-waste-bag-rolls']).toBeUndefined();
+    expect(PRODUCT_CONTENT['bone-charm-pendant-necklace' as keyof typeof PRODUCT_CONTENT]).toBeUndefined();
+    expect(PRODUCT_CONTENT['heavy-duty-cattle-feed-trough' as keyof typeof PRODUCT_CONTENT]).toBeUndefined();
   });
 });
 

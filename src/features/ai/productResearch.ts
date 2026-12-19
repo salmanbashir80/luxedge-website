@@ -46,7 +46,7 @@ export async function researchProductKeywords(query: string): Promise<KeywordRes
   // Same-origin fetch carries that cookie; every endpoint still enforces admin auth.
   const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const observedAt = new Date().toISOString();
-  const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query + ' pet supplies USA')}`;
+  const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query + ' fashion USA')}`;
   const [search, googleAds, googleTrends] = await Promise.all([
     (async (): Promise<KeywordResearch['search']> => {
       try {

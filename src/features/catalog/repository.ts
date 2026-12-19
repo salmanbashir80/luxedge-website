@@ -23,6 +23,7 @@ import {
   type CommerceReadiness, type SourceType, type InventorySource,
 } from './commerceReadiness';
 import { parseTagList } from './tags';
+import { LEGACY_PET_CATEGORY_SLUGS } from '../../content/categoryContent';
 
 // This repository belongs to admin catalog tools. Public /api/db is cached and
 // intentionally omits editor fields, so it cannot be used for save/Undo checks.
@@ -107,7 +108,7 @@ const PRODUCT_PROBE_COLUMNS: readonly string[] = [
   'inventory_qty', 'stock_status', 'low_stock_threshold', 'shipping_cost',
   'free_shipping', 'delivery_min_days', 'delivery_max_days', 'shipping_note',
   'us_inventory', 'supplier_source', 'supplier_product_ref', 'safety_class',
-  'safety_review_status', 'intended_species', 'commerce_readiness', 'source_type',
+  'safety_review_status', 'commerce_readiness', 'source_type',
   'inventory_source', 'fulfillment_method', 'supplier_url', 'supplier_stock_status',
   'risk_flags', 'tags', 'featured', 'new_arrival', 'trending', 'best_rated',
   'best_seller', 'promoted', 'sale_enabled', 'discount_type', 'discount_value',
@@ -200,7 +201,6 @@ interface ProductRow {
   status: string;
   safety_class?: string | null;
   safety_review_status?: string | null;
-  intended_species?: string | null;
   price?: number | null;
   compare_at_price?: number | null;
   cost_price?: number | null;
@@ -395,7 +395,6 @@ export function rowToProduct(row: ProductRow, categories: CategoryRow[], images:
     supplierProductRef: row.supplier_product_ref || undefined,
     safetyClass: (row.safety_class as CatalogProduct['safetyClass']) || null,
     safetyReviewStatus: (row.safety_review_status as CatalogProduct['safetyReviewStatus']) || null,
-    intendedSpecies: row.intended_species || null,
     // Prefer the persisted 0016 classification; derive honestly when absent
     // (pre-migration the column does not exist yet).
     commerceReadiness: (row.commerce_readiness as CatalogProduct['commerceReadiness']) || deriveCommerceReadiness({
@@ -465,14 +464,16 @@ export function rowToProduct(row: ProductRow, categories: CategoryRow[], images:
 export async function listCategories(): Promise<CatalogCategory[]> {
   const db = getDb();
   const rows = (await db.list<CategoryRow>('categories', { orderBy: 'sort_order' })) || [];
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    slug: r.slug || r.id,
-    description: r.description || undefined,
-    isActive: r.is_active !== false,
-    sortOrder: num(r.sort_order),
-  }));
+  return rows
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      slug: r.slug || r.id,
+      description: r.description || undefined,
+      isActive: r.is_active !== false,
+      sortOrder: num(r.sort_order),
+    }))
+    .filter((c) => !LEGACY_PET_CATEGORY_SLUGS.has(c.slug));
 }
 
 /** Persist a new category to Supabase so it appears in the Add Product dropdown. */
@@ -652,7 +653,6 @@ export interface ProductInput {
   supplierProductRef?: string;
   safetyClass?: CatalogProduct['safetyClass'];
   safetyReviewStatus?: CatalogProduct['safetyReviewStatus'];
-  intendedSpecies?: string | null;
   /** Commerce-readiness model fields (migration 0016). */
   commerceReadiness?: CatalogProduct['commerceReadiness'];
   sourceType?: CatalogProduct['sourceType'];
@@ -719,7 +719,6 @@ export function productToRow(input: ProductInput): Record<string, unknown> {
     supplier_product_ref: input.supplierProductRef ?? null,
     safety_class: input.safetyClass ?? null,
     safety_review_status: input.safetyReviewStatus ?? null,
-    intended_species: input.intendedSpecies ?? null,
     commerce_readiness: input.commerceReadiness ?? null,
     source_type: input.sourceType ?? null,
     inventory_source: input.inventorySource ?? null,
@@ -802,7 +801,6 @@ const INPUT_FIELD_TO_COLUMNS: Record<keyof ProductInput, string[]> = {
   supplierProductRef: ['supplier_product_ref'],
   safetyClass: ['safety_class'],
   safetyReviewStatus: ['safety_review_status'],
-  intendedSpecies: ['intended_species'],
   commerceReadiness: ['commerce_readiness'],
   sourceType: ['source_type'],
   inventorySource: ['inventory_source'],

@@ -41,23 +41,9 @@ import { suggestedSellPrice } from '../features/scout/normalize';
 import type { SuggestedSellPrice } from '../features/scout/normalize';
 import { loadAiControlConfig } from '../features/scout/aiControl';
 
-// Real seed sources for the first controlled research run (pet products,
-// USA-focused). Each URL was verified fetchable (manufacturer + retailer
-// pages); the owner can edit the list before running.
-export const SCOUT_SEED_URLS = [
-  'https://www.kongcompany.com/kong-classic/',
-  'https://www.kongcompany.com/kong-flyer/',
-  'https://www.kongcompany.com/kong-extreme/',
-  'https://www.kongcompany.com/zoomgroom/',
-  'https://www.kongcompany.com/kong-wubba/',
-  'https://www.kongcompany.com/kong-squeezz/',
-  'https://www.kongcompany.com/kong-treat-ball/',
-  'https://www.petco.com/shop/en/petcostore/product/kong-classic-dog-toy',
-  'https://www.petco.com/shop/en/petcostore/product/kong-flyer-dog-toy',
-  'https://www.outwardhound.com/product/brutus-bone/',
-  'https://www.chewy.com/frisco-bird-cat-toy/dp/193158',
-  'https://www.chewy.com/outward-hound-brutus-bone-chew-toy/dp/134240',
-];
+// Seed sources for the first controlled research run (fashion, USA-focused).
+// Add verified fashion URLs here before running; the owner can edit the list.
+export const SCOUT_SEED_URLS: string[] = [];
 
 interface ScoreRow { id: string; candidate_id: string; overall: number; explanation: string; weights: Record<string, number>; breakdown: Record<string, { points: number; max: number; note: string }>; }
 interface SupplierRow { id: string; name: string; slug: string; base_url: string; }
@@ -130,7 +116,7 @@ export default function ProductScout() {
 
   // Phase 4B — Market Intelligence + Autonomy + Owner Attention
   const [miOpen, setMiOpen] = useState(false);
-  const [miQuery, setMiQuery] = useState('dog toys');
+  const [miQuery, setMiQuery] = useState('women dresses');
   const [miMarket, setMiMarket] = useState('USA');
   const [miRunning, setMiRunning] = useState(false);
   // Phase 4E — retailer-restricted evidence discovery (site:chewy/target/walmart).
@@ -160,7 +146,7 @@ export default function ProductScout() {
   const logRef = useRef<HTMLDivElement>(null);
 
   // Discovery state (autonomous mode)
-  const [discoverQuery, setDiscoverQuery] = useState('pet accessories');
+  const [discoverQuery, setDiscoverQuery] = useState('women clothing');
   const [discoverMarket, setDiscoverMarket] = useState('USA');
   const [discoverMax, setDiscoverMax] = useState('20');
   const [discovering, setDiscovering] = useState(false);
@@ -168,7 +154,7 @@ export default function ProductScout() {
 
   // Phase 4C — CJ supplier search (official supplier API, server proxy)
   const [cjHealth, setCjHealth] = useState<SupplierHealth>('not_configured');
-  const [cjQuery, setCjQuery] = useState('dog enrichment toy');
+  const [cjQuery, setCjQuery] = useState('women blouse');
   const [cjMax, setCjMax] = useState('30');
   const [cjRunning, setCjRunning] = useState(false);
   const [cjLog, setCjLog] = useState<string[]>([]);
@@ -294,7 +280,7 @@ export default function ProductScout() {
   const runDiscover = async () => {
     if (!db) { notify('Database not ready'); return; }
     const q = discoverQuery.trim();
-    if (!q) { notify('Enter a discovery query (e.g. “dog toys”)'); return; }
+    if (!q) { notify('Enter a discovery query (e.g. “women dresses”)'); return; }
     setDiscovering(true);
     setDiscoverNote('');
     try {
@@ -341,7 +327,7 @@ export default function ProductScout() {
   const runCjSearch = async () => {
     if (!db) { notify('Database not ready'); return; }
     const q = cjQuery.trim();
-    if (!q) { notify('Enter a CJ search query (e.g. “dog enrichment toy”)'); return; }
+    if (!q) { notify('Enter a CJ search query (e.g. “women blouse”)'); return; }
     setCjRunning(true);
     setCjLog([]);
     setCjNote('');
@@ -666,7 +652,7 @@ export default function ProductScout() {
   const runMarketIntel = async () => {
     if (!db) { notify('Database not ready'); return; }
     const q = miQuery.trim();
-    if (!q) { notify('Enter a market query (e.g. “dog toys”)'); return; }
+    if (!q) { notify('Enter a market query (e.g. “women dresses”)'); return; }
     setMiRunning(true);
     setMiLog([]);
     // Phase 4E.1 FAIL-CLOSED: clear any stale market-grounded CJ context at
@@ -1195,7 +1181,7 @@ export default function ProductScout() {
           <div className="p-12 text-center text-gray-400">
             <Target size={40} className="mx-auto mb-3 text-gray-200" />
             <p className="font-semibold text-gray-500">No candidates{stats.candidates ? ' match the filters' : ' yet'}</p>
-            <p className="text-sm mt-1">Run a Scout Run to research real pet products.</p>
+            <p className="text-sm mt-1">Run a Scout Run to research real fashion products.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -1387,7 +1373,7 @@ export default function ProductScout() {
                 <input
                   value={discoverQuery}
                   onChange={(e) => setDiscoverQuery(e.target.value)}
-                  placeholder="e.g. dog toys / cat accessories"
+                  placeholder="e.g. women dresses / blouses"
                   disabled={discovering}
                   className="flex-1 min-w-[180px] px-3 py-1.5 border border-blue-200 rounded-lg text-sm bg-white focus:outline-none focus:border-blue-400 disabled:bg-blue-50"
                 />
@@ -1428,7 +1414,7 @@ export default function ProductScout() {
                 <input
                   value={cjQuery}
                   onChange={(e) => setCjQuery(e.target.value)}
-                  placeholder="e.g. dog enrichment toy / cat scratching post"
+                  placeholder="e.g. women blouse / handbag"
                   disabled={cjRunning}
                   className="flex-1 min-w-[180px] px-3 py-1.5 border border-indigo-200 rounded-lg text-sm bg-white focus:outline-none focus:border-indigo-400 disabled:bg-indigo-50"
                 />
@@ -1567,7 +1553,7 @@ export default function ProductScout() {
             <input
               value={miQuery}
               onChange={(e) => setMiQuery(e.target.value)}
-              placeholder="Market query, e.g. dog toys / cat grooming"
+              placeholder="Market query, e.g. women dresses / handbags"
               disabled={miRunning}
               className="flex-1 min-w-[200px] px-3 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 disabled:bg-gray-50"
             />

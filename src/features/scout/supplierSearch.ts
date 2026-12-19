@@ -48,11 +48,19 @@ export interface SupplierSearchRunOptions {
   onProgress?: (msg: string) => void;
 }
 
-export function petCategoryFromTitle(title: string): 'Dog' | 'Cat' | 'Pet' | null {
+export function fashionCategoryFromTitle(title: string): string | null {
   const t = title.toLowerCase();
-  if (/dog|puppy|canine/i.test(t)) return 'Dog';
-  if (/cat|kitten|feline/i.test(t)) return 'Cat';
-  if (/pet/i.test(t)) return 'Pet';
+  if (/dress|gown|jumpsuit|romper/i.test(t)) return 'Dresses and Tops';
+  if (/blouse|shirt|t-shirt|tee|sweater|hoodie|cardigan/i.test(t)) return "Men's Clothing";
+  if (/jeans|pants|trousers|shorts|skirt|leggings/i.test(t)) return 'Jeans and Pants';
+  if (/jacket|coat|blazer|parka|outerwear/i.test(t)) return 'Jackets and Outerwear';
+  if (/sneaker|shoe|boot|heel|sandal|loafer/i.test(t)) return 'Sneakers and Shoes';
+  if (/handbag|tote|purse|clutch|wallet|backpack/i.test(t)) return 'Handbags and Wallets';
+  if (/necklace|bracelet|ring|earring|jewel/i.test(t)) return 'Jewelry';
+  if (/watch/i.test(t)) return 'Watches';
+  if (/sunglass|scarf|belt|hat|cap/i.test(t)) return 'Sunglasses and Accessories';
+  if (/lingerie|bra|brief|underwear|pajama/i.test(t)) return 'Lingerie and Intimates';
+  if (/makeup|cosmetic|lipstick|serum|cream/i.test(t)) return 'Makeup and Beauty';
   return null;
 }
 
@@ -814,7 +822,7 @@ export function scoreSupplierCandidate(candidate: ScoutCandidate, markup?: numbe
     rejectionReason,
     evidence: {
       ...ev,
-      category: { status: petCategoryFromTitle(candidate.title) ? 'inferred' : 'unknown', value: petCategoryFromTitle(candidate.title), note: 'Inferred from title keywords' },
+      category: { status: fashionCategoryFromTitle(candidate.title) ? 'inferred' : 'unknown', value: fashionCategoryFromTitle(candidate.title), note: 'Inferred from title keywords' },
       riskNotes,
     },
   };

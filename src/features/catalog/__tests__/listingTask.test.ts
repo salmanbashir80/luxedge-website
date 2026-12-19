@@ -77,9 +77,9 @@ describe('listing task — product link discovery', () => {
 
 describe('listing task — text parsing', () => {
   it('parses a natural-language listing command', () => {
-    const t = parseListingTaskText('Import 8 products from AliExpress for Cattle category with 40% markup, keep Draft, skip livestock claims');
+    const t = parseListingTaskText("Import 8 products from AliExpress for Women's Clothing category with 40% markup, keep Draft, skip unsupported claims");
     expect(t.sourcePlatform).toBe('AliExpress');
-    expect(t.category).toBe('Cattle');
+    expect(t.category).toBe("Women's Clothing");
     expect(t.productCount).toBe(8);
     expect(t.pricing.mode).toBe('markup');
     expect(t.pricing.markupPct).toBe(40);

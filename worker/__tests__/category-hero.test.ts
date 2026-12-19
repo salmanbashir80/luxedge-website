@@ -1,11 +1,11 @@
 // ============================================================================
-// LUXEDGE — worker category header pet-hero image contract
+// LUXEDGE — worker category header fashion-hero image contract
 //
-// The category page header now shows a pet image related to the category in
+// The category page header shows a fashion image related to the category in
 // the middle of the header (text left, image center, ad right). These tests
-// pin that the SERVER-RENDERED category body emits the matching editorial pet
-// image for known categories, and never invents an image for an unknown one.
-// The client side renders the same map (CAT_HERO_IMAGES in src/App.tsx).
+// pin that the SERVER-RENDERED category body emits the matching editorial
+// fashion image for known categories, and never invents an image for an
+// unknown one. The client side renders the same map (CAT_HERO_IMAGES in src/App.tsx).
 // ============================================================================
 
 import { describe, expect, it, vi, afterEach } from 'vitest';
@@ -79,7 +79,7 @@ describe('injectCategoryBody — category fashion hero image', () => {
     // category — the guide list is filtered at the shared lookup.
     setBlogPublicForTesting(false);
     try {
-      for (const slug of ['dog-supplies', 'cat-supplies', 'horse', 'bird-supplies', 'cattle', 'pet-beds']) {
+      for (const slug of ['womens-clothing', 'mens-clothing', 'dresses-and-tops', 'watches', 'jewelry', 'makeup-and-beauty']) {
         const html = wrap(cat(slug.replace(/-/g, ' '), slug));
         expect(html, `${slug} still links a guide`).not.toContain('href="/blog/');
       }

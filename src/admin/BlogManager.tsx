@@ -39,7 +39,7 @@ const slugify = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').repla
 
 /** Factual blog SEO prompt shared by the per-post button and the bulk run. */
 function buildBlogSeoPrompt(title: string, excerpt: string, content: string): string {
-  return `Write premium, honest SEO for this blog article on Luxedge (a US pet store).
+  return `Write premium, honest SEO for this blog article on Luxedge (a US fashion store).
 Title: ${title}
 Excerpt: ${excerpt || 'none'}
 Content: ${content || 'none'}
@@ -535,7 +535,7 @@ export default function BlogManager() {
               </div>
               <div>
                 <label className={label}>Tags (comma separated)</label>
-                <input className={input} value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="horse, grooming" />
+                <input className={input} value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="women, dresses, style" />
               </div>
               <div>
                 <label className={label}>Hero image URL</label>

@@ -2,9 +2,9 @@
 // LUXEDGE V2 — CJ DETERMINISTIC PREFILTER (Phase 4C)
 //
 // Runs BEFORE any expensive AI reasoning. Drops supplier records that can
-// never become a qualified winner: non-pet drift, no price, no stock,
-// unusable images, impossible margin, or IP/regulatory red flags. Exact
-// reasons are recorded — never silent.
+// never become a qualified winner: pet-product drift (the storefront is
+// fashion-only), no price, no stock, unusable images, impossible margin, or
+// IP/regulatory red flags. Exact reasons are recorded — never silent.
 // ============================================================================
 
 import type { SupplierProductRecord } from '../types';
@@ -15,7 +15,8 @@ export interface PrefilterOutcome {
   reason?: string;
 }
 
-const PET_RE = /(dog|puppy|cat|kitten|pet|canine|feline|bird|hamster|guinea|rabbit|fish|aquarium|aquatic|reptile|parrot|treat|chew|leash|harness|collar|bed|scratch|groom|carrier|crate|litter|aquarium|aquatic)/i;
+/** Pet-product drift — never admitted to the fashion-only catalog. */
+const PET_DRIFT_RE = /\b(dogs?|puppy|puppies|kittens?|cats?|canine|feline|pets?|hamster|guinea\s*pig|rabbit|aquarium|aquatic|reptile|parrot|livestock|cattle|equine|horses?|bird\s*(?:feeder|cage|seed)|dog\s*(?:toy|bed|food|treat|leash|collar|harness|crate)|cat\s*(?:toy|bed|food|treat|litter|tree|scratch))/i;
 
 /** Obvious IP/counterfeit or regulatory red flags in the title/category. */
 const IP_RE = /(\bgucci\b|\bchanel\b|\blouis vuitton\b|\bhermes\b|\bnike\b|\badidas\b|disney|pokemon|marvel|star wars|spider-?man|barbie|lego|"branded|counterfeit|replica|knockoff|fake\b)/i;
@@ -41,9 +42,9 @@ export function prefilterCjRecord(
   if (!r.productId || !r.title) return { ok: false, reason: 'no actual product: missing CJ product id or title' };
   if (!r.sku) return { ok: false, reason: 'missing critical supplier data: no CJ SKU' };
 
-  // 2) Non-pet drift.
-  if (!PET_RE.test(r.title) && !(r.category || '').match(PET_RE)) {
-    return { ok: false, reason: 'non-pet drift: title/category does not indicate a pet product' };
+  // 2) Pet-product drift — rejected for the fashion-only storefront.
+  if (PET_DRIFT_RE.test(r.title) || PET_DRIFT_RE.test(r.category || '')) {
+    return { ok: false, reason: 'pet-product drift: title/category indicates a pet product' };
   }
 
   // 3) IP / counterfeit / regulatory risk.

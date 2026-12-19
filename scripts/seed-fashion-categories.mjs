@@ -53,17 +53,7 @@ async function seedCategories() {
     }
   }
 
-  // Deactivate old pet categories
-  const petSlugs = [
-    'pet-toys', 'bird-supplies', 'aquarium', 'dog-supplies', 'cat-supplies',
-    'pet-beds', 'feeding-water', 'grooming', 'pet-accessories', 'horse', 'cattle'
-  ];
-  const patchRes = await fetch(`${URL}/rest/v1/categories?slug=in.(${petSlugs.join(',')})`, {
-    method: 'PATCH',
-    headers: HEAD,
-    body: JSON.stringify({ is_active: false }),
-  });
-  console.log('Deactivated old pet categories:', patchRes.status);
+  // Legacy pet categories are deleted by supabase/migrations/0034_remove_pet_leftovers.sql.
 }
 
 seedCategories().catch(console.error);

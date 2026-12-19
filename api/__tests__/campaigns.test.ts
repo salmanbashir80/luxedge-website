@@ -152,7 +152,7 @@ describe('campaign engine — pure logic', () => {
       expect(cfg!.status).toBe('draft');
       expect(cfg!.title.length).toBeGreaterThan(0);
     }
-    const gift = lib.campaignFromTemplate('free_pet_gift', 'pet-gift-drop')!;
+    const gift = lib.campaignFromTemplate('free_gift_drop', 'gift-drop')!;
     expect(gift.kind).toBe('gift');
     expect(gift.offer.freeShipping).toBe(true);
     expect(lib.campaignFromTemplate('nope', 'x')).toBeNull();
@@ -183,7 +183,7 @@ describe('POST /api/campaigns/claim + GET state (stubbed DB)', () => {
   const registryCfg = {
     slug: 'cat-lovers-gift',
     kind: 'gift',
-    templateKey: 'free_pet_gift',
+    templateKey: 'free_gift_drop',
     status: 'live',
     title: 'Cat Lovers Gift',
     giftName: 'Cat gift',
@@ -458,11 +458,11 @@ describe('POST /api/admin/campaigns (stubbed DB)', () => {
     stubRegistry();
     const handler = (await import('../admin/campaigns.js')).default;
     const { server, captured } = makeRes();
-    await handler(makeReq('POST', { action: 'create', templateKey: 'cat_lovers', slug: 'cat-spring-event' }), server);
+    await handler(makeReq('POST', { action: 'create', templateKey: 'weekend_style', slug: 'weekend-style-event' }), server);
     expect(captured.status).toBe(200);
     const b = captured.body as { ok: boolean; campaign: { slug: string; kind: string; status: string } };
     expect(b.ok).toBe(true);
-    expect(b.campaign.slug).toBe('cat-spring-event');
+    expect(b.campaign.slug).toBe('weekend-style-event');
     expect(b.campaign.kind).toBe('promo');
     expect(b.campaign.status).toBe('draft');
   });
@@ -471,7 +471,7 @@ describe('POST /api/admin/campaigns (stubbed DB)', () => {
     stubRegistry();
     const handler = (await import('../admin/campaigns.js')).default;
     const { server, captured } = makeRes();
-    await handler(makeReq('POST', { action: 'create', templateKey: 'cat_lovers', slug: 'flash-sale' }), server);
+    await handler(makeReq('POST', { action: 'create', templateKey: 'weekend_style', slug: 'flash-sale' }), server);
     expect(captured.status).toBe(409);
   });
 

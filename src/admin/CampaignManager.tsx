@@ -1,14 +1,12 @@
 // ============================================================================
 // LUXEDGE ADMIN — Campaign Manager
 //
-// The reusable campaign engine console. Evolves the single Pet Gift Drop into
-// a multi-campaign manager:
+// The reusable campaign engine console: a multi-campaign manager.
 //   * every campaign = one config row in the registry (server-side),
 //   * create from a template → edit → publish (live) / pause / end / archive,
 //   * product-level gift eligibility flags + margin caps,
 //   * a claims ledger per campaign (same luxedge_orders rows the public flow
 //     creates), with a TEST filter and the full fulfilment action set.
-// The flagship Pet Gift Drop stays bridged to the legacy config + page.
 // ============================================================================
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -114,16 +112,15 @@ export default function CampaignManager() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [campaigns, setCampaigns] = useState<Array<{ config: CampaignView; state: Record<string, unknown>; stats: Record<string, unknown> }>>([]);
-  const [flagship, setFlagship] = useState<{ config: CampaignView; claims: ClaimView[] } | null>(null);
   const [claims, setClaims] = useState<ClaimView[]>([]);
   const [flags, setFlags] = useState<FlagsMap>({});
   const [templates, setTemplates] = useState<Array<{ key: string; title: string }>>([]);
   const [statuses, setStatuses] = useState<Status[]>([]);
   const [showTests, setShowTests] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
-  const [createDraft, setCreateDraft] = useState({ templateKey: 'free_pet_gift', slug: '' });
+  const [createDraft, setCreateDraft] = useState({ templateKey: '', slug: '' });
   const [editing, setEditing] = useState<CampaignView | null>(null);
-  const [activeCampaign, setActiveCampaign] = useState<string>('pet-gift-drop');
+  const [activeCampaign, setActiveCampaign] = useState<string>('');
   const [showFlags, setShowFlags] = useState(false);
   const [prodQuery, setProdQuery] = useState('');
   const [prodResults, setProdResults] = useState<ProdRow[]>([]);
@@ -155,12 +152,15 @@ export default function CampaignManager() {
       })
       .then((d) => {
         setStorageReady(true);
-        setCampaigns(Array.isArray(d.campaigns) ? d.campaigns : []);
-        setFlagship(d.flagship || null);
+        const camps = Array.isArray(d.campaigns) ? d.campaigns : [];
+        const tpls = Array.isArray(d.templates) ? d.templates : [];
+        setCampaigns(camps);
         setClaims(Array.isArray(d.claims) ? d.claims : []);
         setFlags((d.flags as FlagsMap) || {});
         setFlagsDraft((d.flags as FlagsMap) || {});
-        setTemplates(Array.isArray(d.templates) ? d.templates : []);
+        setTemplates(tpls);
+        setCreateDraft((cur) => cur.templateKey ? cur : { ...cur, templateKey: tpls[0]?.key || '' });
+        setActiveCampaign((cur) => cur || camps[0]?.config?.slug || '');
         setStatuses(Array.isArray(d.statuses) ? d.statuses : []);
       })
       .catch(e => setErr((e as Error).message || 'Could not load the Campaign Manager.'))
@@ -193,11 +193,10 @@ export default function CampaignManager() {
 
   const create = async () => {
     const d = await post({ action: 'create', templateKey: createDraft.templateKey, slug: createDraft.slug });
-    if (d) { setShowCreate(false); setCreateDraft({ templateKey: 'free_pet_gift', slug: '' }); load(); }
+    if (d) { setShowCreate(false); setCreateDraft({ templateKey: templates[0]?.key || '', slug: '' }); load(); }
   };
 
   const setStatus = async (slug: string, status: Status) => {
-    if (slug === 'pet-gift-drop') { setErr('The flagship Pet Gift Drop status is controlled on the Gift Drop page.'); return; }
     const d = await post({ action: 'status', slug, status });
     if (d) load();
   };
@@ -227,7 +226,7 @@ export default function CampaignManager() {
     setProdResults(Array.isArray(d.products) ? d.products : []);
   };
 
-  const claimsFor = (slug: string) => claims.filter((c) => c.campaignSlug === slug || (slug === 'pet-gift-drop' && !c.campaignSlug));
+  const claimsFor = (slug: string) => claims.filter((c) => c.campaignSlug === slug);
   const visibleClaims = (slug: string) => {
     const rows = claimsFor(slug);
     return showTests ? rows : rows.filter((c) => !c.isTest);
@@ -235,7 +234,7 @@ export default function CampaignManager() {
 
   const setEditingFrom = (slug: string) => {
     const cfg = (campaigns.find((c) => c.config.slug === slug)?.config) || null;
-    if (!cfg) { setErr('Only registry campaigns can be edited here (the flagship is edited on the Gift Drop page).'); return; }
+    if (!cfg) { setErr('Only registry campaigns can be edited here.'); return; }
     setEditing(JSON.parse(JSON.stringify(cfg)));
     setCopyNote(''); setCopyUndo(null);
   };
@@ -271,11 +270,6 @@ export default function CampaignManager() {
   const filteredCampaigns = campaigns.filter(({ config: c }) => (statusFilter === 'all' || c.status === statusFilter)
     && `${c.title} ${c.slug}`.toLowerCase().includes(campaignQuery.toLowerCase()));
   const formatDate = (date?: string | null) => date && Number.isFinite(Date.parse(date)) ? new Date(date).toLocaleString() : 'Not set';
-
-  const totalClaims = (slug: string) => {
-    const rows = claimsFor(slug);
-    return rows.filter((r) => !['cancelled', 'failed'].includes(r.status) && !r.isTest).length;
-  };
 
   // Claims actions
   const claimPost = async (action: string, id: string, extra: Record<string, unknown> = {}) => {
@@ -315,7 +309,7 @@ export default function CampaignManager() {
               </select>
             </label>
             <label className={`${labelCls} mt-3`}>Slug (public URL: /campaigns/{createDraft.slug || 'your-campaign'})
-              <input className={inputCls} value={createDraft.slug} onChange={(e) => setCreateDraft((d) => ({ ...d, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-') }))} placeholder="dog-summer-event" />
+              <input className={inputCls} value={createDraft.slug} onChange={(e) => setCreateDraft((d) => ({ ...d, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]+/g, '-') }))} placeholder="winter-sale" />
             </label>
             <div className="mt-5 flex justify-end gap-2">
               <button onClick={() => setShowCreate(false)} className="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600">Cancel</button>
@@ -357,8 +351,6 @@ export default function CampaignManager() {
                 <input type="number" min={0} className={inputCls} value={editing.offer?.maxDiscountCents ?? 0} onChange={(e) => setOffer('maxDiscountCents', num(e.target.value))} /></label>
               <label className={labelCls}>Max eligible retail price (cents)
                 <input type="number" min={0} className={inputCls} value={editing.offer?.maxEligibleRetailCents ?? 0} onChange={(e) => setOffer('maxEligibleRetailCents', num(e.target.value))} /></label>
-              <label className={labelCls}>Audience pet types (comma separated)
-                <input className={inputCls} value={(editing.audience?.petTypes || []).join(', ')} onChange={(e) => setField('audience', { ...(editing.audience || {}), petTypes: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} /></label>
               <label className={labelCls}>Starts at (ISO)
                 <input className={inputCls} value={editing.startsAt || ''} placeholder="2026-06-01T00:00:00Z" onChange={(e) => setField('startsAt', e.target.value || null)} /></label>
               <label className={labelCls}>Ends at (ISO)
@@ -449,22 +441,17 @@ export default function CampaignManager() {
       {!loaded && <p role="status" className="text-sm text-gray-500">Checking campaign storage…</p>}
       {storageReady && <>
       <div className="grid gap-3 lg:grid-cols-2">
-        {/* Flagship card */}
-        <div className="rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 shadow-sm">
+        {/* Gift-eligible products */}
+        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-amber-600">Flagship · Pet Gift Drop</p>
-              <h2 className="mt-0.5 text-sm font-bold text-gray-900">Luxedge Pet Gift Drop</h2>
+              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">Campaign inventory</p>
+              <h2 className="mt-0.5 text-sm font-bold text-gray-900">Gift-eligible products</h2>
             </div>
-            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">Managed on Gift Drop page</span>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-white p-2"><p className="text-lg font-black text-gray-900">{totalClaims('pet-gift-drop')}</p><p className="text-[10px] text-gray-400">claimed</p></div>
-            <div className="rounded-xl bg-white p-2"><p className="text-lg font-black text-emerald-600">{flagship ? flagship.claims.filter((c) => !['cancelled', 'failed'].includes(c.status) && !c.isTest).length : totalClaims('pet-gift-drop')}</p><p className="text-[10px] text-gray-400">live</p></div>
-            <div className="rounded-xl bg-white p-2"><p className="text-lg font-black text-indigo-600">{flags ? Object.values(flags).filter((f) => f.giftEligible).length : 0}</p><p className="text-[10px] text-gray-400">eligible products</p></div>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">{flags ? Object.values(flags).filter((f) => f.giftEligible).length : 0} eligible</span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px]">
-            <button onClick={() => { setShowFlags(true); if (!prodResults.length) searchProducts(''); }} className="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-600">Gift-eligible products</button>
+            <button onClick={() => { setShowFlags(true); if (!prodResults.length) searchProducts(''); }} className="rounded-lg bg-amber-500 px-3 py-1.5 font-bold text-white hover:bg-amber-600">Manage gift-eligible products</button>
           </div>
         </div>
 
@@ -497,7 +484,7 @@ export default function CampaignManager() {
             </div>
           );
         })}
-        {loaded && filteredCampaigns.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 p-5 text-sm text-gray-600">No matching registry campaigns. Create a draft to get started; the existing Gift Drop stays managed separately.</p>}
+        {loaded && filteredCampaigns.length === 0 && <p className="rounded-xl border border-dashed border-gray-300 p-5 text-sm text-gray-600">No matching registry campaigns. Create a draft to get started.</p>}
         {!loaded && <p className="text-sm text-gray-400">Loading campaigns…</p>}
       </div>
 
@@ -507,7 +494,6 @@ export default function CampaignManager() {
           <h2 className="text-xs font-black uppercase tracking-wider text-gray-400">Claims ledger</h2>
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <select className="rounded-lg border border-gray-200 px-2 py-1.5 text-xs font-medium" value={activeCampaign} onChange={(e) => setActiveCampaign(e.target.value)}>
-              <option value="pet-gift-drop">Pet Gift Drop (flagship)</option>
               {campaigns.map(({ config: c }) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
             </select>
             <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-500">
@@ -546,7 +532,7 @@ function ClaimRow({ claim: c, busy, post }: { claim: ClaimView; busy: boolean; p
         <p className="text-[11px] text-gray-400">{new Date(c.createdAt).toLocaleDateString()}</p>
       </div>
       <div className="mt-1.5 grid gap-1 text-[11px] text-gray-500 sm:grid-cols-3">
-        <span>🐾 {c.petType || '—'}{c.petName ? ` · ${c.petName}` : ''}</span>
+        <span>{c.campaignTitle || '—'}</span>
         <span>🎁 {(c.giftName || '').slice(0, 36)} · {c.giftPriceCents ? `$${(c.giftPriceCents / 100).toFixed(2)}` : '$0'}</span>
         <span>📍 {[c.address.line1, c.address.city, c.address.zip].filter(Boolean).join(', ') || 'no address'}</span>
         <span>💳 {c.payment}</span>

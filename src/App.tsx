@@ -95,7 +95,6 @@ export interface Product {
   collectionSlugs?: string[];
   safetyClass?: import('./features/catalog/productSafety').ProductSafetyClass | null;
   safetyReviewStatus?: import('./features/catalog/productSafety').ProductSafetyReviewStatus | null;
-  intendedSpecies?: string | null;
   commerceReadiness?: string; sourceType?: string; inventorySource?: string;
   deliveryMinDays?: number | null; deliveryMaxDays?: number | null;
   isPartial?: boolean;
@@ -590,8 +589,8 @@ function AppProvider({ children }: { children: ReactNode }) {
   // empty DB) the catalog stays EMPTY — never demo/fallback products.
   //
   // The full first page (60) is loaded rather than only 24 so the curated home
-  // sections can resolve their category slots: the bird/horse/cattle rows are
-  // the NEWEST products, and with a 24-row oldest-first page they never reached
+  // sections can resolve their category slots: the featured rows are the
+  // NEWEST products, and with a 24-row oldest-first page they never reached
   // the homepage (their Best Seller slots fell back to whatever was loaded —
   // which is how one card ended up shown twice).
   useEffect(() => {
@@ -1446,7 +1445,7 @@ function RouteTitle() {
     }
     if (segs.length === 0) { full("Luxedge — Premium USA Fashion Store"); desc("Shop women's and men's clothing, dresses, jeans, jackets, sneakers, handbags, jewelry, watches, and sunglasses. USA shipping and clear return information at Luxedge."); }
     else if (segs[0] === "shop") { set("Shop All Products"); desc("Browse the Luxedge fashion collection — dresses, jeans, jackets, lingerie, sneakers, handbags, jewelry, watches and beauty, shipped within the USA."); }
-    else if (segs[0] === "free-pet-gift") { set("Luxedge Gift Drop"); desc("Claim a complimentary Luxedge gift while supplies last. No purchase required."); }
+    else if (segs[0] === "free-pet-gift") { set("Shop"); desc("Shop curated fashion and accessories at Luxedge."); }
     else if (segs[0] === "category") { const c = fromSlug(decodeURIComponent(segs[1] || "")); set("Shop " + c); desc(categoryContentFor(c)?.desc || `Browse our ${c} collection at Luxedge.`); }
     else if (segs[0] === "product") {
       // Real catalog product (never the demo ALL_PRODUCTS fixture).
@@ -4940,17 +4939,6 @@ export default function App() {
           <Route path="/shop" element={<SLayout><ShopPage /></SLayout>} />
           <Route path="/free-pet-gift" element={<Navigate to="/shop" replace />} />
           <Route path="/campaigns/:slug" element={<SLayout><Suspense fallback={<PageFallback />}><CampaignLanding /></Suspense></SLayout>} />
-                    {/* Category Aliases & Redirects */}
-          <Route path="/category/dog" element={<Navigate to="/shop" replace />} />
-          <Route path="/category/cat" element={<Navigate to="/shop" replace />} />
-          <Route path="/category/bird" element={<Navigate to="/shop" replace />} />
-          <Route path="/category/livestock" element={<Navigate to="/shop" replace />} />
-          <Route path="/category/horses" element={<Navigate to="/shop" replace />} />
-
-          {/* Archived Duplicate Product 301 Redirects */}
-          <Route path="/product/1-5-10pcs-cat-dog-massage-brush-pet-special-brush-multifunctional-dust-removal-sponge-cleaning-brush-simulated-cat-tongue-comb-2" element={<Navigate to="/product/1-5-10pcs-cat-dog-massage-brush-pet-special-brush-multifunctional-dust-removal-sponge-cleaning-brush-simulated-cat-tongue-comb" replace />} />
-          <Route path="/product/cute-cat-collar-soft-leather-pet-collars-for-small-dog-kitten-puppy-necklace-cat-accessories-star-moon-rivets-decoration-xs-m-2" element={<Navigate to="/product/cute-cat-collar-soft-leather-pet-collars-for-small-dog-kitten-puppy-necklace-cat-accessories-star-moon-rivets-decoration-xs-m" replace />} />
-          <Route path="/product/cat-comb-cat-accessories-stainless-steel-pet-hair-remover-wooden-handle-solid-cat-hair-comb-pet-grooming-dog-brush-cleaning-tool-2" element={<Navigate to="/product/cat-comb-cat-accessories-stainless-steel-pet-hair-remover-wooden-handle-solid-cat-hair-comb-pet-grooming-dog-brush-cleaning-tool" replace />} />
 
           <Route path="/category/:slug" element={<SLayout><ShopPage /></SLayout>} />
           <Route path="/product/:id" element={<SLayout><ProductDetailPage /></SLayout>} />

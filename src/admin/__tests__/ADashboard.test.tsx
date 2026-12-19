@@ -41,11 +41,11 @@ describe('ADashboard premium operations panel', () => {
     expect(html).toContain('90D');
     expect(html).toContain('Recent Orders');
     expect(html).toContain('View all orders');
-    // Right column: order status, low stock, gift drop, publishing queue
+    // Right column: order status, low stock, publishing queue
     expect(html).toContain('Order Status');
     expect(html).toContain('Low Stock');
-    expect(html).toContain('Gift Drop');
     expect(html).toContain('Publishing Queue');
+    expect(html).not.toContain('Gift Drop');
     // Empty states (no data in static render)
     expect(html).toContain('No orders yet');
     expect(html).toContain('No drafts waiting for review.');

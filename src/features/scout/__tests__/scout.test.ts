@@ -318,12 +318,12 @@ describe('discovery (autonomous mode)', () => {
   });
 
   it('classifies product pages vs category/search/blog pages', () => {
-    expect(isLikelyProductPage('https://www.kongcompany.com/kong-classic/')).toBe(true);
-    expect(isLikelyProductPage('https://www.chewy.com/dp/193158')).toBe(true);
-    expect(isLikelyProductPage('https://www.kongcompany.com/dog-toys/')).toBe(false); // category
-    expect(isLikelyProductPage('https://html.duckduckgo.com/html/?q=dog+toys')).toBe(false); // search
-    expect(isLikelyProductPage('https://www.chewy.com/blog/posts/10-best-toys')).toBe(false); // blog
-    expect(isLikelyProductPage('https://www.kongcompany.com/')).toBe(false); // domain root
+    expect(isLikelyProductPage('https://www.example.com/product/classic-leather-tote/')).toBe(true);
+    expect(isLikelyProductPage('https://www.example.com/dp/193158')).toBe(true);
+    expect(isLikelyProductPage('https://www.example.com/dresses/')).toBe(false); // category
+    expect(isLikelyProductPage('https://html.duckduckgo.com/html/?q=women+dresses')).toBe(false); // search
+    expect(isLikelyProductPage('https://www.example.com/blog/posts/10-best-dresses')).toBe(false); // blog
+    expect(isLikelyProductPage('https://www.example.com/')).toBe(false); // domain root
   });
 
   it('cleans tracking params and dedupes URLs by host+path', () => {
@@ -346,39 +346,39 @@ describe('discovery (autonomous mode)', () => {
 
   it('discovers product URLs from a fake search response, filtering and deduping', async () => {
     const fakeFetch = async () => [
-      '[KONG Classic](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fkong-classic%2F&rut=1)',
-      '[KONG Classic dup](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fkong-classic%2F&rut=2)',
-      '[KONG Extreme](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fkong-extreme%2F&rut=3)',
-      '[Dog Toys Category](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fdog-toys%2F&rut=4)',
+      '[Classic Leather Tote](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Fclassic-leather-tote%2F&rut=1)',
+      '[Classic Leather Tote dup](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Fclassic-leather-tote%2F&rut=2)',
+      '[Evening Maxi Dress](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Fevening-maxi-dress%2F&rut=3)',
+      '[Dresses Category](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fdresses%2F&rut=4)',
     ].join('\n');
-    const r = await discoverUrls({ query: 'KONG Classic dog toy', maxResults: 10 }, fakeFetch);
-    expect(r.urls).toContain('https://www.kongcompany.com/kong-classic');
-    expect(r.urls).toContain('https://www.kongcompany.com/kong-extreme');
-    expect(r.urls.some((u) => u.includes('dog-toys'))).toBe(false); // category filtered
-    expect(r.duplicates).toBe(1); // the dup classic link
+    const r = await discoverUrls({ query: 'classic leather tote', maxResults: 10 }, fakeFetch);
+    expect(r.urls).toContain('https://www.example.com/product/classic-leather-tote');
+    expect(r.urls).toContain('https://www.example.com/product/evening-maxi-dress');
+    expect(r.urls.some((u) => u.includes('/dresses'))).toBe(false); // category filtered
+    expect(r.duplicates).toBe(1); // the dup tote link
     expect(r.warning).toBeUndefined();
   });
 
   it('expands a generic category query into concrete product-type searches', async () => {
     const fakeFetch = async (url: string) => {
       const q = decodeURIComponent(url.split('q=')[1] || '');
-      if (q.includes('dog toy')) {
-        return '[KONG Classic](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fkong-classic%2F&rut=1)';
+      if (q.includes('floral midi dress')) {
+        return '[Midi Dress](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Ffloral-midi-dress%2F&rut=1)';
       }
-      if (q.includes('cat toy')) {
-        return '[Frisco Cat Toy](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chewy.com%2Ffrisco-bird-cat-toy%2Fdp%2F193158&rut=2)';
+      if (q.includes('women blouse')) {
+        return '[Silk Blouse](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Fsilk-blouse%2Fdp%2F193158&rut=2)';
       }
-      return '[Homepage](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.chewy.com%2F&rut=3)'; // filtered as root
+      return '[Homepage](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2F&rut=3)'; // filtered as root
     };
-    const r = await discoverUrls({ query: 'pet accessories', market: 'USA', maxResults: 25 }, fakeFetch);
-    expect(r.urls).toContain('https://www.kongcompany.com/kong-classic');
-    expect(r.urls).toContain('https://www.chewy.com/frisco-bird-cat-toy/dp/193158');
-    expect(r.urls.some((u) => u === 'https://www.chewy.com')).toBe(false); // root filtered
+    const r = await discoverUrls({ query: 'women clothing', market: 'USA', maxResults: 25 }, fakeFetch);
+    expect(r.urls).toContain('https://www.example.com/product/floral-midi-dress');
+    expect(r.urls).toContain('https://www.example.com/product/silk-blouse/dp/193158');
+    expect(r.urls.some((u) => u === 'https://www.example.com')).toBe(false); // root filtered
     expect(r.duplicates).toBe(0);
   });
 
   it('reports a warning when the search endpoint is unreachable', async () => {
-    const r = await discoverUrls({ query: 'dog toys' }, async () => { throw new Error('no proxy'); });
+    const r = await discoverUrls({ query: 'floral midi dress' }, async () => { throw new Error('no proxy'); });
     expect(r.warning).toContain('no proxy');
     expect(r.urls.length).toBe(0);
   });
@@ -388,12 +388,12 @@ describe('discovery (autonomous mode)', () => {
     const fetchRaw = vi.fn(async (url: string) => {
       if (url.includes('duckduckgo.com')) throw new Error('DDG down');
       if (url.includes('mojeek.com')) {
-        return '[KONG Classic](https://www.kongcompany.com/kong-classic/) — durable natural rubber dog toy for chewing and fetch.';
+        return '[Classic Leather Tote](https://www.example.com/product/classic-leather-tote/) — structured leather tote bag for everyday use.';
       }
       throw new Error('unexpected source');
     });
-    const r = await discoverUrls({ query: 'KONG Classic dog toy', maxResults: 10 }, fetchRaw);
-    expect(r.urls).toContain('https://www.kongcompany.com/kong-classic');
+    const r = await discoverUrls({ query: 'classic leather tote', maxResults: 10 }, fetchRaw);
+    expect(r.urls).toContain('https://www.example.com/product/classic-leather-tote');
     expect(r.source).toBe('mojeek');
     expect(r.warning).toContain('DuckDuckGo HTML');
   });
@@ -403,73 +403,67 @@ describe('discovery (autonomous mode)', () => {
       if (url.includes('duckduckgo.com')) throw new Error('DDG down');
       if (url.includes('mojeek.com')) throw new Error('Mojeek down');
       if (url.includes('startpage.com')) {
-        return '[KONG Classic](https://www.kongcompany.com/kong-classic/) — durable natural rubber dog toy for chewing and fetch.';
+        return '[Classic Leather Tote](https://www.example.com/product/classic-leather-tote/) — structured leather tote bag for everyday use.';
       }
       throw new Error('unexpected source');
     });
-    const r = await discoverUrls({ query: 'KONG Classic dog toy', maxResults: 10 }, fetchRaw);
-    expect(r.urls).toContain('https://www.kongcompany.com/kong-classic');
+    const r = await discoverUrls({ query: 'classic leather tote', maxResults: 10 }, fetchRaw);
+    expect(r.urls).toContain('https://www.example.com/product/classic-leather-tote');
     expect(r.source).toBe('startpage');
   });
 
   it('reports which source produced the results when the primary works', async () => {
     const fetchRaw = vi.fn(async () =>
-      '[KONG Classic](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.kongcompany.com%2Fkong-classic%2F&rut=1)'
+      '[Classic Leather Tote](https://duckduckgo.com/l/?uddg=https%3A%2F%2Fwww.example.com%2Fproduct%2Fclassic-leather-tote%2F&rut=1)'
     );
-    const r = await discoverUrls({ query: 'KONG Classic dog toy', maxResults: 10 }, fetchRaw);
+    const r = await discoverUrls({ query: 'classic leather tote', maxResults: 10 }, fetchRaw);
     expect(r.source).toBe('duckduckgo');
   });
 
-  it('PHASE 4J — single door dog cage is searched as itself, never expanded to generic dog toy/cat toy', async () => {
-    const queries = buildQueries({ query: 'single door dog cage', market: 'US' });
-    expect(queries).toEqual(['single door dog cage US']);
+  it('PHASE 4J — a specific dress query is searched as itself, never expanded to generic searches', async () => {
+    const queries = buildQueries({ query: 'floral midi dress with belt', market: 'US' });
+    expect(queries).toEqual(['floral midi dress with belt US']);
     // The specific query is the ONLY search — it must never be replaced by
-    // unrelated generic QUERY_EXPANSIONS (Phase 4I regression: `cage` was
-    // missing from the product-noun list so the seed query degraded into
-    // dog-toy/cat-toy searches).
+    // unrelated generic QUERY_EXPANSIONS.
     for (const q of queries) {
-      expect(q).not.toMatch(/dog toy/);
-      expect(q).not.toMatch(/cat toy/);
+      expect(q).not.toMatch(/women blouse/);
+      expect(q).not.toMatch(/leather handbag/);
     }
   });
 
   it('PHASE 4J — other CJ-seeded concept nouns also search as themselves', () => {
-    for (const q of ['dog playpen indoor fence', 'dog crate furniture wheel', 'pet dog seat belt leash adjustable', 'cute cat blanket dog pet mat']) {
+    for (const q of ['floral maxi dress with sleeves', 'high waist straight jeans', 'leather crossbody bag adjustable strap', 'gold layered necklace gift set']) {
       const queries = buildQueries({ query: q });
       expect(queries.length).toBe(1);
       expect(queries[0]).toBe(q);
     }
   });
 
-  it('PHASE 4K — structural guarantee: pet + >=3 significant tokens is a specific query even without a listed noun', () => {
-    // The Phase 4K fresh pool proved the noun-list approach is whack-a-mole:
-    // "dog grooming bath tub stainless steel" (no listed noun at the time)
-    // was expanded into dog-toy/cat-toy searches. The guarantee must be
-    // STRUCTURAL: a pet keyword + a concrete phrase is never generic.
+  it('PHASE 4K — structural guarantee: fashion + >=3 significant tokens is a specific query even without a listed noun', () => {
+    // STRUCTURAL: a fashion keyword + a concrete phrase is never generic,
+    // even when its product noun is not in the explicit noun list.
     for (const q of [
-      'dog grooming bath tub stainless steel',
-      '2 in 1 pet nail clipper with led light',
-      'dog grooming supplies',
-      'luxury small dog bed hidden storage',
+      'women fashion clothing summer',
+      'clean skincare routine gift set',
+      'luxury fashion accessories gift',
     ]) {
       const queries = buildQueries({ query: q });
       expect(queries.length).toBe(1);
       expect(queries[0]).toBe(q);
-      expect(q).not.toMatch(/dog toy/);
-      expect(q).not.toMatch(/cat toy/);
+      expect(q).not.toMatch(/women blouse/);
     }
   });
 
-  it('PHASE 4K — short generic phrases still expand (pet accessories / dog toys / pet supplies)', () => {
-    // A 1-2 token pet phrase is a generic category, not a specific product.
-    expect(buildQueries({ query: 'pet accessories' })).toEqual(expect.arrayContaining(['dog toy', 'cat toy', 'dog bed']));
-    expect(buildQueries({ query: 'dog toys' })).toEqual(expect.arrayContaining(['dog toy', 'cat toy']));
-    expect(buildQueries({ query: 'pet supplies' })).toEqual(expect.arrayContaining(['dog toy', 'cat toy']));
+  it('PHASE 4K — short generic phrases still expand (women clothing / fashion accessories)', () => {
+    // A 2-token generic phrase is a category, not a specific product.
+    expect(buildQueries({ query: 'women clothing' })).toEqual(expect.arrayContaining(['floral midi dress', 'women blouse', 'leather handbag']));
+    expect(buildQueries({ query: 'fashion accessories' })).toEqual(expect.arrayContaining(['floral midi dress', 'women blouse']));
+    expect(buildQueries({ query: 'women style' })).toEqual(expect.arrayContaining(['floral midi dress', 'women blouse']));
   });
 
   it('PHASE 4J — a genuinely generic category query still expands (no regression)', () => {
-    expect(buildQueries({ query: 'pet accessories' })).toEqual(
-      expect.arrayContaining(['dog toy', 'cat toy', 'dog bed'])
+    expect(buildQueries({ query: 'fashion' })).toEqual(
+      expect.arrayContaining(['floral midi dress', 'women blouse', 'leather handbag'])
     );
   });
 });

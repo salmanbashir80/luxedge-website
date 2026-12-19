@@ -211,7 +211,7 @@ async function handleGet(req: IncomingMessage, res: ServerResponse): Promise<voi
     claims,
     flags,
     templates,
-    petTypes: ['dog', 'cat', 'horse', 'bird', 'cattle', 'other'],
+    petTypes: [],
     kinds: ['gift', 'promo'],
     statuses: ['draft', 'scheduled', 'live', 'paused', 'ended', 'archived'],
   });
@@ -267,11 +267,11 @@ async function handleAction(body: Record<string, unknown>, res: ServerResponse):
     const registry = await loadRegistry();
     let existing = registry.find((c) => c.slug === slug) || null;
     if (!existing && slug === FLAGSHIP_SLUG) {
-      sendJson(res, 400, { error: 'The flagship Pet Gift Drop is configured from the Gift Drop page.' });
+      sendJson(res, 400, { error: 'The flagship campaign is managed from its legacy record.' });
       return;
     }
     const merged: CampaignConfig = {
-      ...(existing || campaignFromTemplate('free_pet_gift', slug) || { slug, kind: 'gift', templateKey: 'custom', status: 'draft', title: slug, totalQuantity: 0, offer: {} }),
+      ...(existing || campaignFromTemplate('free_gift_drop', slug) || { slug, kind: 'gift', templateKey: 'custom', status: 'draft', title: slug, totalQuantity: 0, offer: {} }),
       ...raw,
       slug,
       offer: { ...((existing?.offer || {}) as object), ...((raw.offer || {}) as object) },

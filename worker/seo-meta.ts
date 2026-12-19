@@ -1949,8 +1949,8 @@ export async function maybeInjectSeo(
   if (segs.length === 2 && segs[0] === 'category') {
     const slug = decodeURIComponent(segs[1]);
     // Check if this is a known Fashion category from CATEGORY_CONTENT first.
-    // The Supabase categories table only has historical Pet rows, so Fashion
-    // slugs would 404 if we only query the DB.
+    // Only fashion slugs are public; legacy pet rows were removed from the DB
+    // and are refused below even if a stale row still exists.
     const fashionCat = CATEGORY_CONTENT[slug];
     if (fashionCat) {
       const canonical = `${root}/category/${slug}`;
@@ -1999,7 +1999,7 @@ export async function maybeInjectSeo(
         status: 503,
       };
     }
-    const cat = categories.find((x) => x.slug === slug);
+    const cat = categories.find((x) => x.slug === slug && FASHION_CATEGORY_SLUGS.has(x.slug));
     if (!cat) {
       return {
         html: inject(html, {

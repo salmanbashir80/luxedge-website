@@ -38,10 +38,10 @@ const VALID_PRODUCT = {
   stock_status: 'in_stock',
   inventory_qty: 5,
 };
-const HELD_PRODUCT = { ...VALID_PRODUCT, id: '2', slug: 'kong-classic-durable-natural-rubber-dog-toy', name: 'KONG Classic' };
+const HELD_PRODUCT = { ...VALID_PRODUCT, id: '2', slug: 'promo-probe-1788640230930', name: 'Promo Probe' };
 const PRICELESS_PRODUCT = { ...VALID_PRODUCT, id: '3', slug: 'draft-no-price', name: 'Draft Product', price: 0 };
 const HELD_BLOG = { slug: 'grooming-routine-long-haired-pets', title: 'Grooming Routine for Long-Haired Pets' };
-const LIVE_BLOG = { slug: 'how-to-fit-no-pull-dog-harness', title: 'How to Fit a No-Pull Dog Harness' };
+const LIVE_BLOG = { slug: 'how-to-choose-a-midi-dress', title: 'How to Choose a Midi Dress' };
 
 function stubDb(rows: { products: unknown[]; categories: unknown[]; blogs: unknown[] } | 'down') {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
@@ -95,7 +95,7 @@ describe('sitemap — XML and the visitor-facing page share one source', () => {
     const xml = await buildSitemap();
     const groups = await buildSitemapGroups();
     const html = renderHtmlSitemapBody(groups!);
-    for (const dead of ['/blog/grooming-routine-long-haired-pets', '/product/kong-classic-durable-natural-rubber-dog-toy', '/product/draft-no-price']) {
+    for (const dead of ['/blog/grooming-routine-long-haired-pets', '/product/promo-probe-1788640230930', '/product/draft-no-price']) {
       expect(xml!, `XML advertised ${dead}`).not.toContain(dead);
       expect(html, `sitemap page advertised ${dead}`).not.toContain(dead);
     }

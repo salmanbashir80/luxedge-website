@@ -220,6 +220,14 @@ export function categorySlugFor(name: string): string | null {
  */
 export const FASHION_CATEGORY_SLUGS: ReadonlySet<string> = new Set(Object.keys(CATEGORY_CONTENT));
 
+/** Legacy pet category slugs removed from LuxEdge in the fashion-only cleanup.
+ *  They are filtered out of admin/public category reads even before the live
+ *  data migration runs. */
+export const LEGACY_PET_CATEGORY_SLUGS: ReadonlySet<string> = new Set([
+  'pet-toys', 'dog-supplies', 'cat-supplies', 'pet-beds', 'feeding-water',
+  'grooming', 'pet-accessories', 'horse', 'cattle', 'bird-supplies', 'aquarium',
+]);
+
 /** Lookup by slug, tolerant of a display name ("Women's Clothing"). */
 export function categoryContentFor(slugOrName: string): CategoryContent | null {
   if (slugOrName === 'lingerie-and-intimates' || slugOrName === 'lingerie-intimates' || slugOrName === 'Lingerie & Intimates' || slugOrName === 'Lingerie and Intimates') {

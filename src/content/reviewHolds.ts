@@ -49,11 +49,6 @@ const heldBlog = new Set([
  */
 const heldProduct = new Set<string>([
   'promo-probe-1788640230930',
-  // Withheld until independently verified product facts replace thin or
-  // contradictory supplier-derived copy. CMS/admin records stay intact.
-  'kong-classic-durable-natural-rubber-dog-toy',
-  'adjustable-nylon-horse-halter-lead-rope',
-  'horse-grooming-kit-12-piece',
 ]);
 
 /**
@@ -94,9 +89,7 @@ export function isHeldProduct(slug?: string | null): boolean {
  * never emit a dead link, and isLinkablePublicPath() is what the content
  * modules filter their own guide links through. The anchor text stays
  * readable; only the <a> disappears. */
-const retiredProductPaths = [
-  '/product/2m-pet-dog-leash-with-soft-padded-handle-highly-reflective-dog-rope-for-night-walking-suitable-for-small-medium-and-large-dogs',
-];
+const retiredProductPaths: string[] = [];
 
 /**
  * Article URLs that were permanently removed from the CMS or consolidated.

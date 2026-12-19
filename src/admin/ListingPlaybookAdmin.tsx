@@ -3,8 +3,8 @@
 //
 // Database-backed listing rules governing product creation and imports.
 // Every field persists to Supabase (store_settings key), NOT localStorage.
-// Includes per-category presets (Dog, Cat, Horse, Cattle, Feeding & Water,
-// Other), the automation preset, and JSON export/import for backups.
+// Includes per-category presets for the fashion categories plus the
+// automation preset, and JSON export/import for backups.
 // ============================================================================
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -264,7 +264,7 @@ export function ListingPlaybookAdmin() {
                 </div>
                 <div className="p-4 space-y-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <div><label className={L}>Brand (supplier rule)</label><input value={r.brand || ''} onChange={(e) => updateCategory(key, { brand: e.target.value })} className={I} placeholder="e.g. HimalayanKoh" /></div>
+                    <div><label className={L}>Brand (supplier rule)</label><input value={r.brand || ''} onChange={(e) => updateCategory(key, { brand: e.target.value })} className={I} placeholder="e.g. Luxedge Atelier" /></div>
                     <div><label className={L}>Default status</label>
                       <select value={r.defaultStatus || 'draft'} onChange={(e) => updateCategory(key, { defaultStatus: e.target.value as 'draft' | 'active' })} className={I}>
                         <option value="draft">Draft</option><option value="active">Active</option>
@@ -278,7 +278,7 @@ export function ListingPlaybookAdmin() {
                     <div className="min-w-[120px]"><label className={L}>Min margin %</label><input type="number" value={r.minMarginPct ?? ''} onChange={(e) => updateCategory(key, { minMarginPct: e.target.value === '' ? null : parseFloat(e.target.value) })} className={I} placeholder="inherit" /></div>
                   </div>
                   <div><label className={L}>Default tags (comma separated)</label>
-                    <input value={(r.defaultTags || []).join(', ')} onChange={(e) => updateCategory(key, { defaultTags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} className={I} placeholder="collar, dog, premium" />
+                    <input value={(r.defaultTags || []).join(', ')} onChange={(e) => updateCategory(key, { defaultTags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} className={I} placeholder="dress, floral, summer" />
                   </div>
                   <div><label className={L}>Shipping note</label><input value={r.shippingNote || ''} onChange={(e) => updateCategory(key, { shippingNote: e.target.value })} className={I} /></div>
                 </div>

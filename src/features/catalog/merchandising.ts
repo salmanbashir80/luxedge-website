@@ -340,13 +340,11 @@ export function rankProducts<T extends RankableProduct>(list: T[], opts: MerchOp
 //      independently and fell back to a FIXED array index (active[2], active[3],
 //      active[4]) whenever the curated slug/category was missing, so a sparse
 //      or differently-ordered catalog rendered the same product — and the same
-//      photo — two or three times in a row (observed live: the row showed the
-//      same dog card under "Bestseller" and "Wild Bird", and the same cat card
-//      under "Popular" and "Equine Choice").
-//   2. NEVER mislabel. A category badge ("Wild Bird", "Equine Choice",
-//      "Farm Choice") is attached only to a product from that category. When the
-//      store genuinely has no product for a slot, the slot is dropped — it is
-//      never filled with an unrelated product under a false badge.
+//      photo — two or three times in a row.
+//   2. NEVER mislabel. A category badge is attached only to a product that
+//      matches that slot's curated slug or category. When the store genuinely
+//      has no product for a slot, the slot is dropped — it is never filled with
+//      an unrelated product under a false badge.
 //
 // Two rows that share one supplier image are treated as the same card: to a
 // shopper they look like a duplicate even when the ids differ.
@@ -360,14 +358,8 @@ export interface BestSellerSlot {
   category?: string;
 }
 
-/** Curated homepage slots, in display order. */
-export const HOME_BEST_SELLER_SLOTS: readonly BestSellerSlot[] = [
-  { badge: 'Bestseller', slugs: ['stainless-steel-pet-water-fountain-filtered-running-water-for-cats-dogs'], category: 'dog' },
-  { badge: 'Popular', slugs: ['collapsible-cat-tunnel-with-crinkle-peek-hole-3-way-play-tube'], category: 'cat' },
-  { badge: 'Wild Bird', slugs: ['outdoor-hanging-bird-feeder'], category: 'bird' },
-  { badge: 'Equine Choice', slugs: ['horse-fly-mask-with-ears'], category: 'horse' },
-  { badge: 'Farm Choice', slugs: ['heavy-duty-cattle-feed-trough'], category: 'cattle' },
-];
+/** Legacy slot list kept as an empty array for API compatibility. */
+export const HOME_BEST_SELLER_SLOTS: readonly BestSellerSlot[] = [];
 
 /** Curated homepage fashion slots, in display order. */
 export const FASHION_HOME_BEST_SELLER_SLOTS: readonly BestSellerSlot[] = [

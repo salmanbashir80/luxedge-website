@@ -1,7 +1,7 @@
 // ============================================================================
 // LUXEDGE — PRODUCT RESEARCH (Product Market Intelligence Engine)
 //
-// PET-ONLY. Input a product/keyword → honest multi-source research:
+// Fashion product research. Input a product/keyword → honest multi-source research:
 // Google Trends | Amazon demand | eBay demand | Competition | Supplier cost
 // Target price | Net profit | ROI | Data confidence | Final score.
 // Every source shows its real status — never faked, never a required paid
@@ -46,10 +46,8 @@ const STATUS_LABEL: Record<SourceStatus, string> = {
 };
 
 /**
- * Deep-link a keyword into Google Trends (US, trailing 12 months), pinned to
- * the Pets & Animals category (cat=66 — verified against Google's own
- * /trends/api/explore/pickers/category endpoint) so the keyword lands in the
- * pet trend view, not All categories.
+ * Deep-link a keyword into Google Trends (US, trailing 12 months) for the
+ * fashion research view.
  */
 function googleTrendsExploreUrl(keyword: string): string {
   return `https://trends.google.com/trends/explore?cat=66&q=${encodeURIComponent(keyword.trim())}&geo=US&date=today%2012-m`;
@@ -87,7 +85,7 @@ export default function ProductResearch() {
    */
   const research = async () => {
     const q = keyword.trim();
-    if (!q) { notify('Enter a product or keyword (e.g. “dog poop scooper”)'); return; }
+    if (!q) { notify('Enter a product or keyword (e.g. “leather jacket”)'); return; }
     setRunning(true);
     setResult(null);
     setQueuedForHermes(false);
@@ -165,7 +163,7 @@ export default function ProductResearch() {
           <TrendUp className="text-blue-600" size={22} /> Product Market Intelligence
         </h1>
         <p className="text-sm text-gray-500 mt-1">
-          PET-ONLY validation engine. No required paid tools — Google Trends, Amazon public, eBay, supplier database + honest AI. Unavailable sources are reported, never faked.
+          Fashion product validation engine. No required paid tools — Google Trends, Amazon public, eBay, supplier database + honest AI. Unavailable sources are reported, never faked.
         </p>
       </div>
 
@@ -177,7 +175,7 @@ export default function ProductResearch() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void research(); }}
-            placeholder="e.g. dog poop scooper"
+            placeholder="e.g. leather jacket"
             className="flex-1 px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
           <button
@@ -268,7 +266,7 @@ export default function ProductResearch() {
           {/* Trending */}
           {trending.length > 0 && (
             <div className="bg-white rounded-2xl border border-gray-200 p-5">
-              <h3 className="font-semibold text-gray-900 mb-3">Trending Pet Products</h3>
+              <h3 className="font-semibold text-gray-900 mb-3">Trending Fashion Products</h3>
               {trending.map((t) => (
                 <div key={t.keyword} className="flex items-center justify-between py-2 border-b last:border-0">
                   <div>
@@ -291,10 +289,10 @@ export default function ProductResearch() {
         <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-10 text-center">
           <Flask size={32} className="mx-auto text-gray-300" />
           <p className="mt-3 text-sm text-gray-500">
-            Enter a pet product or keyword to run the market intelligence engine.<br />
-            Example: <button onClick={() => setKeyword('dog grooming vacuum')} className="text-blue-600 hover:underline font-medium">dog grooming vacuum</button>,{' '}
-            <button onClick={() => setKeyword('cat water fountain')} className="text-blue-600 hover:underline font-medium">cat water fountain</button>,{' '}
-            <button onClick={() => setKeyword('dog poop scooper')} className="text-blue-600 hover:underline font-medium">dog poop scooper</button>
+            Enter a fashion product or keyword to run the market intelligence engine.<br />
+            Example: <button onClick={() => setKeyword('floral midi dress')} className="text-blue-600 hover:underline font-medium">floral midi dress</button>,{' '}
+            <button onClick={() => setKeyword('leather tote handbag')} className="text-blue-600 hover:underline font-medium">leather tote handbag</button>,{' '}
+            <button onClick={() => setKeyword('running sneakers')} className="text-blue-600 hover:underline font-medium">running sneakers</button>
           </p>
         </div>
       )}

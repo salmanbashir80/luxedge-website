@@ -391,7 +391,7 @@ export default function MediaManager() {
               </div>
               <div>
                 <label className={label}>Slug (URL) *</label>
-                <input className={input} value={form.slug} onChange={(e) => setForm({ ...form, slug: slugifyMediaTitle(e.target.value) })} placeholder="how-himalayan-salt-licks-are-made" />
+                <input className={input} value={form.slug} onChange={(e) => setForm({ ...form, slug: slugifyMediaTitle(e.target.value) })} placeholder="how-to-style-a-midi-dress" />
               </div>
               <div>
                 <label className={label}>Category</label>
@@ -425,7 +425,7 @@ export default function MediaManager() {
               </div>
               <div>
                 <label className={label}>Tags (comma separated)</label>
-                <input className={input} value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="himalayan salt, horse, natural minerals" />
+                <input className={input} value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="women, dresses, summer" />
               </div>
               <div>
                 <label className={label}>Status</label>

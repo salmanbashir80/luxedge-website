@@ -45,16 +45,16 @@ import { assessEvidenceQuality, emptyEvidenceCounts } from '../marketEvidence';
 function listProduct(over: Partial<CjListProduct> = {}): CjListProduct {
   return {
     id: 'PID123456',
-    nameEn: 'Dog Travel Water Bottle 600ML Portable for Walking',
+    nameEn: 'Floral Midi Dress with Belt and Puff Sleeves',
     sku: 'SKU-ABC-001',
     spu: 'SPU-001',
     bigImage: 'https://img.cjdropshipping.com/pid123456.jpg',
     sellPrice: '12.50',
     nowPrice: '10.99',
     listedNum: 320,
-    oneCategoryName: 'Pet Supplies',
-    twoCategoryName: 'Dog Supplies',
-    threeCategoryName: 'Travel Accessories',
+    oneCategoryName: 'Apparel',
+    twoCategoryName: 'Dresses',
+    threeCategoryName: 'Midi Dresses',
     addMarkStatus: 1,
     deliveryCycle: '3-5',
     warehouseInventoryNum: 86,
@@ -299,7 +299,7 @@ describe('Phase 4F — seed record truth + concept clustering (Part B)', () => {
   });
 
   it('concept search vocabulary is derived from the actual CJ title vocabulary', () => {
-    const records = [seedRecord({ id: 'P1', sku: 'S1', nameEn: 'Dog Travel Water Bottle 600ML Portable for Walking' })];
+    const records = [seedRecord({ id: 'P1', sku: 'S1', nameEn: 'Floral Midi Dress with Belt and Puff Sleeves' })];
     const [concept] = selectSeedConcepts(records, 1);
     const q = seedConceptSearchQuery(concept);
     expect(q.length).toBeGreaterThan(0);
@@ -307,24 +307,24 @@ describe('Phase 4F — seed record truth + concept clustering (Part B)', () => {
     expect(q).not.toMatch(/\d/); // no invented sizes/quantities in the query
   });
 
-  it('F2) long SEO-style CJ titles (elevated dog sofa bed) are still a CLEAR, RESEARCHABLE concept', () => {
+  it('F2) long SEO-style CJ titles (elevated evening dress) are still a CLEAR, RESEARCHABLE concept', () => {
     // A real Phase 4F CJ title: >120 chars, SEO-verbose — a clear single
     // product despite the length. Raw-length clarity + the old 2–7 token
     // researchability band wrongly dropped it from selection.
     const records = [
-      seedRecord({ id: 'P1', sku: 'S1', nameEn: 'Elegant Rectangular Pet Bed For Small And Medium-sized Dogs, Durable Elevated Dog Sofa Bed, Comfortable Dog Sofa, Modern And Fashionable Linen Fabric Dog Sofa-Black', sellPrice: '111.29', bigImage: 'https://img.cjdropshipping.com/bed1.jpg', warehouseInventoryNum: 39 }),
-      seedRecord({ id: 'P2', sku: 'S2', nameEn: 'Elegant Rectangular Pet Bed For Small And Medium-sized Dogs, Durable Elevated Dog Sofa Bed, Comfortable Dog Sofa, Modern And Fashionable Linen Fabric Dog Sofa-Light Grey', sellPrice: '111.29', bigImage: 'https://img.cjdropshipping.com/bed2.jpg', warehouseInventoryNum: 29 }),
-      seedRecord({ id: 'P3', sku: 'S3', nameEn: 'Soft And Comfortable Pet Bed For Big And Oversized Dogs, Durable Elevated Dog Sofa Bed, Comfortable Dog Sofa, Modern And Fashionable Linen Fabric Dog Sofa-OLIVE GREEN', sellPrice: '152.72', bigImage: 'https://img.cjdropshipping.com/bed3.jpg', warehouseInventoryNum: 135 }),
+      seedRecord({ id: 'P1', sku: 'S1', nameEn: 'Elegant Floral Midi Dress For Women, Durable Satin Evening Dress, Comfortable Summer Dress, Modern And Fashionable Party Dress, Elegant Cocktail Midi Dress-Black', sellPrice: '111.29', bigImage: 'https://img.cjdropshipping.com/dress1.jpg', warehouseInventoryNum: 39 }),
+      seedRecord({ id: 'P2', sku: 'S2', nameEn: 'Elegant Floral Midi Dress For Women, Durable Satin Evening Dress, Comfortable Summer Dress, Modern And Fashionable Party Dress, Elegant Cocktail Midi Dress-Light Grey', sellPrice: '111.29', bigImage: 'https://img.cjdropshipping.com/dress2.jpg', warehouseInventoryNum: 29 }),
+      seedRecord({ id: 'P3', sku: 'S3', nameEn: 'Elegant Floral Midi Dress For Women, Durable Satin Evening Dress, Comfortable Summer Dress, Modern And Fashionable Party Dress, Elegant Cocktail Midi Dress-Olive Green', sellPrice: '152.72', bigImage: 'https://img.cjdropshipping.com/dress3.jpg', warehouseInventoryNum: 135 }),
     ];
     const clusters = clusterCjSeedConcepts(records);
-    const bed = clusters.find((c) => /sofa/i.test(c.label));
-    expect(bed).toBeDefined();
+    const dress = clusters.find((c) => /dress/i.test(c.label));
+    expect(dress).toBeDefined();
     // All 3 color variants group into ONE concept.
-    expect(bed!.memberPids).toEqual(expect.arrayContaining(['P1', 'P2', 'P3']));
+    expect(dress!.memberPids).toEqual(expect.arrayContaining(['P1', 'P2', 'P3']));
     // Clarity + researchability are NOT lost to the long title.
-    expect(bed!.suitabilityReasons.join(' ')).toContain('clear single-product title (+2)');
-    expect(bed!.suitabilityReasons.join(' ')).toContain('researchable concept vocabulary');
-    expect(bed!.suitabilityScore).toBeGreaterThanOrEqual(13);
+    expect(dress!.suitabilityReasons.join(' ')).toContain('clear single-product title (+2)');
+    expect(dress!.suitabilityReasons.join(' ')).toContain('researchable concept vocabulary');
+    expect(dress!.suitabilityScore).toBeGreaterThanOrEqual(13);
   });
 
   it('F3) plural variants ("single door" / "two doors") cluster into ONE concept', () => {
@@ -458,12 +458,12 @@ describe('Phase 4F — market gate + conditional qualified CJ run (Part D/E)', (
   it('L) all paid detailed CJ calls still reserve via the durable ledger (budget honored, calls counted)', async () => {
     const db = new FakeDb();
     const records = Array.from({ length: 50 }, (_, i) => normalizeCjListProduct(
-      listProduct({ id: `PID${i}`, sku: `SKU-${i}`, nameEn: `Dog Travel Water Bottle ${i}` }), { market: 'US' }
+      listProduct({ id: `PID${i}`, sku: `SKU-${i}`, nameEn: `Floral Midi Dress ${i}` }), { market: 'US' }
     )!);
     const adapter = new FakeCjAdapter(records);
     const out = await runSupplierSearch({
       adapter,
-      search: { query: 'portable dog water bottle', market: 'US', maxResults: 50, pointsBudget: 250 },
+      search: { query: 'floral midi dress', market: 'US', maxResults: 50, pointsBudget: 250 },
       db,
       onProgress: () => {},
     });

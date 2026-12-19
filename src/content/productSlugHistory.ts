@@ -26,34 +26,10 @@
 // and update `products.slug` in the database to the same value. Nothing else.
 // ============================================================================
 
-/** old (supplier feed) slug → new (Luxedge) slug */
-export const PRODUCT_SLUG_RENAMES: Record<string, string> = {
-  '2pcs-pet-dog-seat-belt-leash-adjustable-pet-dog-cat-safety-leads-harness-car-vehicle-nylon-fabric-seatbelt-strap':
-    'adjustable-pet-car-seatbelt-tether-2-pack',
-  'durable-pet-cat-dog-vehicle-leash-nylon-adjustable-car-seat-dog-safety-belt-pet-leashes':
-    'bungee-pet-car-seatbelt-leash',
-  'pet-dog-carrier-bag-carrier-for-dogs-backpack-out-double-shoulder-portable-travel-backpack-outdoor-dog-carrier-bag-travel':
-    'dual-shoulder-pet-carrier-backpack',
-  'pet-dog-collars-pet-training-dog-training-equipment':
-    'nylon-training-collar-quick-release',
-  'silicone-flying-saucer-funny-pets-dog-cat-toy-dog-game-flying-discs-resistant-chew-puppy-training-interactive-pet-supplies':
-    'silicone-flying-disc-dog-toy',
-  'spot-pet-mat-waterproof-and-easy-to-clean-silicone-dog-mat-cat-mat-square-pet-placemat-pet-supplies-3':
-    'silicone-feeding-placemat-dogs-cats',
-  'foldable-pet-carrier-backpack-airline-approved-travel-bag-for-cats-small-dogs':
-    'foldable-pet-travel-carrier-backpack',
-  'orthopedic-memory-foam-dog-bed-joint-support-for-senior-large-dogs':
-    'orthopedic-memory-foam-dog-bed',
-  'love-my-owneri-love-my-dog-pet-dog-bone-necklace': 'bone-charm-pendant-necklace',
-  'dot-turtleneck-dog-bottoming-shirt': 'polka-dot-turtleneck-dog-sweater',
-  // The last two slugs that still named a claim the published copy deliberately
-  // does not make. scripts/product-claim-audit.mjs tracks both token classes and
-  // reports them: "public URL still names a claim the visible copy no longer
-  // makes". Its own note says a rename needs a 301 and is an owner decision —
-  // the redirect layer above makes that the same one-line change.
-  'horse-fly-mask-with-ears-uv-protection': 'horse-fly-mask-with-ears',
-  'heavy-duty-cattle-feed-trough-50-gallon': 'heavy-duty-cattle-feed-trough',
-};
+/** old (supplier feed) slug → new (Luxedge) slug. The legacy pet-product
+ *  renames were removed with the pet catalog cleanup; add new fashion renames
+ *  here when a published product URL changes. */
+export const PRODUCT_SLUG_RENAMES: Record<string, string> = {};
 
 /** Slugs that must never appear in a public product URL again. A product slug
  * is customer-facing copy, so it is held to the same standard as the page:
@@ -66,7 +42,6 @@ export const FORBIDDEN_SLUG_PATTERNS: RegExp[] = [
   /joint[- ]support/i,
   /orthopedic-.*joint/i,
   /\b2pcs\b|\b\d+pcs\b/i,
-  /-pet-supplies-\d+$/,
   /owneri/i,
   /bottoming/i,
   /explosion[- ]proof/i,

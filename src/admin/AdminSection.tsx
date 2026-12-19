@@ -12,7 +12,7 @@ import { callAIProvider, serverProviderStatus } from '../features/ai/client';
 import { SOCIAL_PROFILES } from '../content/socialProfiles';
 import { useAuthStore } from '../store/authStore';
 import { getAccessToken } from '../services/supabase';
-import { ORDERS_UNAVAILABLE, ORDERS_UNAVAILABLE_SHORT, giftStorageUnreadable } from '../services/adminReadouts';
+import { ORDERS_UNAVAILABLE, ORDERS_UNAVAILABLE_SHORT } from '../services/adminReadouts';
 import { useAutoRefresh } from '../hooks/useAutoRefresh';
 import { listCategories, createCategory, updateCategory, deleteCategory, listProducts, setDbToken } from '../features/catalog/repository';
 import type { CatalogProduct } from '../features/catalog/types';
@@ -23,7 +23,6 @@ import ProductScout from './ProductScout';
 import ProductResearch from './ProductResearch';
 import CJSetup from './CJSetup';
 import PaymentsSetup from './PaymentsSetup';
-import GiftDropAdmin from './GiftDropAdmin';
 import ShippingSetup from './ShippingSetup';
 import CampaignManager from './CampaignManager';
 import AIHub from './AIHub';
@@ -90,7 +89,6 @@ function AdminLayout({ children }: { children: ReactNode }) {
       items: [
         { to: '/admin/products', icon: Package, label: 'Products', g: 'linear-gradient(135deg,#8b5cf6,#a855f7)', dot: '#a78bfa' },
         { to: '/admin/promotions', icon: Tag, label: 'Promotions', g: 'linear-gradient(135deg,#ec4899,#f43f5e)', dot: '#f472b6' },
-        { to: '/admin/gift-drop', icon: Gift, label: 'Gift Drop', g: 'linear-gradient(135deg,#f59e0b,#fbbf24)', dot: '#fbbf24' },
         { to: '/admin/campaigns', icon: Gift, label: 'Campaigns', g: 'linear-gradient(135deg,#f472b6,#e879f9)', dot: '#f9a8d4' },
         { to: '/admin/orders', icon: ShoppingCart, label: 'Orders', g: 'linear-gradient(135deg,#10b981,#14b8a6)', dot: '#34d399' },
         { to: '/admin/users', icon: UsersIcon, label: 'Users', g: 'linear-gradient(135deg,#6366f1,#3b82f6)', dot: '#818cf8' },
@@ -286,14 +284,13 @@ export function ADashboard() {
   const [realOrders, setRealOrders] = useState<DashOrderRow[]>([]);
   const [stats, setStats] = useState<DashStats | null>(null);
   const [catalog, setCatalog] = useState<CatalogProduct[]>([]);
-  const [gift, setGift] = useState<{ active: boolean; remaining: number; total: number; claimsToday: number } | null>(null);
   const [loadedAt, setLoadedAt] = useState<Date | null>(null);
   const [range, setRange] = useState<7 | 30 | 90>(7);
   // Non-empty when the order store could not be read. Never let an unreachable
   // store render as "$0.00 / no orders yet" — that reads as a real zero.
   const [ordersErr, setOrdersErr] = useState('');
 
-  // REAL data only (Stripe webhook orders + the DB catalog + Gift Drop ledger).
+  // REAL data only (Stripe webhook orders + the DB catalog).
   // No demo numbers. Orders stats come from the server (paid-only, full order
   // set, refunds subtracted) and refresh near-real-time on focus + interval.
   const loadOrders = useCallback(() => {
@@ -302,20 +299,6 @@ export function ADashboard() {
     // extra. Bailing out when it is absent left this panel permanently empty.
     setDbToken(token);
     const authH: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-    // Gift Drop live status — claims ledger + remaining inventory.
-    fetch('/api/admin/gift-drop', { headers: authH, credentials: 'same-origin', cache: 'no-store' })
-      .then(r => r.json())
-      .then((d: { campaign?: { active?: boolean } | null; stats?: { total?: number; remaining?: number }; claims?: Array<{ createdAt?: string; isTest?: boolean }> }) => {
-        // remaining < 0 means the ledger could not be read (never a real 0).
-        const remaining = Number(d?.stats?.remaining);
-        if (!d || !d.stats || !d.campaign || giftStorageUnreadable(d.campaign, remaining)) { setGift(null); return; }
-        const today = new Date(); today.setHours(0, 0, 0, 0);
-        const claimsToday = Array.isArray(d.claims)
-          ? d.claims.filter((c) => !c.isTest && new Date(c.createdAt || 0) >= today).length
-          : 0;
-        setGift({ active: !!d.campaign.active, remaining, total: Number(d.stats.total) || 0, claimsToday });
-      })
-      .catch(() => setGift(null));
     return fetch('/api/checkout?action=orders', { headers: authH, credentials: 'same-origin', cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
       .then((d: { orders?: DashOrderRow[]; stats?: DashStats | null }) => {
@@ -573,31 +556,6 @@ export function ADashboard() {
             )}
           </div>
 
-          {/* Gift Drop live card */}
-          <div className="bg-white rounded-xl border border-gray-100 p-3.5">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="font-bold text-[11px] text-gray-800 flex items-center gap-1.5"><Gift size={11} className="text-[#9a6f16]" />Gift Drop</h3>
-              {gift?.active && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[9px] font-bold"><span className="h-1 w-1 rounded-full bg-emerald-500" />LIVE</span>
-              )}
-            </div>
-            {gift ? (
-              <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-lg bg-gray-50 p-2.5">
-                  <p className="text-lg font-bold text-gray-900 leading-none">{gift.claimsToday}</p>
-                  <p className="text-[9px] text-gray-500 mt-1">claims today</p>
-                </div>
-                <div className="rounded-lg bg-gray-50 p-2.5">
-                  <p className="text-lg font-bold text-gray-900 leading-none">{gift.remaining}<span className="text-[10px] font-semibold text-gray-400">/{gift.total}</span></p>
-                  <p className="text-[9px] text-gray-500 mt-1">gifts remaining</p>
-                </div>
-              </div>
-            ) : (
-              <p className="text-[11px] text-gray-400 py-3 text-center">Gift Drop data unavailable.</p>
-            )}
-            <Link to="/admin/gift-drop" className="mt-2.5 block text-center text-[10px] font-semibold text-[#9a6f16] hover:text-[#7c5a10] py-1.5 rounded-lg border border-[#e5d9b6] hover:bg-[#fbf7ee] transition-colors">Open Gift Drop admin →</Link>
-          </div>
-
           {/* Drafts / publishing queue */}
           <div className="bg-white rounded-xl border border-gray-100 p-3.5">
             <div className="flex items-center justify-between mb-2.5">
@@ -670,7 +628,7 @@ export function _AProducts() { // superseded by CatalogAdmin.CatalogProductsPage
 // ============================================================================
 // ADVANCED PRODUCT EDITOR (eBay-style)
 // ============================================================================
-const EMPTY_PRODUCT: Product = { id:'',name:'',shortDesc:'',description:'',price:0,originalPrice:0,category:'Dog Supplies',stock:0,images:[],imageAlts:[],rating:0,reviews:0,isActive:true,brand:'',condition:'New',tags:[],weight:'',dimensions:'',origin:'China',freeShipping:true,shippingCost:'0',variants:[] };
+const EMPTY_PRODUCT: Product = { id:'',name:'',shortDesc:'',description:'',price:0,originalPrice:0,category:"Women's Clothing",stock:0,images:[],imageAlts:[],rating:0,reviews:0,isActive:true,brand:'',condition:'New',tags:[],weight:'',dimensions:'',origin:'China',freeShipping:true,shippingCost:'0',variants:[] };
 
 export function _AProductEdit() { // superseded by CatalogAdmin.CatalogProductEditor (DB-backed)
   const { id: paramId } = useParams<{ id: string }>();
@@ -781,7 +739,7 @@ export function _AProductEdit() { // superseded by CatalogAdmin.CatalogProductEd
           {/* BASIC INFO TAB */}
           {tab === 'basic' && (
             <div className="space-y-5 max-w-3xl">
-              <div><label className={L}>Product Name *</label><input value={p.name} onChange={e => setP({ ...p, name: e.target.value })} className={I} placeholder="e.g. Orthopedic Memory Foam Dog Bed" /></div>
+              <div><label className={L}>Product Name *</label><input value={p.name} onChange={e => setP({ ...p, name: e.target.value })} className={I} placeholder="e.g. Floral Midi Dress" /></div>
               <div><label className={L}>Short Description</label><input value={p.shortDesc} onChange={e => setP({ ...p, shortDesc: e.target.value })} className={I} placeholder="Brief tagline for product cards" maxLength={100} /><p className="text-xs text-gray-400 mt-1">{p.shortDesc.length}/100</p></div>
               <div><label className={L}>Full Description *</label><textarea value={p.description} onChange={e => setP({ ...p, description: e.target.value })} className={I + ' resize-none'} rows={6} placeholder="Detailed product description. Use line breaks for formatting." /></div>
               <div className="grid grid-cols-2 gap-4">
@@ -1226,8 +1184,8 @@ export function AOrders() {
     id: 'demo-order-001', order_number: 'LX-1001', customer_email: 'sarah@example.com', total: 74.97,
     currency: 'USD', status: 'shipped', stripe_session_id: 'cs_demo_preview', created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
     items: [
-      { id: 'i1', name: 'Interactive Squeaky Enrichment Toy for Dogs', quantity: 1, price: 19.99 },
-      { id: 'i2', name: 'Orthopedic Memory Foam Pet Bed — Large', quantity: 1, price: 54.98 },
+      { id: 'i1', name: 'Floral Midi Dress', quantity: 1, price: 58.00 },
+      { id: 'i2', name: 'Structured Leather Tote Handbag', quantity: 1, price: 84.00 },
     ],
   };
   const demoTracking = { carrier: 'USPS', number: '9405510200888822222222' };
@@ -1548,7 +1506,7 @@ export function AOrders() {
       <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between flex-wrap gap-3">
         <div className="flex-1 min-w-0">
           <h2 className="font-semibold text-sm text-gray-800">Orders <span className="text-[10px] font-bold px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded-full ml-1">AUTHORITATIVE</span></h2>
-          <p className="text-[11px] text-gray-400">Real records from the Stripe webhook + gift drops. Filter by provider or type.</p>
+          <p className="text-[11px] text-gray-400">Real records from the Stripe webhook + promotional claims. Filter by provider or type.</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className="text-[11px] border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-gray-600">
@@ -3631,7 +3589,7 @@ function parseJ<T>(raw: string, fb: T): T {
             <div>
               <label className="text-xs font-semibold text-gray-600 block mb-1">Prompt {mediaType === 'video' && <span className="text-gray-400 font-normal">— keep it short (Veo takes ~1-2 min)</span>}</label>
               <textarea value={mediaPrompt} onChange={e => setMediaPrompt(e.target.value)} rows={3}
-                placeholder="e.g. Professional product photo of a Himalayan salt block on a wooden table, luxury studio lighting…"
+                placeholder="e.g. Professional product photo of a floral midi dress on a model, luxury studio lighting…"
                 className="w-full text-sm border border-gray-200 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-pink-300 resize-none" />
             </div>
 
@@ -3880,7 +3838,7 @@ function _genWebsiteSchema(): string {
     "@type": "WebSite",
     "name": "Luxedge",
     "url": "https://luxedge.us",
-    "description": "Premium pet essentials for dogs and cats",
+    "description": "Curated fashion and accessories for women and men",
     "potentialAction": {
       "@type": "SearchAction",
       "target": { "@type": "EntryPoint", "urlTemplate": "https://luxedge.us/#/search?q={search_term_string}" },
@@ -5858,19 +5816,19 @@ function AEmailMarketing() {
         <div className="grid sm:grid-cols-2 gap-4 text-sm">
           <div className="bg-gray-50 rounded-lg p-4">
             <p className="font-semibold text-gray-800 mb-1">Welcome Series</p>
-            <p className="text-gray-500">Email 1: welcome + 10% code. Email 2: bestsellers. Email 3: care guide for their pet.</p>
+            <p className="text-gray-500">Email 1: welcome + 10% code. Email 2: bestsellers. Email 3: styling and fabric care guide.</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-4">
             <p className="font-semibold text-gray-800 mb-1">Abandoned Cart</p>
-            <p className="text-gray-500">Wait 1h, then send: “Your pet’s picks are waiting” + product photo + free-shipping nudge.</p>
+            <p className="text-gray-500">Wait 1h, then send: “Your saved styles are waiting” + product photo + free-shipping nudge.</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-4">
             <p className="font-semibold text-gray-800 mb-1">Win-back</p>
-            <p className="text-gray-500">30 days inactive: “We miss you (and so does Fido)” + new arrivals.</p>
+            <p className="text-gray-500">30 days inactive: “We miss you — new arrivals are here” + new styles.</p>
           </div>
           <div className="bg-gray-50 rounded-lg p-4">
             <p className="font-semibold text-gray-800 mb-1">Post-purchase</p>
-            <p className="text-gray-500">Order shipped + review request after 10 days. Never spam — real pet owners only.</p>
+            <p className="text-gray-500">Order shipped + review request after 10 days. Never spam — real customers only.</p>
           </div>
         </div>
       </div>
@@ -6269,7 +6227,7 @@ export default function AdminSection() {
       <Route path="promotions" element={<AdminLayout><CatalogPromotionsPage /></AdminLayout>} />
       <Route path="orders" element={<AdminLayout><AOrders /></AdminLayout>} />
       <Route path="sales" element={<AdminLayout><LuxedgeSales /></AdminLayout>} />
-      <Route path="gift-drop" element={<AdminLayout><GiftDropAdmin /></AdminLayout>} />
+      <Route path="gift-drop" element={<Navigate to="/admin/campaigns" replace />} />
       <Route path="campaigns" element={<AdminLayout><CampaignManager /></AdminLayout>} />
       <Route path="users" element={<AdminLayout><AUsers /></AdminLayout>} />
       <Route path="categories" element={<AdminLayout><ACategories /></AdminLayout>} />

@@ -43,7 +43,7 @@ export type InventorySource = 'SUPPLIER_VERIFIED' | 'INTERNAL_STOCK' | 'UNTRACKE
 
 export interface ReadinessFacts {
   status?: string;
-  /** supplier_source free-text, e.g. 'CJ' or 'KONG Company (official manufacturer)'. */
+  /** supplier_source free-text, e.g. 'CJ' or a manufacturer page. */
   supplierSource?: string | null;
   supplierProductRef?: string | null;
   supplierUrl?: string | null;
@@ -65,7 +65,7 @@ export function deriveSourceType(f: ReadinessFacts): SourceType {
   const ref = String(f.supplierProductRef || '').toLowerCase();
   const url = String(f.supplierUrl || '').toLowerCase();
   if (src.includes('cj') || ref.startsWith('cj') || /cjdropshipping/.test(url)) return 'CJ_DROPSHIPPING';
-  if (/kong|official manufacturer|manufacturer page/i.test(src)) return 'RETAIL_REFERENCE_ONLY';
+  if (/official manufacturer|manufacturer page/i.test(src)) return 'RETAIL_REFERENCE_ONLY';
   if (src) return 'OTHER_VERIFIED';
   return 'UNKNOWN';
 }

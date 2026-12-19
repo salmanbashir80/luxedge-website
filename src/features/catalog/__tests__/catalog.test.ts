@@ -567,10 +567,10 @@ describe('catalog repository (pre-0010 live schema degradation)', () => {
   });
 
   it('pre-0021: safety columns are filtered when missing from live schema (PGRST204 guard)', async () => {
-    // Regression for the live 400 "Could not find the 'intended_species' column"
+    // Regression for the live 400 "Could not find the 'safety_class' column"
     // that occurs when migration 0021 is not yet applied: the schema probe must
-    // drop safety_class / safety_review_status / intended_species from the write
-    // instead of sending them and letting PostgREST reject the whole row.
+    // drop safety_class / safety_review_status from the write instead of
+    // sending them and letting PostgREST reject the whole row.
     const { db } = mockLegacySupabase(); // legacyCols has NO safety columns
     __setDbConfigForTests({ url: 'https://db.example.com', anonKey: 'anon' });
     resetDbForTests();
@@ -579,12 +579,10 @@ describe('catalog repository (pre-0010 live schema degradation)', () => {
       ...base,
       safetyClass: 'NON_INGESTIBLE',
       safetyReviewStatus: 'APPROVED_FOR_SALE',
-      intendedSpecies: 'dog',
     });
     const stored = db['products'][0] as Record<string, unknown>;
     expect(stored.safety_class).toBeUndefined();
     expect(stored.safety_review_status).toBeUndefined();
-    expect(stored.intended_species).toBeUndefined();
     // Core columns still land — the row must not be dropped wholesale.
     expect(stored.name).toBe(base.name);
     expect(stored.price).toBe(base.price);

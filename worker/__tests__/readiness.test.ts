@@ -11,12 +11,10 @@ const env = { ASSETS: { fetch: async () => new Response('{}') } };
 describe('editorial release boundaries', () => {
   it('holds only the identified test product and unrelated imported videos', () => {
     expect(isHeldProduct('promo-probe-1788640230930')).toBe(true);
-    expect(isHeldProduct('kong-classic-durable-natural-rubber-dog-toy')).toBe(true);
-    expect(isHeldProduct('adjustable-nylon-horse-halter-lead-rope')).toBe(true);
-    expect(isHeldProduct('horse-grooming-kit-12-piece')).toBe(true);
-    expect(isHeldProduct('dog-bed')).toBe(false);
+    expect(isHeldProduct('kong-classic-durable-natural-rubber-dog-toy')).toBe(false);
+    expect(isHeldProduct('floral-midi-dress')).toBe(false);
     expect(isHeldMedia('05-05-hollow-crystal-sphere')).toBe(true);
-    expect(isHeldMedia('a-reviewed-dog-guide')).toBe(false);
+    expect(isHeldMedia('a-reviewed-style-guide')).toBe(false);
     expect(isHeldBlog('grooming-routine-long-haired-pets')).toBe(true);
   });
   it('returns noindex 404 for held pages even during a database outage', async () => {
@@ -69,8 +67,8 @@ describe('editorial release boundaries', () => {
     }
     // Shop/category listing pages are owner-approved ad inventory.
     expect(isExcludedPath('/shop', DEFAULT_CONFIG)).toBe(false);
-    expect(isExcludedPath('/category/horse', DEFAULT_CONFIG)).toBe(false);
-    expect(isExcludedPath('/blog/how-to-choose-a-cat-tunnel', DEFAULT_CONFIG)).toBe(false);
+    expect(isExcludedPath('/category/womens-clothing', DEFAULT_CONFIG)).toBe(false);
+    expect(isExcludedPath('/blog/how-to-choose-a-midi-dress', DEFAULT_CONFIG)).toBe(false);
   });
   it('excludes all media URLs while retaining qualified products and published blog URLs', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
@@ -118,29 +116,28 @@ describe('editorial release boundaries', () => {
     expect(isRetiredPublicPath('/blog/dog-car-safety-seat-belt-guide/')).toBe(true);
     expect(isRetiredPublicPath('/blog/dog-car-safety-seat-belt-guide#top')).toBe(true);
     expect(isLinkablePublicPath('/blog/dog-car-safety-seat-belt-guide')).toBe(false);
-    expect(isLinkablePublicPath('/product/2m-pet-dog-leash-with-soft-padded-handle-highly-reflective-dog-rope-for-night-walking-suitable-for-small-medium-and-large-dogs')).toBe(false);
     // Held products and held articles stay unlinkable too.
-    expect(isLinkablePublicPath('/product/kong-classic-durable-natural-rubber-dog-toy')).toBe(false);
+    expect(isLinkablePublicPath('/product/promo-probe-1788640230930')).toBe(false);
     expect(isLinkablePublicPath('/blog/grooming-routine-long-haired-pets')).toBe(false);
     // Real destinations are still linkable.
-    expect(isLinkablePublicPath('/product/dog-bed')).toBe(true);
-    expect(isLinkablePublicPath('/category/dog-supplies')).toBe(true);
+    expect(isLinkablePublicPath('/product/floral-midi-dress')).toBe(true);
+    expect(isLinkablePublicPath('/category/womens-clothing')).toBe(true);
   });
   it('never pre-renders a link to a deleted route, even from stale CMS copy', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test');
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{
       slug: 'guide', title: 'Guide', excerpt: 'excerpt', published_at: '2026-09-01T00:00:00Z',
-      content: 'Read the [Car Safety Guide](/blog/dog-car-safety-seat-belt-guide) and the [reflective leash](/product/2m-pet-dog-leash-with-soft-padded-handle-highly-reflective-dog-rope-for-night-walking-suitable-for-small-medium-and-large-dogs), then browse [a live product](/product/dog-bed).',
+      content: 'Read the [Car Safety Guide](/blog/dog-car-safety-seat-belt-guide) and the [sample product](/product/promo-probe-1788640230930), then browse [a live product](/product/floral-midi-dress).',
     }]))));
     const result = await maybeInjectSeo(shell, '/blog/guide', 'https://luxedge.us', env);
     expect(result).toHaveProperty('status', 200);
     const html = (result && 'html' in result && result.html) || '';
     expect(html).not.toContain('/blog/dog-car-safety-seat-belt-guide');
-    expect(html).not.toContain('2m-pet-dog-leash');
+    expect(html).not.toContain('promo-probe');
     // The sentence survives as plain text; the dead link does not ship.
     expect(html).toContain('Car Safety Guide');
-    expect(html).toContain('/product/dog-bed');
+    expect(html).toContain('/product/floral-midi-dress');
   });
   it('serves /copyright as an indexable page with the notice process pre-rendered, and lists it in the sitemap', async () => {
     const result = await maybeInjectSeo(shell, '/copyright', 'https://luxedge.us', env);

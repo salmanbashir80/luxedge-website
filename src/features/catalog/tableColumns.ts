@@ -30,7 +30,7 @@ export type CatalogColumnKey = (typeof CATALOG_COLUMN_KEYS)[number];
 
 export const CATALOG_COLUMN_LABELS: Record<CatalogColumnKey, string> = {
   product: 'Product',
-  category: 'Category / Species',
+  category: 'Category',
   status: 'Status',
   price: 'Price',
   margin: 'Margin',

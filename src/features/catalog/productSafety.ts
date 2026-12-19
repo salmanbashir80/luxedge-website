@@ -21,7 +21,6 @@ export interface ProductSafetyFacts {
   supplierSource?: string | null;
   supplierProductRef?: string | null;
   supplierUrl?: string | null;
-  intendedSpecies?: string | null;
   evidenceNotes?: string | null;
 }
 
@@ -61,7 +60,7 @@ export function isProductSafetyEligible(f: ProductSafetyFacts): boolean {
   const classification = classifyProductSafety(f);
   if (classification === 'NON_INGESTIBLE') return true;
   if (f.reviewStatus !== 'APPROVED_FOR_SALE') return false;
-  if (!hasSupplierEvidence(f) || !f.intendedSpecies?.trim()) return false;
+  if (!hasSupplierEvidence(f)) return false;
   if (prohibitedClaimWarnings(f).length > 0) return false;
   return classification === 'HIMALAYAN_SALT' || classification === 'ANIMAL_SALT_LICK';
 }

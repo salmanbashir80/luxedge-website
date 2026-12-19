@@ -61,24 +61,24 @@ import { readCampaignDoc, writeCampaignDoc } from './campaign-store';
 export type CampaignKind = 'gift' | 'promo';
 export type CampaignStatus = 'draft' | 'scheduled' | 'live' | 'paused' | 'ended' | 'archived';
 export type TemplateKey =
-  | 'free_pet_gift'
+  | 'free_gift_drop'
   | 'first_order'
   | 'email_welcome'
   | 'flash_sale'
-  | 'pet_birthday'
+  | 'birthday_treat'
   | 'customer_appreciation'
   | 'refer_a_friend'
   | 'free_shipping'
   | 'seasonal_giveaway'
   | 'black_friday'
-  | 'christmas_pet_gift'
-  | 'cat_lovers'
-  | 'dog_lovers'
-  | 'horse_owner';
+  | 'christmas_gift'
+  | 'weekend_style'
+  | 'new_arrivals'
+  | 'premium_edit';
 
 export interface CampaignAudience {
   everyone?: boolean;
-  petTypes?: string[]; // dog | cat | horse | bird | cattle | other
+  petTypes?: string[]; // legacy audience tags (kept for stored configs)
   regions?: string[];
 }
 
@@ -200,13 +200,12 @@ export interface ClaimEnvelope {
 // ---------------------------------------------------------------------------
 export const CAMPAIGN_REGISTRY_KEY = 'luxedge_campaigns_v1';
 export const CAMPAIGN_PRODUCT_FLAGS_KEY = 'luxedge_campaign_products_v1';
-/** Legacy single-campaign doc (flagship bridge — Pet Gift Drop). */
+/** Legacy single-campaign doc (flagship bridge). */
 export const LEGACY_GIFT_CAMPAIGN_KEY = 'gift_drop_campaign_v1';
 export const FLAGSHIP_SLUG = 'pet-gift-drop';
 /** Claim marker kept identical to the original giveaway so ERP/Orders/analytics
  * exclusion filters (`coupon_code=not.eq.PET-GIFT-DROP`) keep working. */
 export const CLAIM_MARKER = 'PET-GIFT-DROP';
-export const PET_TYPES = ['dog', 'cat', 'horse', 'bird', 'cattle', 'other'] as const;
 
 /** Claim code alphabet — unambiguous, human-friendly. */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -417,16 +416,16 @@ function baseCfg(slug: string, kind: CampaignKind, partial: Partial<CampaignConf
 }
 
 export const TEMPLATES: Record<TemplateKey, (slug: string) => CampaignConfig> = {
-  free_pet_gift: (slug) =>
+  free_gift_drop: (slug) =>
     baseCfg(slug, 'gift', {
-      templateKey: 'free_pet_gift',
-      title: 'Luxedge Pet Gift Drop',
-      subtitle: 'A limited real gift for real pet owners — no purchase required.',
-      message: 'Tell us about your pet and claim an available complimentary Luxedge gift while supplies last.',
+      templateKey: 'free_gift_drop',
+      title: 'Luxedge Gift Drop',
+      subtitle: 'A limited real gift for our customers — no purchase required.',
+      message: 'Claim an available complimentary Luxedge gift while supplies last.',
       giftValueCents: 1500,
       totalQuantity: 50,
       offer: { freeThresholdCents: 1500, freeShipping: true, productScope: 'all', maxDiscountCents: 1500 },
-      audience: { petTypes: ['dog', 'cat'] },
+      audience: { everyone: true },
     }),
   first_order: (slug) =>
     baseCfg(slug, 'promo', {
@@ -454,11 +453,11 @@ export const TEMPLATES: Record<TemplateKey, (slug: string) => CampaignConfig> = 
       offer: { discountPercentOff: 25, minCartValueCents: 2500, maxDiscountCents: 5000, allowStacking: false },
       audience: { everyone: true },
     }),
-  pet_birthday: (slug) =>
+  birthday_treat: (slug) =>
     baseCfg(slug, 'promo', {
-      templateKey: 'pet_birthday',
-      title: 'Pet Birthday Treat',
-      subtitle: 'Celebrate your pet — enjoy a special Luxedge treat.',
+      templateKey: 'birthday_treat',
+      title: 'Birthday Treat',
+      subtitle: 'Celebrate your day — enjoy a special Luxedge treat.',
       offer: { discountPercentOff: 15, minCartValueCents: 0, maxDiscountCents: 750 },
       audience: { everyone: true },
       eligibility: { onePerEmail: true },
@@ -509,39 +508,39 @@ export const TEMPLATES: Record<TemplateKey, (slug: string) => CampaignConfig> = 
       audience: { everyone: true },
       priority: 100,
     }),
-  christmas_pet_gift: (slug) =>
+  christmas_gift: (slug) =>
     baseCfg(slug, 'gift', {
-      templateKey: 'christmas_pet_gift',
-      title: 'Luxedge Christmas Pet Gift',
-      subtitle: 'A complimentary holiday gift for your pet — while supplies last.',
+      templateKey: 'christmas_gift',
+      title: 'Luxedge Christmas Gift',
+      subtitle: 'A complimentary holiday gift — while supplies last.',
       giftValueCents: 2000,
       totalQuantity: 75,
       offer: { freeThresholdCents: 2000, freeShipping: true, maxDiscountCents: 2000 },
-      audience: { petTypes: ['dog', 'cat', 'horse', 'bird'] },
+      audience: { everyone: true },
     }),
-  cat_lovers: (slug) =>
+  weekend_style: (slug) =>
     baseCfg(slug, 'promo', {
-      templateKey: 'cat_lovers',
-      title: 'For cat lovers',
-      subtitle: 'A special offer on cat essentials.',
+      templateKey: 'weekend_style',
+      title: 'Weekend Style Edit',
+      subtitle: 'A special offer on seasonal styles.',
       offer: { discountPercentOff: 15, minCartValueCents: 2000, maxDiscountCents: 1500 },
-      audience: { petTypes: ['cat'] },
+      audience: { everyone: true },
     }),
-  dog_lovers: (slug) =>
+  new_arrivals: (slug) =>
     baseCfg(slug, 'promo', {
-      templateKey: 'dog_lovers',
-      title: 'For dog lovers',
-      subtitle: 'A special offer on dog essentials.',
+      templateKey: 'new_arrivals',
+      title: 'New Arrivals',
+      subtitle: 'A special offer on the newest fashion arrivals.',
       offer: { discountPercentOff: 15, minCartValueCents: 2000, maxDiscountCents: 1500 },
-      audience: { petTypes: ['dog'] },
+      audience: { everyone: true },
     }),
-  horse_owner: (slug) =>
+  premium_edit: (slug) =>
     baseCfg(slug, 'promo', {
-      templateKey: 'horse_owner',
-      title: 'For horse owners',
-      subtitle: 'Premium equestrian essentials, at a thank-you price.',
+      templateKey: 'premium_edit',
+      title: 'Premium Edit',
+      subtitle: 'Premium fashion staples, at a thank-you price.',
       offer: { discountPercentOff: 12, minCartValueCents: 5000, maxDiscountCents: 3000 },
-      audience: { petTypes: ['horse'] },
+      audience: { everyone: true },
     }),
 };
 
@@ -734,17 +733,17 @@ export async function flagshipLegacyConfig(): Promise<CampaignConfig | null> {
   return {
     slug: FLAGSHIP_SLUG,
     kind: 'gift',
-    templateKey: 'free_pet_gift',
+    templateKey: 'free_gift_drop',
     status,
-    title: String(legacy.title || 'Luxedge Pet Gift Drop'),
+    title: String(legacy.title || 'Luxedge Gift Drop'),
     subtitle: '',
     message: String(legacy.message || ''),
-    giftName: String(legacy.giftName || 'Complimentary Luxedge pet gift'),
+    giftName: String(legacy.giftName || 'Complimentary Luxedge gift'),
     giftValueCents: valueCents,
     totalQuantity: Math.max(Number(legacy.totalQuantity) || 0, 0),
     startsAt: startsAtRaw,
     endsAt: endsAtRaw,
-    audience: { petTypes: ['dog', 'cat'] },
+    audience: { everyone: true },
     eligibility: { onePerEmail: true, onePerHousehold: true },
     offer: {
       freeThresholdCents: valueCents,

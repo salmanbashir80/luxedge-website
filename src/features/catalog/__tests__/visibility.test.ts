@@ -64,7 +64,7 @@ describe('admin public visibility', () => {
     expect(adminPublicVisibility(product({ images: [] })).reason).toBe('missing usable product image');
     expect(adminPublicVisibility(product({ price: 0 })).reason).toBe('missing price fact');
     expect(adminPublicVisibility(product({ status: 'draft' })).reason).toBe('not publicly active');
-    expect(adminPublicVisibility(product({ supplierSource: 'KONG Company (official manufacturer)' })).reason).toBe('unverified commerce readiness');
+    expect(adminPublicVisibility(product({ supplierSource: 'Atelier (official manufacturer)' })).reason).toBe('unverified commerce readiness');
   });
 
   it('treats CatalogImage objects as real images instead of "[object Object]"', () => {
@@ -76,7 +76,7 @@ describe('admin public visibility', () => {
   });
 
   it('names an editorial hold ahead of any other reason', () => {
-    const held = product({ slug: 'kong-classic-durable-natural-rubber-dog-toy' });
+    const held = product({ slug: 'promo-probe-1788640230930' });
     expect(isHeldProduct(held.slug)).toBe(true);
     const v = adminPublicVisibility(held);
     expect(v.listable).toBe(false);

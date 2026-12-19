@@ -5,8 +5,8 @@
 //   - minimum/maximum verified product images
 //   - never-placeholder / no-inline-base64 image policy
 //   - supplier data requirements (URL, name, SKU)
-//   - supplier-host → brand rule (e.g. HimalayanKoh)
-//   - per-category presets (Dog, Cat, Horse, Cattle, Feeding & Water, Other)
+//   - supplier-host → brand rule (explicit category brand)
+//   - per-category presets for the fashion categories plus an Other fallback
 //   - automation preset (source site, markup/fixed price, min margin, …)
 //   - import history (DB-backed, not localStorage)
 //
@@ -22,7 +22,11 @@ export type PlaybookStatus = 'draft' | 'active';
 export const PLAYBOOK_VERSION = 1;
 export const PLAYBOOK_SETTINGS_KEY = 'listing_playbook';
 export const IMPORT_HISTORY_KEY = 'import_history';
-export const DEFAULT_CATEGORY_KEYS = ['Dog', 'Cat', 'Horse', 'Cattle', 'Feeding & Water', 'Other'] as const;
+export const DEFAULT_CATEGORY_KEYS = [
+  "Women's Clothing", 'Lingerie and Intimates', 'Dresses and Tops', 'Jeans and Pants',
+  'Jackets and Outerwear', "Men's Clothing", 'Sneakers and Shoes', 'Handbags and Wallets',
+  'Jewelry', 'Watches', 'Sunglasses and Accessories', 'Makeup and Beauty', 'Other',
+] as const;
 export const IMPORT_HISTORY_CAP = 100;
 
 // ---------------------------------------------------------------------------
@@ -30,7 +34,7 @@ export const IMPORT_HISTORY_CAP = 100;
 // ---------------------------------------------------------------------------
 
 export interface CategoryListingRules {
-  /** Force this brand for products from the category (e.g. 'HimalayanKoh'). */
+  /** Force this brand for products from the category (e.g. 'Luxedge Atelier'). */
   brand?: string;
   minImages?: number;
   maxImages?: number;
@@ -112,7 +116,7 @@ export function defaultListingPlaybook(): ListingPlaybook {
       sourceSite: 'AliExpress',
       sourceUrl: '',
       productCount: 10,
-      defaultCategory: 'Dog',
+      defaultCategory: "Women's Clothing",
       priceMode: 'markup',
       markupPct: 35,
       fixedPrice: 0,
@@ -162,7 +166,8 @@ export function normalizeListingPlaybook(raw: unknown): ListingPlaybook {
   for (const key of DEFAULT_CATEGORY_KEYS) categories[key] = defaultCategoryRules();
   if (r.categories && typeof r.categories === 'object') {
     for (const [key, val] of Object.entries(r.categories as Record<string, unknown>)) {
-      categories[key] = normalizeRules(val);
+      // Stored pet-era keys (Dog, Cat, Horse, Cattle, Feeding & Water) are dropped.
+      if ((DEFAULT_CATEGORY_KEYS as readonly string[]).includes(key)) categories[key] = normalizeRules(val);
     }
   }
   const auto = (r.automation && typeof r.automation === 'object' ? r.automation : {}) as Record<string, unknown>;
@@ -175,7 +180,9 @@ export function normalizeListingPlaybook(raw: unknown): ListingPlaybook {
       sourceSite: asString(auto.sourceSite, 'AliExpress'),
       sourceUrl: asString(auto.sourceUrl),
       productCount: clampInt(auto.productCount, 10, 1, 500),
-      defaultCategory: asString(auto.defaultCategory, 'Dog'),
+      defaultCategory: (DEFAULT_CATEGORY_KEYS as readonly string[]).includes(asString(auto.defaultCategory))
+        ? asString(auto.defaultCategory)
+        : "Women's Clothing",
       priceMode: auto.priceMode === 'fixed' ? 'fixed' : 'markup',
       markupPct: clampInt(auto.markupPct, 35, 0, 1000),
       fixedPrice: typeof auto.fixedPrice === 'number' && Number.isFinite(auto.fixedPrice) ? auto.fixedPrice : 0,
@@ -213,13 +220,11 @@ export function rulesForCategory(pb: ListingPlaybook, categoryName?: string | nu
   };
 }
 
-/** Supplier-host → brand rule (e.g. HimalayanKoh). Never invented. */
+/** Supplier-host → brand rule. Never invented: only an explicit category brand wins. */
 export function supplierBrandForUrl(supplierUrl?: string | null, categoryBrand?: string): string | null {
   const url = (supplierUrl || '').toLowerCase();
   if (!url) return null;
-  // Explicit per-category brand wins for the category's own suppliers.
   if (categoryBrand) return categoryBrand;
-  if (url.includes('himalayankoh')) return 'HimalayanKoh';
   return null;
 }
 

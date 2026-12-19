@@ -40,7 +40,7 @@ export function ListingTaskAdmin() {
     sourcePlatform: 'AliExpress',
     sourceUrl: '',
     productCount: 10,
-    category: 'Dog',
+    category: "Women's Clothing",
     pricing: { mode: 'markup', markupPct: 35 },
     status: 'draft',
     specialInstructions: '',
@@ -222,7 +222,7 @@ export function ListingTaskAdmin() {
       {showCmd && (
         <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-2">
           <p className="text-xs font-semibold text-gray-700">Paste a natural-language command, e.g.:</p>
-          <p className="text-[11px] text-gray-400 italic">“Import 8 products from AliExpress for Cattle category with 40% markup, keep Draft, skip livestock claims”</p>
+          <p className="text-[11px] text-gray-400 italic">“Import 8 products from AliExpress for Women's Clothing category with 40% markup, keep Draft, skip unsupported claims”</p>
           <textarea value={cmdText} onChange={(e) => setCmdText(e.target.value)} rows={3} className={I} placeholder="Paste your listing command here…" />
           <div className="flex gap-2">
             <button onClick={applyCommand} className="px-3 py-1.5 bg-gray-800 text-white rounded-lg text-xs font-semibold">Apply command</button>
@@ -276,7 +276,7 @@ export function ListingTaskAdmin() {
             <div><label className={L}>Min margin %</label><input type="number" min={1} max={90} value={task.pricing.minMarginPct ?? 25} onChange={(e) => setPricing({ minMarginPct: parseInt(e.target.value, 10) || 0 })} className={I} /></div>
           )}
           <div className="md:col-span-3"><label className={L}>Special instructions</label>
-            <input value={task.specialInstructions} onChange={(e) => set('specialInstructions', e.target.value)} className={I} placeholder="e.g. avoid livestock claims, only horse products, price under $30…" />
+            <input value={task.specialInstructions} onChange={(e) => set('specialInstructions', e.target.value)} className={I} placeholder="e.g. skip unsupported claims, only dresses, price under $50…" />
           </div>
         </div>
       </div>

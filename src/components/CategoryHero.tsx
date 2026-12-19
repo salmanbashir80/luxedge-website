@@ -7,29 +7,20 @@ import { ArrowDown, ArrowUpRight, MagnifyingGlass, ArrowRight } from '@phosphor-
  * Vary only image, copy, and accent mood per category (per the design brief);
  * the CategoryHero component below renders all of them through the same
  * premium structure: breadcrumb → label → headline → rule → description →
- * CTA → subcategory chips, with the editorial pet image on the right.
- *
- * Mood mapping (per the brief):
- *   Dog    = warm, active, friendly
- *   Cat    = soft, elegant, calm
- *   Horse  = premium, powerful, refined
- *   Bird   = fresh, light, natural
- *   Cattle = strong, practical, trustworthy
- *
- * `tint` selects a subtle band background (classes in index.css); everything
- * else stays on Luxedge's existing luxe-gold / serif design system.
+ * CTA → subcategory chips, with the editorial fashion image on the right.
+ * Everything stays on Luxedge's existing luxe-gold / serif design system.
  */
 
 export interface CategoryHeroConfig {
-  label: string;          // eyebrow — e.g. "Dog Supplies"
-  headline: string;       // strong H1 — e.g. "Gear That Keeps Up With Your Dog"
+  label: string;          // eyebrow — e.g. "Women's Clothing"
+  headline: string;       // strong H1
   desc: string;           // one-line value statement
-  image: string;          // editorial pet/lifestyle photo
+  image: string;          // editorial fashion photo
   imageAlt: string;
   mobileImage?: string;
   imagePosition?: string;
   badge?: string;
-  tint: 'dog' | 'cat' | 'horse' | 'bird' | 'cattle' | 'neutral';
+  tint: 'neutral';
   ctaHref: string;        // primary action (scrolls to the product grid)
   ctaLabel: string;
   buyerNote: string;
@@ -127,8 +118,7 @@ interface Props {
 /**
  * Premium, reusable category-page hero: breadcrumb → eyebrow label → strong
  * headline → description → CTA → related collection links on the left,
- * editorial pet image on the right, all inside a subtle per-category tinted
- * band. Mobile presents the photo first and keeps collection links available;
+ * editorial fashion image on the right. Mobile presents the photo first and keeps collection links available;
  * lightweight — no carousel, no autoplay, no text baked into the image.
  */
 export default function CategoryHero({ config }: Props): JSX.Element {

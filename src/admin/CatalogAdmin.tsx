@@ -31,7 +31,6 @@ import { listRecommendations } from '../features/hermes/repository';
 import type { HermesRecommendationRow } from '../features/hermes/types';
 import {
   type CatalogProduct, type CatalogCategory, type CatalogImage, type CatalogVariant, type Coupon, type StoreOffer, type StoreSettings,
-  speciesOf,
 } from '../features/catalog/types';
 import { buildFeedCsv, buildProductJsonLd, buildProductMeta, productPath } from '../features/catalog/seo';
 import { adminPublicVisibility } from '../features/catalog/visibility';
@@ -218,7 +217,6 @@ export function CatalogProductsPage() {
   const [fFlag, setFFlag] = useState('all');
   const [fReady, setFReady] = useState('all');
   const [fSource, setFSource] = useState('all');
-  const [fSpecies, setFSpecies] = useState('all');
   const [fImage, setFImage] = useState('all');
   const [fSeo, setFSeo] = useState('all');
   // Default: newest-first — the products the owner most recently added are the
@@ -447,9 +445,8 @@ export function CatalogProductsPage() {
     if (fSource !== 'all') {
       const src = (p.supplierSource || '').toLowerCase();
       const st = p.sourceType || null;
-      if (fSource === 'kong' && !(/kong/.test(src) || st === 'RETAIL_REFERENCE_ONLY')) return false;
       if (fSource === 'cj' && !(/cj/.test(src) || st === 'CJ_DROPSHIPPING')) return false;
-      if (fSource === 'other' && (/kong/.test(src) || /cj/.test(src))) return false;
+      if (fSource === 'other' && /cj/.test(src)) return false;
       if (fSource === 'unknown' && (src || st)) return false;
       if (fSource === 'cost-unknown' && (p.costPrice > 0 || p.landedCost > 0)) return false;
       if (fSource === 'shipping-unknown' && !(p.shippingCost > 0 || p.freeShipping)) return false;
@@ -461,7 +458,6 @@ export function CatalogProductsPage() {
     if (fFlag === 'sale' && !(p.compareAtPrice > p.price)) return false;
     if (fFlag === 'free-shipping' && !p.freeShipping) return false;
     if (fFlag === 'low-stock' && !(p.inventoryQty <= p.lowStockThreshold)) return false;
-    if (fSpecies !== 'all' && speciesOf(p) !== fSpecies) return false;
     if (fImage === 'no-image' && p.images.length > 0) return false;
     if (fImage === 'has-image' && p.images.length === 0) return false;
     if (fImage === 'single-image' && p.images.length <= 1) return false;
@@ -471,7 +467,7 @@ export function CatalogProductsPage() {
       return [p.name, p.brand, p.sku, p.categoryName, ...p.tags].join(' ').toLowerCase().includes(needle);
     }
     return true;
-  }), [products, fStatus, fCat, fFlag, fReady, fSource, fSpecies, fImage, fSeo, q]);
+  }), [products, fStatus, fCat, fFlag, fReady, fSource, fImage, fSeo, q]);
 
   const sorted = useMemo(() => {
     const rows = [...filtered];
@@ -904,7 +900,6 @@ export function CatalogProductsPage() {
           </select>
           <select value={fSource} onChange={(e) => setFSource(e.target.value)} className={FI} aria-label="Filter by source / economics">
             <option value="all">All sources</option>
-            <option value="kong">KONG</option>
             <option value="cj">CJ</option>
             <option value="other">Other source</option>
             <option value="unknown">Source unknown</option>
@@ -912,12 +907,6 @@ export function CatalogProductsPage() {
             <option value="shipping-unknown">Shipping unknown</option>
             <option value="low-margin">Low margin (&lt;40%)</option>
             <option value="stock-unknown">Stock unknown</option>
-          </select>
-          <select value={fSpecies} onChange={(e) => setFSpecies(e.target.value)} className={FI} aria-label="Filter by species">
-            <option value="all">All species</option>
-            <option value="DOG">Dog</option>
-            <option value="CAT">Cat</option>
-            <option value="BOTH">Both</option>
           </select>
           <select value={fImage} onChange={(e) => setFImage(e.target.value)} className={FI} aria-label="Filter by image status">
             <option value="all">All images</option>
@@ -1063,7 +1052,6 @@ export function CatalogProductsPage() {
                           <option value="">—</option>
                           {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
-                        <span className="text-[10px] text-gray-400">{speciesOf(p) ?? '—'}</span>
                       </div>
                     </td>
                   ),
@@ -1566,7 +1554,7 @@ function CsvImportModal({ open, onClose, existing, cats, notify, onImported }: {
           inventoryQty: row.inventoryQty,
           shippingCost: row.shippingCost,
           freeShipping: row.freeShipping,
-          // Listing Playbook brand rule (e.g. HimalayanKoh) wins over row brand.
+          // Listing Playbook category brand rule wins over row brand.
           brand: supplierBrandForUrl(row.supplierUrl, undefined) || row.brand || 'Luxedge',
           categoryId: catId,
           tags: row.tags,
@@ -1644,7 +1632,7 @@ function CsvImportModal({ open, onClose, existing, cats, notify, onImported }: {
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={'title,price,images,supplier url\nPremium Dog Toy,12.99,https://…/a.jpg | https://…/b.jpg,https://supplier.com/item/123'}
+          placeholder={'title,price,images,supplier url\nFloral Midi Dress,58.00,https://…/a.jpg | https://…/b.jpg,https://supplier.com/item/123'}
           rows={6}
           className={`${I} font-mono text-xs`}
         />
@@ -1833,7 +1821,7 @@ export function CatalogProductEditor() {
       } else {
         setP({
           id: '', slug: '', name: '', shortDescription: '', description: '', features: [], specifications: {},
-          categoryId: cs[0]?.id ?? null, categoryName: cs[0]?.name ?? '', brand: '', status: 'active',
+          categoryId: (cs.find((c) => c.slug === 'womens-clothing') ?? cs[0])?.id ?? null, categoryName: (cs.find((c) => c.slug === 'womens-clothing') ?? cs[0])?.name ?? '', brand: '', status: 'active',
           price: 0, compareAtPrice: 0, costPrice: 0, landedCost: 0, marginPercent: null, currency: 'USD',
           sku: '', inventoryQty: 0, stockStatus: 'in_stock', lowStockThreshold: 0, shippingCost: 0,
           freeShipping: false, deliveryMinDays: null, deliveryMaxDays: null, usInventory: false,
@@ -2113,7 +2101,7 @@ export function CatalogProductEditor() {
         {tab === 'general' && (
           <div className="grid sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2"><ProductOptimizePanel product={p} category={cats.find(c => c.id === p.categoryId)?.name || p.categoryName || ''} kind="content" disabled={saving} onSave={saveOptimization} /></div>
-            <div className="sm:col-span-2"><label className={L}>Product name <span className="text-red-500">*</span> <span className="normal-case font-normal text-gray-400">required</span></label><input value={p.name} onChange={(e) => set('name', e.target.value)} className={I} placeholder="e.g. Interactive Squeaky Enrichment Toy for Dogs" /></div>
+            <div className="sm:col-span-2"><label className={L}>Product name <span className="text-red-500">*</span> <span className="normal-case font-normal text-gray-400">required</span></label><input value={p.name} onChange={(e) => set('name', e.target.value)} className={I} placeholder="e.g. Floral Midi Dress" /></div>
             <div><label className={L}>Short title <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={p.shortTitle || ''} onChange={(e) => set('shortTitle', e.target.value)} className={I} /></div>
             <div><label className={L}>Subtitle <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={p.subtitle || ''} onChange={(e) => set('subtitle', e.target.value)} className={I} /></div>
             <div className="sm:col-span-2"><label className={L}>Short description <span className="normal-case font-normal text-gray-400">(optional)</span></label><textarea value={p.shortDescription} onChange={(e) => set('shortDescription', e.target.value)} rows={2} className={I} /></div>
@@ -2134,7 +2122,7 @@ export function CatalogProductEditor() {
                 </div>
               )}
             </div>
-            <div><label className={L}>Brand <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={p.brand} onChange={(e) => set('brand', e.target.value)} className={I} placeholder="e.g. KONG" /></div>
+            <div><label className={L}>Brand <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={p.brand} onChange={(e) => set('brand', e.target.value)} className={I} placeholder="e.g. Luxedge" /></div>
             <div className="sm:col-span-2">
               <label className={L}>Tags</label>
               <div className="flex flex-wrap gap-1.5 items-center">
@@ -2457,7 +2445,7 @@ function SupplierSourceSelect({ value, onChange }: { value: string; onChange: (v
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className={`${I} mt-1.5`}
-          placeholder="e.g. Himalayan Koh (own brand)"
+          placeholder="e.g. Luxedge Atelier (own brand)"
         />
       )}
     </>
@@ -2489,7 +2477,7 @@ function QuickAddForm({ product, cats, onChange, onAddCategory }: { product: Cat
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="sm:col-span-2">
           <label className={L}>Product name <span className="text-red-500">*</span></label>
-          <input value={product.name} onChange={(e) => set('name', e.target.value)} className={I} placeholder="e.g. Interactive Squeaky Enrichment Toy for Dogs" autoFocus />
+          <input value={product.name} onChange={(e) => set('name', e.target.value)} className={I} placeholder="e.g. Floral Midi Dress" autoFocus />
         </div>
         <div>
           <label className={L}>Category</label>
@@ -2507,7 +2495,7 @@ function QuickAddForm({ product, cats, onChange, onAddCategory }: { product: Cat
             </div>
           )}
         </div>
-        <div><label className={L}>Brand <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={product.brand} onChange={(e) => set('brand', e.target.value)} className={I} placeholder="e.g. KONG" /></div>
+        <div><label className={L}>Brand <span className="normal-case font-normal text-gray-400">(optional)</span></label><input value={product.brand} onChange={(e) => set('brand', e.target.value)} className={I} placeholder="e.g. Luxedge" /></div>
         <div>
           <label className={L}>Retail price (USD) <span className="text-red-500">*</span></label>
           <input type="number" min="0" step="0.01" value={product.price || ''} onChange={(e) => set('price', +e.target.value)} className={I} placeholder="0.00" />

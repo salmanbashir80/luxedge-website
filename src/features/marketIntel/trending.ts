@@ -1,5 +1,5 @@
 // ============================================================================
-// LUXEDGE — TRENDING PET PRODUCTS (merge + dedupe)
+// LUXEDGE — TRENDING PRODUCTS (merge + dedupe)
 //
 // Sources: Google Trends rising, Amazon Movers & Shakers / Best Sellers, eBay
 // market research, supplier database. AI-normalized + deterministic dedupe:
@@ -17,7 +17,7 @@ export function familyKey(keyword: string): string {
     .split(' ')
     .filter((t) => t.length >= 3)
     // Functional stopwords that don't change the product family.
-    .filter((t) => !['pet', 'dog', 'cat', 'for', 'the', 'with', 'and', 'best', 'top', 'new', 'your', 'free'].includes(t));
+    .filter((t) => !['women', 'womens', 'men', 'mens', 'fashion', 'for', 'the', 'with', 'and', 'best', 'top', 'new', 'your', 'free'].includes(t));
   return [...new Set(tokens)].sort().join('|');
 }
 

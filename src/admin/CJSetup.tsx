@@ -31,7 +31,7 @@ export default function CJSetup() {
   const [saveNote, setSaveNote] = useState('');
 
   // Test search
-  const [testQuery, setTestQuery] = useState('dog toy');
+  const [testQuery, setTestQuery] = useState('women dress');
   const [testResults, setTestResults] = useState<CJRecord[]>([]);
   const [testRunning, setTestRunning] = useState(false);
   const [testNote, setTestNote] = useState('');
@@ -238,7 +238,7 @@ export default function CJSetup() {
             </div>
             <div className="space-y-2">
               {[
-                { icon: <SearchIcon size={14} />, text: 'Search CJ catalog for dog, cat, bird, horse & livestock products' },
+                { icon: <SearchIcon size={14} />, text: 'Search CJ catalog for fashion products' },
                 { icon: <Truck size={14} />, text: 'US-verified inventory & shipping estimates' },
                 { icon: <Database size={14} />, text: 'Real supplier cost, images, variants & product details' },
                 { icon: <Globe size={14} />, text: 'Product Scout market-grounded CJ search' },
@@ -275,7 +275,7 @@ export default function CJSetup() {
                     value={testQuery}
                     onChange={e => setTestQuery(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && runTestSearch()}
-                    placeholder="e.g. dog enrichment toy, cat bed, parrot cage"
+                    placeholder="e.g. women blouse, handbag, sneakers"
                     className="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-400"
                   />
                   <button

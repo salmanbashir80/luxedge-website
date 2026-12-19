@@ -32,6 +32,7 @@
 
 import { readPostgrestPath } from './d1/read';
 import { isD1Backend } from './d1/runtime';
+import { LEGACY_PET_CATEGORY_SLUGS } from '../src/content/categoryContent';
 
 /** Public, read-only projection of each reachable table. */
 export const PUBLIC_TABLE_COLUMNS: Record<string, readonly string[]> = {
@@ -45,7 +46,7 @@ export const PUBLIC_TABLE_COLUMNS: Record<string, readonly string[]> = {
     'shipping_cost', 'commerce_readiness', 'source_type', 'inventory_source', 'sku',
     'sort_order', 'created_at', 'updated_at', 'image_url', 'benefits', 'promoted',
     'trending', 'best_rated', 'best_seller', 'is_featured', 'published_at', 'og_image',
-    'canonical_slug', 'short_title', 'subtitle', 'premium_title', 'intended_species',
+    'canonical_slug', 'short_title', 'subtitle', 'premium_title',
     'safety_class', 'safety_review_status', 'fulfillment_method', 'supplier_stock_status',
     'risk_flags', 'currency', 'tax_code', 'gross_margin', 'low_stock_threshold',
     'shipping_note', 'est_us_delivery_days',
@@ -202,7 +203,10 @@ export async function handleDbApi(request: Request, url: URL, ctx?: { waitUntil:
   // Belt-and-braces: strip anything outside the projection even if a future
   // parser change let an extra column through.
   const allowed = new Set(PUBLIC_TABLE_COLUMNS[table]);
-  const safe = rows.map((row) => {
+  const visibleRows = table === 'categories'
+    ? rows.filter((row) => !LEGACY_PET_CATEGORY_SLUGS.has(String(row.slug || '')))
+    : rows;
+  const safe = visibleRows.map((row) => {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(row)) {
       if (k === 'categories' || allowed.has(k)) out[k] = v;

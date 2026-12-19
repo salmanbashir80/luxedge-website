@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { resetDbForTests, __setDbConfigForTests } from '../../../services/db';
 import {
-  defaultListingPlaybook, rulesForCategory, supplierBrandForUrl,
+  DEFAULT_CATEGORY_KEYS, defaultListingPlaybook, rulesForCategory, supplierBrandForUrl,
   isValidImageUrl, validateListingAgainstPlaybook, effectiveStatusForImport,
   listingPlaybookToJson, parseListingPlaybookJson,
   getListingPlaybook, saveListingPlaybook, appendImportHistory, getImportHistory,
@@ -30,17 +30,17 @@ describe('listing playbook — defaults & rules', () => {
     expect(pb.global.minImages).toBe(3);
     expect(pb.global.maxImages).toBe(5);
     expect(pb.global.neverPlaceholder).toBe(true);
-    for (const key of ['Dog', 'Cat', 'Horse', 'Cattle', 'Feeding & Water', 'Other']) {
+    for (const key of DEFAULT_CATEGORY_KEYS) {
       expect(pb.categories[key].minImages).toBe(3);
     }
+    expect(pb.categories['Dog']).toBeUndefined();
     expect(pb.automation.defaultStatus).toBe('draft');
   });
 
-  it('brand rule: HimalayanKoh supplier → HimalayanKoh; category brand wins', () => {
-    expect(supplierBrandForUrl('https://www.himalayankoh.com/item/123')).toBe('HimalayanKoh');
-    expect(supplierBrandForUrl('https://himalayankoh.com/x')).toBe('HimalayanKoh');
+  it('brand rule: an explicit category brand wins; nothing is invented', () => {
     expect(supplierBrandForUrl('https://aliexpress.com/item/1')).toBeNull();
-    expect(supplierBrandForUrl('https://www.himalayankoh.com/x', 'Premium Salt Co')).toBe('Premium Salt Co');
+    expect(supplierBrandForUrl('https://www.example.com/x', 'Luxedge Atelier')).toBe('Luxedge Atelier');
+    expect(supplierBrandForUrl(null, 'Luxedge Atelier')).toBeNull();
   });
 
   it('isValidImageUrl rejects inline base64, placeholders, and non-http', () => {
@@ -56,8 +56,8 @@ describe('listing playbook — defaults & rules', () => {
   it('rulesForCategory merges global + category preset, falls back to Other', () => {
     const pb = defaultListingPlaybook();
     pb.global.minImages = 4;
-    pb.categories['Dog'].minImages = 2;
-    expect(rulesForCategory(pb, 'Dog').minImages).toBe(2);
+    pb.categories["Women's Clothing"].minImages = 2;
+    expect(rulesForCategory(pb, "Women's Clothing").minImages).toBe(2);
     // Unknown category inherits the Other preset (its own 3), not global.
     expect(rulesForCategory(pb, 'Unknown Category').minImages).toBe(3);
     pb.categories['Other'].minImages = 6;
@@ -67,7 +67,7 @@ describe('listing playbook — defaults & rules', () => {
   it('active listing without min images is blocked; draft gets warnings only', () => {
     const pb = defaultListingPlaybook();
     const product = {
-      name: 'Test Collar', status: 'active', categoryName: 'Dog',
+      name: 'Test Dress', status: 'active', categoryName: "Women's Clothing",
       images: [{ url: 'https://cdn.example.com/1.jpg' }, { url: 'https://cdn.example.com/2.jpg' }],
       supplierUrl: 'https://aliexpress.com/item/1', supplierName: 'AliExpress', supplierSku: 'SKU-1',
     };
@@ -82,7 +82,7 @@ describe('listing playbook — defaults & rules', () => {
   it('active listing with broken/placeholder image is blocked; supplier gaps flagged', () => {
     const pb = defaultListingPlaybook();
     const product = {
-      name: 'X', status: 'active', categoryName: 'Dog',
+      name: 'X', status: 'active', categoryName: "Women's Clothing",
       images: [
         { url: 'https://cdn.example.com/1.jpg' },
         { url: 'https://cdn.example.com/2.jpg' },
@@ -99,7 +99,7 @@ describe('listing playbook — defaults & rules', () => {
   it('missing supplier SKU alone is a warning, not a Live blocker', () => {
     const pb = defaultListingPlaybook();
     const product = {
-      name: 'X', status: 'active', categoryName: 'Dog',
+      name: 'X', status: 'active', categoryName: "Women's Clothing",
       images: [
         { url: 'https://cdn.example.com/1.jpg' },
         { url: 'https://cdn.example.com/2.jpg' },
@@ -115,7 +115,7 @@ describe('listing playbook — defaults & rules', () => {
   it('complete active product passes validation', () => {
     const pb = defaultListingPlaybook();
     const product = {
-      name: 'Complete', status: 'active', categoryName: 'Dog',
+      name: 'Complete', status: 'active', categoryName: "Women's Clothing",
       images: [
         { url: 'https://cdn.example.com/1.jpg' },
         { url: 'https://cdn.example.com/2.jpg' },
@@ -128,25 +128,26 @@ describe('listing playbook — defaults & rules', () => {
 
   it('effectiveStatusForImport only allows active with verified images >= min', () => {
     const pb = defaultListingPlaybook();
-    expect(effectiveStatusForImport(pb, 'Dog', 3, 'active')).toBe('active');
-    expect(effectiveStatusForImport(pb, 'Dog', 2, 'active')).toBe('draft');
-    expect(effectiveStatusForImport(pb, 'Dog', 3, 'draft')).toBe('draft');
+    expect(effectiveStatusForImport(pb, "Women's Clothing", 3, 'active')).toBe('active');
+    expect(effectiveStatusForImport(pb, "Women's Clothing", 2, 'active')).toBe('draft');
+    expect(effectiveStatusForImport(pb, "Women's Clothing", 3, 'draft')).toBe('draft');
   });
 
   it('JSON export/import round-trips and hostile input is normalized', () => {
     const pb = defaultListingPlaybook();
     pb.global.minImages = 4;
-    pb.categories['Cattle'].brand = 'HimalayanKoh';
+    pb.categories['Dresses and Tops'].brand = 'Luxedge Atelier';
     const back = parseListingPlaybookJson(listingPlaybookToJson(pb));
     expect(back.global.minImages).toBe(4);
-    expect(back.categories['Cattle'].brand).toBe('HimalayanKoh');
+    expect(back.categories['Dresses and Tops'].brand).toBe('Luxedge Atelier');
     const hostile = parseListingPlaybookJson(JSON.stringify({
-      version: -5, global: { minImages: 999, maxImages: -3 }, categories: { Dog: { minImages: 'x' } },
+      version: -5, global: { minImages: 999, maxImages: -3 }, categories: { "Women's Clothing": { minImages: 'x' }, Dog: { minImages: 'x' }, Cat: { minImages: 'x' } },
     }));
     expect(hostile.version).toBeGreaterThanOrEqual(1);
     expect(hostile.global.minImages).toBe(10);
     expect(hostile.global.maxImages).toBe(0);
-    expect(hostile.categories['Dog'].minImages).toBe(3);
+    expect(hostile.categories["Women's Clothing"].minImages).toBe(3);
+    expect(hostile.categories['Dog' as keyof typeof hostile.categories]).toBeUndefined();
     expect(hostile.categories['Other'].minImages).toBe(3);
   });
 });
@@ -158,11 +159,11 @@ describe('listing playbook — persistence (DB-backed, not localStorage)', () =>
   it('saves and reloads the playbook from the settings store', async () => {
     const pb = defaultListingPlaybook();
     pb.global.minImages = 4;
-    pb.categories['Cat'].defaultStatus = 'active';
+    pb.categories["Women's Clothing"].defaultStatus = 'active';
     await saveListingPlaybook(pb);
     const loaded = await getListingPlaybook();
     expect(loaded.global.minImages).toBe(4);
-    expect(loaded.categories['Cat'].defaultStatus).toBe('active');
+    expect(loaded.categories["Women's Clothing"].defaultStatus).toBe('active');
   });
 
   it('returns defaults when nothing is saved', async () => {

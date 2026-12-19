@@ -184,7 +184,7 @@ export default function ShippingSetup() {
             { label: 'Address validation (USPS)', enabled: configured },
             { label: 'Live carrier shipping rates', enabled: configured },
             { label: 'Corrected address suggestions', enabled: configured },
-            { label: 'Gift Drop address gate (fail-closed)', enabled: true },
+            { label: 'Promo claim address gate (fail-closed)', enabled: true },
           ].map((cap) => (
             <div key={cap.label} className="flex items-center gap-2 text-sm">
               <span className={cap.enabled ? 'text-green-500' : 'text-gray-300'}>
